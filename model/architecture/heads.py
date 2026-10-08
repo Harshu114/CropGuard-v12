@@ -31,6 +31,27 @@ class DecoupledDetHead(nn.Module):
         """Returns (cls_logits B,nc,H,W, box_dfl B,4*reg_max,H,W)."""
         return self.cls_out(self.cls_b(p)), self.box_out(self.box_b(p))
 
+# ------------------------------------------------------------- attention ---
+class SEBlock(nn.Module):
+    """Selective channel attention (paper sec 2.2 / 2.4.2).
+
+    NOTE: this class was dropped during the model modularization refactor while
+    ClassificationHead below kept referencing it, so `heads.py` raised
+    `NameError: name 'SEBlock' is not defined` on construction. Restored here
+    verbatim from _old_v2/model.py so the parameter names (`fc.1`, `fc.3`) and
+    therefore the v5 checkpoint keys still line up.
+    """
+
+    def __init__(self, c: int, r: int = 16):
+        super().__init__()
+        self.fc = nn.Sequential(
+            nn.AdaptiveAvgPool2d(1), nn.Conv2d(c, max(c // r, 8), 1), nn.GELU(),
+            nn.Conv2d(max(c // r, 8), c, 1), nn.Sigmoid(),
+        )
+
+    def forward(self, x):
+        return x * self.fc(x)
+
 # ------------------------------------------------------------- cls head ---
 class ClassificationHead(nn.Module):
     """SE -> GAP -> GELU MLP (paper eqs 1-3), on ALL pyramid levels.
@@ -46,6 +67,8 @@ class ClassificationHead(nn.Module):
     def __init__(self, width=96, nc=11, n_levels=3):
         super().__init__()
         self.n_levels = n_levels
+        # r=8 (not the SEBlock default 16): this is the width the v5 checkpoint
+        # was trained with -- cls_head.se.{0,1,2}.fc.1 is (12, width, 1, 1).
         self.se = nn.ModuleList([SEBlock(width, r=8) for _ in range(n_levels)])
         self.fuse = nn.Sequential(nn.Linear(width * n_levels, width), nn.GELU())
         self.mlp = nn.Sequential(nn.Linear(width, width), nn.GELU(), nn.Linear(width, nc))

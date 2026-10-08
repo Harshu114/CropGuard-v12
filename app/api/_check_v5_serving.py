@@ -30,7 +30,13 @@ if os.path.exists(_FRONTEND):
     block = blob.split("const DISEASE_INFO", 1)[1].split("};", 1)[0]
     DISEASE_INFO = set(re.findall(r"^\s{2}(\w+):\s*\{", block, re.M))
 
-DATA = "/home/logiclocus/HarshalPrivate/Projects/collegeProjects/ClaudeCropGuard/datasetclaude/images/test"
+# Corpus root: CROPGUARD_DATA (a machine-local path would break on Kaggle/HF and
+# did -- this constant previously missed the 'All tries of cropguard/' segment,
+# so the harness silently found no test images).
+_CORPUS = os.environ.get(
+    "CROPGUARD_DATA",
+    "/kaggle/input/cropguard-corpus-claude")
+DATA = os.path.join(_CORPUS, "images", os.environ.get("CROPGUARD_SPLIT", "test"))
 
 # filename -> class name, derived the way the dataset was built.
 # Must match ms.CLASS_NAMES exactly ('Healthy' + snake_case) because the web UI

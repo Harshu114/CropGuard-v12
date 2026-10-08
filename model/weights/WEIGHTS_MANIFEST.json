@@ -1,0 +1,179 @@
+{
+  "checkpoints": [
+    {
+      "file": "cropguard_v5_cls0.853_map0.511.pt",
+      "version": "v5",
+      "source": "/home/logiclocus/HarshalPrivate/Projects/collegeProjects/All tries of cropguard/CropGuard_Final/app/api/cropguard_model_v5.pt",
+      "md5": "7cf29afae1727d801ca4148b86ad624f",
+      "bytes": 10678857,
+      "metrics": {
+        "split": "test",
+        "n_images": 1286,
+        "cls_top1": 0.8527,
+        "mAP@0.5": 0.5114,
+        "mAP@0.5:0.95": 0.4311,
+        "seg_mIoU": 0.8797,
+        "sev_r2": -1.4091,
+        "source": "app/api/metrics.json"
+      },
+      "note": "SERVED model. Bare state_dict, nc=11."
+    },
+    {
+      "file": "cropguard_v5_cls0.853_map0.511.pt",
+      "duplicate_of": "/home/logiclocus/HarshalPrivate/Projects/collegeProjects/All tries of cropguard/ClaudeCropGuard/code_work/v5_run/runs/student_best.pt",
+      "md5": "7cf29afae1727d801ca4148b86ad624f",
+      "bytes": 10678857,
+      "version": "v5"
+    },
+    {
+      "file": "cropguard_v5_cls0.853_map0.511.pt",
+      "duplicate_of": "/home/logiclocus/HarshalPrivate/Projects/collegeProjects/All tries of cropguard/WebsiteCropgurad/api/cropguard_model_v5.pt",
+      "md5": "7cf29afae1727d801ca4148b86ad624f",
+      "bytes": 10678857,
+      "version": "v5"
+    },
+    {
+      "file": "cropguard_v5-s1_unscored.pt",
+      "version": "v5-s1",
+      "source": "/home/logiclocus/HarshalPrivate/Projects/collegeProjects/All tries of cropguard/ClaudeCropGuard/code_work/v5_run/runs/checkpoints/best_stage1.pt",
+      "md5": "29b940dcfd25632521d10c854167d857",
+      "bytes": 29895755,
+      "metrics": null,
+      "note": "staged training checkpoint (detector only)"
+    },
+    {
+      "file": "cropguard_v5-s2_unscored.pt",
+      "version": "v5-s2",
+      "source": "/home/logiclocus/HarshalPrivate/Projects/collegeProjects/All tries of cropguard/ClaudeCropGuard/code_work/v5_run/runs/checkpoints/best_stage2.pt",
+      "md5": "5e2afae73228526ab5f1133dc8978a8d",
+      "bytes": 11057547,
+      "metrics": null,
+      "note": "staged training checkpoint (+cls head)"
+    },
+    {
+      "file": "cropguard_v5-s3_unscored.pt",
+      "version": "v5-s3",
+      "source": "/home/logiclocus/HarshalPrivate/Projects/collegeProjects/All tries of cropguard/ClaudeCropGuard/code_work/v5_run/runs/checkpoints/best_stage3.pt",
+      "md5": "523ba3637a13d69d12eb3986355947aa",
+      "bytes": 11248553,
+      "metrics": null,
+      "note": "staged training checkpoint (+seg head)"
+    },
+    {
+      "file": "cropguard_v5-s4_unscored.pt",
+      "version": "v5-s4",
+      "source": "/home/logiclocus/HarshalPrivate/Projects/collegeProjects/All tries of cropguard/ClaudeCropGuard/code_work/v5_run/runs/checkpoints/best_stage4.pt",
+      "md5": "4460e7d76d79a703424851b6981d045c",
+      "bytes": 30842625,
+      "metrics": null,
+      "note": "staged training checkpoint (joint, no severity)"
+    },
+    {
+      "file": "cropguard_v5-s5_unscored.pt",
+      "version": "v5-s5",
+      "source": "/home/logiclocus/HarshalPrivate/Projects/collegeProjects/All tries of cropguard/ClaudeCropGuard/code_work/v5_run/runs/checkpoints/best_stage5.pt",
+      "md5": "4048a10fddb2fdcfe6900b14673f3daa",
+      "bytes": 31890377,
+      "metrics": null,
+      "note": "staged training checkpoint (full + severity)"
+    },
+    {
+      "file": "cropguard_v5-last_unscored.pt",
+      "version": "v5-last",
+      "source": "/home/logiclocus/HarshalPrivate/Projects/collegeProjects/All tries of cropguard/ClaudeCropGuard/code_work/v5_run/runs/checkpoints/last.pt",
+      "md5": "da24721bc041e144e9894efc18ca3bd4",
+      "bytes": 31846224,
+      "metrics": null,
+      "note": "last epoch, carries optimizer/scaler state"
+    },
+    {
+      "file": "cropguard_v2-16cls_cls0.951_map0.020.pt",
+      "version": "v2-16cls",
+      "source": "/home/logiclocus/HarshalPrivate/Projects/collegeProjects/All tries of cropguard/CropGuard_Final/app/api/cropguard_model_final.pt",
+      "md5": "6431326d560050a308b5b1c6d9f3f6f0",
+      "bytes": 10546667,
+      "metrics": {
+        "split": "test",
+        "n_images": 4407,
+        "cls_top1": 0.9514,
+        "mAP@0.5": 0.0203,
+        "seg_mIoU": 0.4292,
+        "sev_r2": 0.6316,
+        "source": "_old_v2/metrics.json"
+      },
+      "note": "previous generation; 16 classes, incompatible with the v5 loader"
+    },
+    {
+      "file": "cropguard_v1_unscored.pt",
+      "version": "v1",
+      "source": "/home/logiclocus/HarshalPrivate/Projects/collegeProjects/All tries of cropguard/CropGuard_Final/app/api/cropguard_model_v1_backup.pt",
+      "md5": "3c97b88224d15d452f030b5907768193",
+      "bytes": 10547467,
+      "metrics": null,
+      "note": "earliest checkpoint"
+    },
+    {
+      "file": "cropguard_hybrid_unscored.pt",
+      "version": "hybrid",
+      "source": "/home/logiclocus/HarshalPrivate/Projects/collegeProjects/All tries of cropguard/CropGuard_Final/app/api/cropguard_model_hybrid.pt",
+      "md5": "716973c6a69cd582f38845ca41041161",
+      "bytes": 10535595,
+      "metrics": null,
+      "note": "no current code references this file"
+    },
+    {
+      "file": "cropguard_v3-hybrid_unscored.pt",
+      "version": "v3-hybrid",
+      "source": "/home/logiclocus/HarshalPrivate/Projects/collegeProjects/All tries of cropguard/CropGuardOrganized/KaggleTrainingPipeline/v3_hybrid/student_best.pt",
+      "md5": "1a40e7d18e24280cde63960c4c676fdd",
+      "bytes": 10597227,
+      "metrics": null,
+      "note": "v3 hybrid training run"
+    },
+    {
+      "file": "teacher-effnetb3_unscored.pt",
+      "version": "teacher-effnetb3",
+      "source": "/home/logiclocus/HarshalPrivate/Projects/collegeProjects/runs/teachers/efficientnet_b3_best.pt",
+      "md5": "6fc681fa50a75487df6edcab92340465",
+      "bytes": 43390839,
+      "metrics": null,
+      "note": "distillation teacher"
+    },
+    {
+      "file": "teacher-effnetb3-final_unscored.pt",
+      "version": "teacher-effnetb3-final",
+      "source": "/home/logiclocus/HarshalPrivate/Projects/collegeProjects/runs/teachers/efficientnet_b3_final.pt",
+      "md5": "e246bee07bf7c108be7abf833b7f43d2",
+      "bytes": 43391419,
+      "metrics": null,
+      "note": "distillation teacher"
+    },
+    {
+      "file": "teacher-swinb_unscored.pt",
+      "version": "teacher-swinb",
+      "source": "/home/logiclocus/HarshalPrivate/Projects/collegeProjects/runs/teachers/swin_b_best.pt",
+      "md5": "7cdbc2e43e700a93f704e2d4fbe4d503",
+      "bytes": 347590681,
+      "metrics": null,
+      "note": "distillation teacher"
+    },
+    {
+      "file": "teacher-convnextb_unscored.pt",
+      "version": "teacher-convnextb",
+      "source": "/home/logiclocus/HarshalPrivate/Projects/collegeProjects/runs/teachers/convnext_b_best.pt",
+      "md5": "33de8f408060a21e95bc5e30ded9ec2b",
+      "bytes": 350423807,
+      "metrics": null,
+      "note": "distillation teacher"
+    },
+    {
+      "file": "distill-student_unscored.pt",
+      "version": "distill-student",
+      "source": "/home/logiclocus/HarshalPrivate/Projects/collegeProjects/runs/student/student_final.pt",
+      "md5": "ca612a69c30c1c75c6690b7dc17f2d15",
+      "bytes": 16893527,
+      "metrics": null,
+      "note": "distilled student"
+    }
+  ]
+}

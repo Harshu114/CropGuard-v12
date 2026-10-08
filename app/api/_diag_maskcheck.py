@@ -2,7 +2,7 @@ import glob, os, json, urllib.request, uuid
 import numpy as np, cv2
 
 # (a) what the TRAINING masks actually contain
-ms = sorted(glob.glob("/home/logiclocus/HarshalPrivate/Projects/collegeProjects/ClaudeCropGuard/datasetclaude/masks/train/*.png"))[:40]
+ms = sorted(glob.glob("/home/logiclocus/HarshalPrivate/Projects/collegeProjects/All tries of cropguard/ClaudeCropGuard/datasetclaude/masks/train/*.png"))[:40]
 uniq = {}
 frac126 = []
 for p in ms:

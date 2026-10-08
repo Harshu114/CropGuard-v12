@@ -24,3 +24,6 @@ mobile/.packages
 *.log
 tmp/
 .DS_Store
+
+# ---- model checkpoint blobs (1 GB; tracked via WEIGHTS_MANIFEST.json) ----
+model/weights/*.pt

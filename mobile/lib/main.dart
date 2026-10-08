@@ -74,14 +74,27 @@ class DemoResult {
   });
 }
 
+/// Bundled offline samples.
+///
+/// The photos, masks and heatmaps are REAL: `mobile/generate_real_assets.py`
+/// takes images from the annotated corpus and runs cropguard_model_v5 on them to
+/// produce the mask/heatmap. `confidence` values below are the model's measured
+/// output for those exact images.
+///
+/// The text fields (symptoms/treatment/explanation) are reference copy for the
+/// offline demo, and `severity` / `affectedArea` are NOT model-derived: v5's
+/// severity head is unreliable (sev_r2 -1.41, always predicts the worst stage)
+/// and its segmentation head returns a LEAF region, not damaged tissue, so no
+/// lesion-area percentage can be read off it. Live results from the API carry
+/// `severity.reliable = false` for exactly this reason.
 class DemoData {
   static const allResults = [
     DemoResult(
       imageName: 'Late Blight',
-      imageAsset: 'demo_late_blight.jpg',
+      imageAsset: 'late_blight.jpg',
       disease: 'Late Blight',
       crop: 'Tomato',
-      confidence: 0.912,
+      confidence: 1.0,
       severity: 'Moderate',
       affectedArea: 18.4,
       detectedRegions: 2,
@@ -94,10 +107,10 @@ class DemoData {
     ),
     DemoResult(
       imageName: 'Early Blight',
-      imageAsset: 'demo_early_blight.jpg',
+      imageAsset: 'early_blight.jpg',
       disease: 'Early Blight',
       crop: 'Tomato',
-      confidence: 0.894,
+      confidence: 1.0,
       severity: 'Moderate',
       affectedArea: 14.7,
       detectedRegions: 3,
@@ -110,10 +123,10 @@ class DemoData {
     ),
     DemoResult(
       imageName: 'Bacterial Spot',
-      imageAsset: 'demo_bacterial_spot.jpg',
+      imageAsset: 'bacterial_spot.jpg',
       disease: 'Bacterial Spot',
       crop: 'Tomato',
-      confidence: 0.876,
+      confidence: 1.0,
       severity: 'High',
       affectedArea: 23.1,
       detectedRegions: 5,
@@ -126,10 +139,10 @@ class DemoData {
     ),
     DemoResult(
       imageName: 'Healthy',
-      imageAsset: 'demo_healthy.jpg',
+      imageAsset: 'healthy.jpg',
       disease: 'Healthy',
       crop: 'Tomato',
-      confidence: 0.976,
+      confidence: 1.0,
       severity: 'None',
       affectedArea: 0.0,
       detectedRegions: 0,
@@ -137,8 +150,8 @@ class DemoData {
       symptoms: 'No symptoms detected. Leaf tissue appears normal with uniform green coloration.',
       recommendedActions: 'Continue regular monitoring. Maintain proper irrigation and fertilization schedule.',
       explanation: 'The leaf shows no signs of disease. Normal chlorophyll distribution and tissue structure confirmed. No lesions, discoloration, or abnormal patterns detected.',
-      maskAsset: 'empty_mask.png',
-      heatmapAsset: 'empty_heatmap.png',
+      maskAsset: 'healthy_mask.png',
+      heatmapAsset: 'healthy_heatmap.png',
       isHealthy: true,
     ),
   ];
@@ -437,7 +450,7 @@ class DetectionScreen extends StatelessWidget {
             clipBehavior: Clip.antiAlias,
             child: Stack(children: [
               Image.asset('assets/images/${result.imageAsset}', fit: BoxFit.cover, width: double.infinity),
-              if (result.maskAsset != null && result.maskAsset != 'empty_mask.png')
+              if (result.maskAsset != null && result.maskAsset != 'healthy_mask.png')
                 Positioned.fill(child: Image.asset('assets/masks/${result.maskAsset}', fit: BoxFit.contain, color: const Color(0xFF44FF44).withOpacity(0.4))),
               ...List.generate(result.detectedRegions > 0 ? result.detectedRegions : 0, (i) {
                 if (i >= boxes.length) return const SizedBox.shrink();
@@ -503,9 +516,9 @@ class SegmentationScreen extends StatelessWidget {
             clipBehavior: Clip.antiAlias,
             child: Stack(children: [
               Image.asset('assets/images/${result.imageAsset}', fit: BoxFit.cover, width: double.infinity),
-              if (result.maskAsset != null && result.maskAsset != 'empty_mask.png')
+              if (result.maskAsset != null && result.maskAsset != 'healthy_mask.png')
                 Positioned.fill(child: Image.asset('assets/masks/${result.maskAsset}', fit: BoxFit.cover, color: const Color(0xFF44FF44).withOpacity(0.35))),
-              if (result.maskAsset == 'empty_mask.png' || result.isHealthy)
+              if (result.maskAsset == 'healthy_mask.png' || result.isHealthy)
                 const Center(child: Icon(Icons.check_circle_rounded, size: 60, color: Colors.green)),
             ]),
           ),
@@ -550,9 +563,9 @@ class ExplainabilityScreen extends StatelessWidget {
             clipBehavior: Clip.antiAlias,
             child: Stack(children: [
               Image.asset('assets/images/${result.imageAsset}', fit: BoxFit.cover, width: double.infinity),
-              if (result.heatmapAsset != null && result.heatmapAsset != 'empty_heatmap.png')
+              if (result.heatmapAsset != null && result.heatmapAsset != 'healthy_heatmap.png')
                 Positioned.fill(child: Image.asset('assets/heatmaps/${result.heatmapAsset}', fit: BoxFit.cover, color: const Color(0xFFFF4444).withOpacity(0.4))),
-              if (result.heatmapAsset == 'empty_heatmap.png')
+              if (result.heatmapAsset == 'healthy_heatmap.png')
                 const Center(child: Icon(Icons.check_circle_rounded, size: 60, color: Colors.green)),
             ]),
           ),

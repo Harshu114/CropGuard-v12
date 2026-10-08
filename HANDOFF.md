@@ -1,55 +1,141 @@
-# 🤝 Project Handoff: CropGuard Final Version
+# 🤝 Project Handoff: CropGuard
 
-## 🎯 Project Overview
-**CropGuard** is a professional-grade, multi-task deep learning system for tomato leaf disease diagnostics. It moves beyond simple classification by providing a holistic "disease profile" including **Detection, Classification, Segmentation, and Severity Assessment** in a single forward pass.
+> **Rewritten 2026-10-08.** The previous version of this file described GUM and
+> task-adapters as implemented, called the project modularized and complete, and
+> listed "final training run" as pending. The serving API could not start, those
+> two modules never existed in the trained model, and the training script was not
+> runnable. Everything below is checked against the code and the shipped
+> checkpoint. Where something is broken or weak it says so.
 
-The system is designed for extreme efficiency, utilizing a **FasterNet-T0** backbone (~2.6M parameters) to enable high-performance inference on server-side CPUs or mobile devices.
+## 🎯 What this project is
 
----
+A multi-task tomato-leaf disease diagnostic system: one forward pass produces
+**detection, classification, segmentation and severity**. Built around a
+FasterNet-T0 backbone (~2.63 M params) so it runs on CPU or mobile.
 
-## 🛠️ Technical Architecture
-The project implements a custom hybrid architecture:
-- **Backbone:** `FasterNet-T0` (via `timm`), extracting features at C2 (stride 4), C3, C4, and C5.
-- **Neck:** `BiFPN-lite` (Bidirectional Feature Pyramid Network) with learnable, softmax-normalized fusion weights for cross-scale feature enrichment.
-- **Heads:**
-    - **Detection:** Decoupled Head (YOLOv8-style) for bounding boxes.
-    - **Classification:** Multi-level SE-pooling $\rightarrow$ GAP $\rightarrow$ MLP.
-    - **Segmentation:** `LightHamLiteDecoder` featuring a **Guided Upsampling Module (GUM)** that uses $P2$ features to refine lesion masks.
-    - **Severity:** Gated Multimodal Fusion that combines embeddings from the other three heads with the lesion area ratio.
+## ✅ Verified working (2026-10-08)
 
----
+| Component | State | Evidence |
+|---|---|---|
+| Model loads | ✅ | `strict=True` load of `cropguard_model_v5.pt`, 292 tensors, 2.63 M params |
+| API serves | ✅ | `python main.py` → `/v1/health` ok, `/v1/predict` returns 200 |
+| Real-image inference | ✅ | 12 real test images: mask + CAM written 12/12, boxes in bounds |
+| Frontend vocabulary | ✅ | 11/11 classes present in `web/src/lib/DISEASE_INFO` |
+| Losses / dataset / eval | ✅ | byte-identical to the v5 training run that produced the checkpoint |
+| Training pipeline | ✅ | `model/training/train.py` runs stages 1–5; smoke-tested locally |
+| Kaggle training | ✅ | `ganrajlongadge/cropguard-v6-train` (5 stages × 10 epochs) |
 
-## 📂 Repository Structure
-The project is strictly organized into the `CropGuard_Final/` directory:
-- `🧠 model/`: 
-    - `/architecture`: Modular PyTorch definitions (`backbone.py`, `neck.py`, `heads.py`).
-    - `/training`: Optimized Kaggle training scripts (`train_kaggle.py`).
-- `📊 data_pipeline/`: Professional data engineering scripts.
-    - `source_data.py`: Unifies disparate datasets into a standard format.
-    - `validate_dataset.py`: Performs pHash deduplication, blur detection, and label consistency audits.
-    - `augment_pipeline.py`: Implements "Field Simulation" augmentations.
-- `🌐 app/`: Full-stack deployment (FastAPI Backend + Next.js Frontend).
-- `📱 mobile/`: Flutter application source code.
-- `📖 docs/`: Exhaustive architectural and deployment documentation.
+## 🛠 Architecture (what the checkpoint actually contains)
 
----
+- **Backbone:** `fasternet_t0` via `timm`, `out_indices=(1,2,3)` → C3/C4/C5 = 80/160/320 ch.
+- **Neck:** BiFPN-lite, 3-level bidirectional fusion, softmax-normalized learnable weights.
+- **Detection:** YOLOv8-style decoupled head, DFL box encoding, 2100 anchors at 320 px.
+- **Classification:** SE → GAP → MLP pooled over **P3+P4+P5** (multi-scale).
+- **Segmentation:** LightHam-lite decoder (Hamburger block + transposed-conv upsampling).
+- **Severity:** gated multimodal fusion of seg/det/cls embeddings + area ratio.
 
-## 🚀 Current Status & Next Steps
+### ❌ Not in the model, despite earlier claims
 
-### ✅ Completed:
-- [x] Architecture Design & Implementation (FasterNet + BiFPN + GUM).
-- [x] Task-Specific Residual Adapters integrated.
-- [x] Professional Data Pipeline developed.
-- [x] Kaggle-optimized training script with Mixed Precision (AMP).
-- [x] Full-stack API and Frontend integration.
-- [x] Project modularization and professional documentation.
+The previous handoff described a "Guided Upsampling Module (GUM) using P2 features"
+and "task-specific residual adapters". **Neither exists in the trained
+checkpoint** — its state_dict has no `guide.*` and no `adapters.*` keys, and
+`heads.py` contains no `TaskAdapter` class. The code that referenced them was
+what broke the API. If these are pursued as research they need implementing *and*
+a retrain; adding them to the serving copy alone will make the checkpoint fail to
+load (that is exactly what `strict=True` is there to catch).
 
-### ⏳ Pending/Next Steps:
-- **Final Training Run:** Execute the `train_kaggle.py` script on a GPU P100 instance using a verified "Gold Standard" dataset.
-- **Weight Export:** Download the final `.pt` weights and integrate them into the FastAPI server.
-- **End-to-End Validation:** Test the full pipeline from Image Upload $\rightarrow$ Model Inference $\rightarrow$ Frontend Visualization.
+## 📊 Honest performance (`app/api/metrics.json`, test split, 1286 images)
 
-## 🔑 Developer Notes
-- **Kaggle Setup:** Use GPU P100. Ensure the dataset is uploaded as a zip and the `RAW_DATA_PATH` in the notebook is correctly set.
-- **Dependency:** The project relies on `timm` for the backbone and `albumentations` for the data pipeline.
-- **Model Input:** 320x320 RGB images.
+| metric | v5 (served) | paper target |
+|---|---|---|
+| mAP@0.5 | **0.511** | 0.892 |
+| mAP@0.5:0.95 | 0.431 | 0.624 |
+| cls_top1 | 0.853 | 0.987 |
+| seg_mIoU | 0.880 | 0.863 |
+| sev_mae | 0.068 | 0.042 |
+| sev_r2 | **−1.41** | — |
+
+Two caveats that must not be papered over:
+
+1. **`seg_mIoU` is not lesion segmentation.** The corpus masks are filled
+   *leaf bounding boxes* (binary {0,255}; the "128 = lesion" value never occurs in
+   any of the 32,897 masks). The head predicts a leaf *region*. The API therefore
+   reports `leaf_fraction`, not `lesion_fraction`.
+2. **The severity head is worse than a constant predictor** (r² −1.41). Its labels
+   were derived from how much of the frame the leaf box covers, which for a
+   close-up leaf photo is always ≥30% → "Severe" for essentially every image. The
+   API returns `severity.reliable = false` so clients hide it.
+
+Fixing these two needs **better labels**, not more epochs: real lesion masks (e.g.
+PlantSeg) and a real severity definition.
+
+## 📂 Layout
+
+```
+model/
+  architecture/   backbone.py, neck.py, heads.py, model.py  (canonical definitions)
+  training/       train.py (+dataset/losses/eval_tta/measure_tta/rank_ckpts)
+  weights/        all 16 checkpoints, renamed <version>_<accuracy> + manifest
+app/
+  api/            FastAPI: model_server.py, main.py, model.py (serving copy),
+                  losses.py, dataset.py, eval.py, inference_utils.py
+  web/            Next.js frontend
+data_pipeline/    source/validate/augment scripts
+mobile/           Flutter app; generate_real_assets.py builds its sample assets
+docs/             architecture notes
+```
+
+`app/api/model.py` is a **vendored copy** of `model/architecture/model.py` because
+the API runs as a script and ships with `app/api` as its Docker build context, so
+the repo-root package isn't importable in the container. Both are asserted to
+produce identical state_dicts; change one, change the other.
+
+## 🚀 Running it
+
+**API**
+```bash
+cd app/api
+MODEL_PATH=$PWD/cropguard_model_v5.pt python3 main.py   # http://localhost:8000
+python3 verify_e2e_real.py 6        # posts real corpus images, checks the contract
+```
+
+**Data.** The corpus root is configurable as `CROPGUARD_DATA`; nothing hardcodes
+a machine-local path any more.
+- Kaggle dataset: `ganrajlongadge/cropguard-corpus-claude` (29,611 train / 2,000 val / 1,286 test)
+- local copy: `../ClaudeCropGuard/datasetclaude`
+
+**Training (local)**
+```bash
+CROPGUARD_DATA=/path/to/datasetclaude python3 model/training/train.py \
+  --stages 1,2,3,4,5 --stage-epochs 10 --batch-size 32 --amp --out runs
+```
+
+**Training (Kaggle GPU)** — the realistic route (this laptop has 4 GB VRAM):
+```bash
+kaggle kernels push -p <kernel dir>     # see ganrajlongadge/cropguard-v6-train
+kaggle kernels status  ganrajlongadge/cropguard-v6-train
+kaggle kernels output  ganrajlongadge/cropguard-v6-train -p ./out
+```
+Measured cost on Kaggle: ~350–400 s/epoch, peak 6.4 GB VRAM at batch 32, ~5–6 h
+for all 50 epochs. `train.py` refuses GPUs with compute capability < 7.
+
+## ⏳ Next steps (in priority order)
+
+1. **Fix the labels** — obtain real lesion masks (PlantSeg: 11,458 in-the-wild
+   images with expert-annotated disease polygons, includes tomato) and a real
+   severity target. This is the only thing that moves severity/segmentation.
+2. **Report segmentation honestly** in the paper: leaf-region IoU, or retrain on
+   real masks and re-measure.
+3. Detection is the strongest head (mAP@0.5 0.511); consider more detection-focused
+   training before chasing classification gains.
+4. Wire the Flutter app to the live API (it currently bundles offline samples).
+
+## 🔑 Notes
+
+- **The v5 pipeline already existed** at `ClaudeCropGuard/code_work/v5_run/`
+  (train.py/model.py/dataset.py/losses.py/eval.py + all stage checkpoints +
+  logs). It has now been brought into `model/`. The shipped checkpoint is
+  byte-identical (md5 `7cf29afa…`) to `v5_run/runs/student_best.pt`.
+- There was **no version control** in this repo until now; the earlier refactor
+  destroyed the working `model.py` unrecoverably. Keep committing.
+- Model input: 320×320 RGB, letterboxed on grey-114 (matches training augmentation).
