@@ -87,8 +87,18 @@ docs/             architecture notes
 
 `app/api/model.py` is a **vendored copy** of `model/architecture/model.py` because
 the API runs as a script and ships with `app/api` as its Docker build context, so
-the repo-root package isn't importable in the container. Both are asserted to
-produce identical state_dicts; change one, change the other.
+the repo-root package isn't importable in the container.
+
+That duplication is guarded — if you change one, the test fails until you change
+the other:
+
+```bash
+python3 tests/test_architecture_consistency.py    # or: pytest tests/
+```
+
+It asserts identical state_dicts, identical forward outputs, a successful
+`strict=True` load of the shipped checkpoint, and — so the guard cannot itself be
+vacuous — that a deliberately wrong model is reported as different.
 
 ## 🚀 Running it
 
