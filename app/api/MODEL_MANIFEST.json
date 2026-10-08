@@ -8,7 +8,7 @@
   "input_size": 320,
   "reg_max": 8,
   "trained_on": "ganrajlongadge/cropguard-corpus-claude (32897 imgs)",
-  "eval_split": "test (1286 images)",
+  "eval_split": "test (1240 images, leak-free + deduplicated -- see metrics_clean_split.json; metrics.json is the original 1286-image split)",
   "known_weak_heads": [
     "severity (sev_r2 -1.41; sev_mae worse than a constant predictor)"
   ],

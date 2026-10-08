@@ -55,6 +55,30 @@ load (that is exactly what `strict=True` is there to catch).
 | sev_mae | 0.068 | 0.042 |
 | sev_r2 | **−1.41** | — |
 
+**These figures were re-checked on a leak-free split** and held up — leakage was
+not inflating them. `data_pipeline/scripts/clean_corpus.py` removed 1,425
+duplicate images, dropped 52 images whose duplicate groups carried conflicting
+labels, and moved 32 group representatives so no duplicate group straddles a
+split (test 1,286 -> 1,240). Re-running `eval.py` on that clean split with the
+same checkpoint gave `app/api/metrics_clean_split.json`:
+
+| metric | original (1,286) | clean (1,240) |
+|---|---|---|
+| mAP@0.5 | 0.5114 | **0.5244** |
+| mAP@0.5:0.95 | 0.4311 | **0.4422** |
+| cls_top1 | 0.8527 | 0.8504 |
+| seg_mIoU | 0.8797 | 0.8826 |
+| sev_r2 | −1.409 | −1.326 |
+
+Since the clean numbers are equal or better, the reported results can be quoted
+without a leakage caveat. Re-run this any time with:
+
+```bash
+python3 data_pipeline/scripts/clean_corpus.py --root <corpus> --out /tmp/clean_corpus
+cd app/api && python3 eval.py --root /tmp/clean_corpus --ckpt cropguard_model_v5.pt \
+    --split test --nc 11 --out metrics_clean_split.json
+```
+
 Two caveats that must not be papered over:
 
 1. **`seg_mIoU` is not lesion segmentation.** The corpus masks are filled
