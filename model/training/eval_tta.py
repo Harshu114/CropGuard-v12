@@ -6,19 +6,28 @@ Standalone (no torchmetrics dependency) -- implements mAP via PR curves.
 import argparse
 import json
 import os
+import sys
 
 import numpy as np
 import torch
 import torch.nn.functional as F
 
-from dataset import CropGuardDataset, collate
-from model import CropGuardMultiTask
-from losses import dfl_decode, box_xywh_to_xyxy
+# This file lives in model/training but imports the repo-root package, and it
+# previously did `from model import CropGuardMultiTask` -- an app/api-style
+# import that cannot resolve here (app/api has a model.py SIBLING module; the
+# repo root has a model/ PACKAGE whose __init__ exports nothing). The script
+# therefore crashed on import. Run it from anywhere now.
+_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+if _ROOT not in sys.path:
+    sys.path.insert(0, _ROOT)
+
+from dataset import CropGuardDataset, collate          # noqa: E402  (same dir)
+from losses import dfl_decode, box_xywh_to_xyxy        # noqa: E402  (same dir)
+from model.architecture.model import CropGuardMultiTask  # noqa: E402
 
 CLASS_NAMES = ["healthy", "bacterial_spot", "early_blight", "late_blight",
-               "leaf_miner", "leaf_mold", "mosaic_virus",
-               "septoria_leaf_spot", "spider_mites",
-               "target_spot", "yellow_leaf_curl_virus"]
+               "leaf_mold", "mosaic_virus", "septoria_leaf_spot",
+               "yellow_leaf_curl_virus"]
 
 
 @torch.no_grad()
@@ -148,14 +157,37 @@ def main():
     ap.add_argument("--nc", type=int, default=11,
                     help="number of disease classes; MUST match training")
     ap.add_argument("--reg-max", type=int, default=8)
+    ap.add_argument("--arch", default="v5", choices=["v5", "v7"])
+    ap.add_argument("--unsure-thresh", type=float, default=0.231,
+                    help="calibrated confidence below this counts as 'unsure' "
+                         "(calibrate_abstention.py prints it, e.g. 0.231)")
     args = ap.parse_args()
+    two_ch = args.arch == "v7"
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    model = CropGuardMultiTask(nc=args.nc, pretrained=False,
-                               reg_max=args.reg_max).to(device)
-    sd = torch.load(args.ckpt, map_location=device, weights_only=True)
+    from model.architecture.backbone import (INPUT_NORM_IMAGENET,
+                                            model_input_norm)
+    if two_ch:
+        from model.architecture.v7_model import CropGuardMultiTaskV7 as _M
+    else:
+        _M = CropGuardMultiTask
+    # v12: the checkpoint declares its input contract. Pre-v12 checkpoints say
+    # "raw01" (no marker) and must keep being scored exactly as published.
+    ck = torch.load(args.ckpt, map_location=device, weights_only=False)
+    model = _M(nc=args.nc, pretrained=False, reg_max=args.reg_max,
+               imagenet_norm=model_input_norm(ck) == INPUT_NORM_IMAGENET).to(device)
+    print(f"input_norm = {model.input_norm} (from checkpoint marker)")
+    # accept both a bare state_dict and a full training checkpoint
+    # ({model, opt, scaler, stage, epoch, best, args}) -- the stage checkpoints
+    # saved by train.py are the latter, and loading them directly failed with
+    # 240 "missing key" errors.
+    sd = ck.get("model", ck) if isinstance(ck, dict) else ck
     model.load_state_dict(sd)
     model.eval()
+    # temperature fitted on val by calibrate_abstention.py; 1.0 = uncalibrated
+    TEMP = float(getattr(getattr(model, "abstain", None), "temperature",
+                         torch.tensor(1.0)).item())
+    print(f"temperature = {TEMP:.4f}")
 
     ds = CropGuardDataset(args.root, args.split, args.size, augment=False,
                           max_images=args.max_images)
@@ -171,6 +203,7 @@ def main():
     n_gt = 0
     cls_correct = cls_total = 0
     cls_true, cls_pred = [], []
+    conf_kept, correct_kept = [], []
     inter_sum = union_sum = dice_inter_sum = dice_sum = 0.0
     sev_abs, sev_sq, sev_t_all, sev_p_all = [], [], [], []
     ord_true, ord_pred = [], []
@@ -178,9 +211,11 @@ def main():
     for batch in loader:
         batch = {k: v.to(device, non_blocking=True) if torch.is_tensor(v) else v
                  for k, v in batch.items()}
+        fwd = (lambda img: model(img, with_analysis=True)) if two_ch else \
+              (lambda img: model(img, with_severity=True))
         with torch.amp.autocast("cuda", enabled=device.type == "cuda"):
-            out = model(batch["image"], with_severity=True)
-            out_f = (model(torch.flip(batch["image"], dims=[3]), with_severity=True)
+            out = fwd(batch["image"])
+            out_f = (fwd(torch.flip(batch["image"], dims=[3]))
                      if args.tta else None)
         img_size = batch["image"].shape[-1]
         dets = batch_decode(out, img_size, args.nc, conf_thr=args.conf)
@@ -229,9 +264,17 @@ def main():
             cls_total += int(valid.sum())
             cls_true += gold.tolist()
             cls_pred += pred.tolist()
+            # calibration: keep TEMPERATURE-SCALED confidences + correctness so
+            # the reported ECE and the abstention operating point are the ones
+            # actually deployed (raw softmax overstates confidence).
+            conf_kept += (logits_c[valid] / TEMP).softmax(-1).max(-1).values.tolist()
+            correct_kept += (pred == gold).float().tolist()
 
         # ---------------- segmentation ----------------
-        prob = out["seg_logits"].sigmoid()          # (B,1,H,W)
+        # v7 predicts 2 channels (lesion, leaf); lesion is the one with a GT
+        # mask in this corpus, so metrics use channel 0 for both.
+        logits_seg = (out["seg_logits"][:, 0:1] if two_ch else out["seg_logits"])
+        prob = logits_seg.sigmoid()                 # (B,1,H,W)
         pred_m = (prob > 0.5).float()
         gt_m = batch["mask"][:, None]               # (B,1,H,W)
         inter_sum += float((pred_m * gt_m).sum())
@@ -242,7 +285,17 @@ def main():
         dice_sum += float(d_sum.sum())
 
         # ---------------- severity ----------------
-        sev_cont, sev_ord = out["sev_cont"].float(), out["sev_ord"].argmax(-1)
+        if two_ch:
+            # v7: analytic severity from the predicted masks; the ordinal grade
+            # is derived with the SAME thresholds severity_from_ratio uses
+            # (healthy <0.01, mild <0.10, moderate <0.30, else severe).
+            sev_cont = out["sev_cont"].float()
+            sev_ord = torch.where(sev_cont < 0.01, 0,
+                                  torch.where(sev_cont < 0.10, 1,
+                                              torch.where(sev_cont < 0.30, 2, 3)))
+            sev_ord = sev_ord.long()
+        else:
+            sev_cont, sev_ord = out["sev_cont"].float(), out["sev_ord"].argmax(-1)
         sev_t, ord_t = batch["sev_cont"], batch["sev_ord"]
         sev_abs += (sev_cont - sev_t).abs().tolist()
         sev_sq += ((sev_cont - sev_t) ** 2).tolist()
@@ -268,10 +321,45 @@ def main():
     r2 = r2_score(np.array(sev_t_all), np.array(sev_p_all))
     qwk = quadratic_weighted_kappa(np.array(ord_true), np.array(ord_pred), k=4)
 
+    # per-class F1 (expert: find WHICH classes fail, not just the macro mean)
+    per_class_f1 = {}
+    for c in range(args.nc):
+        tp = sum(1 for t, p in zip(cls_true, cls_pred) if t == c and p == c)
+        fp = sum(1 for t, p in zip(cls_true, cls_pred) if t != c and p == c)
+        fn = sum(1 for t, p in zip(cls_true, cls_pred) if t == c and p != c)
+        n = sum(1 for t in cls_true if t == c)
+        if n or tp or fp:
+            per_class_f1[str(c)] = {"f1": 2 * tp / max(2 * tp + fp + fn, 1),
+                                    "support": n}
+    # Expected calibration error, 10 bins (expert: report calibration error)
+    ck_conf = np.array(conf_kept) if conf_kept else np.zeros(0)
+    uns = ck_conf < args.unsure_thresh
+    unsure_rate = float(uns.mean()) if len(uns) else float("nan")
+    corr = np.array(correct_kept) if correct_kept else np.zeros(0)
+    acc_kept = float(corr[~uns].mean()) if (~uns).any() else float("nan")
+    ece = float("nan")
+    if conf_kept:
+        conf_a = np.array(conf_kept)
+        corr_a = np.array(correct_kept)
+        bins = np.linspace(0, 1, 11)
+        ece = 0.0
+        for i in range(10):
+            m = (conf_a > bins[i]) & (conf_a <= bins[i + 1])
+            if m.sum():
+                ece += (m.mean() * abs(conf_a[m].mean() - corr_a[m].mean()))
+        ece = float(ece)
+        print("per-class F1:", json.dumps(per_class_f1, indent=2))
+        print(f"ECE (10-bin): {ece:.4f}")
+
     metrics = {
-        "split": args.split, "n_images": len(ds),
+        "split": args.split, "n_images": len(ds), "arch": args.arch,
         "mAP@0.5": mAP50, "mAP@0.5:0.95": mAP50_95,
-        "cls_top1": acc, "cls_macro_f1": macro_f1,
+        "cls_top1": acc, "cls_macro_f1": macro_f1, "cls_ece": ece,
+        "cls_temperature": TEMP,
+        "cls_unsure_thresh": args.unsure_thresh,
+        "cls_unsure_rate": unsure_rate,
+        "cls_top1_confident": acc_kept,
+        "cls_per_class_f1": per_class_f1,
         "seg_mIoU": iou, "seg_dice": dice,
         "sev_mae": mae, "sev_rmse": rmse, "sev_r2": r2, "sev_qwk": qwk,
         "paper_targets": {"mAP@0.5": 0.892, "mAP@0.5:0.95": 0.624,

@@ -73,22 +73,37 @@ def severity_from_ratio(ratio, has_lesion):
 class CropGuardDataset(Dataset):
     def __init__(self, root, split="train", size=320, augment=True,
                  max_images=None):
-        # supports both layouts: root/images/{split} (Kaggle upload) and
-        # root/{split}/images (data.yaml style)
-        img_a = os.path.join(root, "images", split)
-        img_b = os.path.join(root, split, "images")
-        if os.path.isdir(img_a):
-            img_dir, lbl_dir = img_a, os.path.join(root, "labels", split)
-        elif os.path.isdir(img_b):
-            img_dir, lbl_dir = img_b, os.path.join(root, split, "labels")
-        else:
-            raise RuntimeError(f"No image dir for split '{split}' under {root}")
+        img_dir = os.path.join(root, "images", split)
+        lbl_dir = os.path.join(root, "labels", split)
         self.root = img_dir
         self.size = size
         self.augment = augment and split == "train"
+
+        # Load exclusion list for leaf/severity targets.
+        # Try cwd-relative first (train.py sets cwd to model/training/),
+        # then repo-root-relative, then same-dir-as-this-file.
+        self.excluded_leaf = set()
+        _here = os.path.dirname(os.path.abspath(__file__))
+        _repo = os.path.dirname(os.path.dirname(_here))
+        for exclusion_path in [
+            "leaf_exclusion_list.txt",
+            os.path.join(_repo, "leaf_exclusion_list.txt"),
+            os.path.join(_here, "leaf_exclusion_list.txt"),
+        ]:
+            if os.path.exists(exclusion_path):
+                with open(exclusion_path, "r") as f:
+                    self.excluded_leaf = {line.strip() for line in f if line.strip()}
+                break
+
         # v2 layout: real masks at root/masks/{split}/stem.png (255=leaf, 128=lesion)
         mdir = os.path.join(root, "masks", split)
         self.masks_dir = mdir if os.path.isdir(mdir) else None
+
+        # v7 layout: SEPARATE lesion + leaf mask dirs (from derive_dataset.py)
+        les_dir = os.path.join(root, "masks_lesion", split)
+        lf_dir = os.path.join(root, "masks_leaf", split)
+        self.lesion_masks_dir = les_dir if os.path.isdir(les_dir) else None
+        self.leaf_masks_dir = lf_dir if os.path.isdir(lf_dir) else None
         self.samples = []
         names = sorted(os.listdir(img_dir)) if os.path.isdir(img_dir) else []
         if max_images:
@@ -108,12 +123,18 @@ class CropGuardDataset(Dataset):
         return len(self.samples)
 
     # ------------------------------------------------------------- augment ---
-    def _augment(self, img, boxes):
-        """Geometric+photometric augs on PIL image and normalized boxes.
-        Pseudo-mask is re-rendered from the final boxes, so it always stays
-        consistent with the geometry -- no separate mask transform needed."""
-        # horizontal flip
-        if random.random() < 0.5:
+    def _augment(self, img, boxes, lesion_mask=None, leaf_mask=None,
+                 combined_mask=None, flip=None, scale=None):
+        """Apply one shared geometric transform to image, boxes, and masks.
+
+        Image resizing is bilinear.  Every native-resolution mask is transformed
+        with the identical flip/scale/crop or pad using nearest-neighbour.
+        """
+        if flip is None:
+            flip = random.random() < 0.5
+        if scale is None:
+            scale = random.uniform(0.9, 1.1)
+        if flip:
             img = img.transpose(Image.FLIP_LEFT_RIGHT)
             boxes = [(c, 1.0 - cx, cy, w, h) for c, cx, cy, w, h in boxes]
         # HSV jitter
@@ -123,7 +144,7 @@ class CropGuardDataset(Dataset):
             img = TF.adjust_saturation(img, random.uniform(0.8, 1.2))
             img = TF.adjust_brightness(img, random.uniform(0.85, 1.15))
         # scale jitter (pad or center-crop) -- keep boxes valid
-        s = random.uniform(0.9, 1.1)
+        s = scale
         if abs(s - 1.0) > 1e-3:
             W, H = img.size
             nw, nh = int(W * s), int(H * s)
@@ -139,7 +160,14 @@ class CropGuardDataset(Dataset):
                 img = img.crop((x1, y1, x1 + W, y1 + H))
                 boxes = [(c, 0.5 + (cx - 0.5) / s, 0.5 + (cy - 0.5) / s,
                           w / s, h / s) for c, cx, cy, w, h in boxes]
-        return img, boxes
+        # ONE geometry path for every mask: the SAME flip and scale the image
+        # just received (image bilinear, masks nearest). Previously the flip
+        # was hardcoded off here and applied inline above, which is easy to
+        # break -- now the flip flag is threaded through explicitly and
+        # asserted against the image in the unit tests.
+        def transform(m):
+            return self._transform_mask(m, flip=flip, s=s) if m is not None else None
+        return img, boxes, transform(lesion_mask), transform(leaf_mask), transform(combined_mask)
 
     @staticmethod
     def _clip_boxes(boxes):
@@ -154,6 +182,29 @@ class CropGuardDataset(Dataset):
         return out
 
     # ---------------------------------------------------------------- get ---
+    def _paste_background(self, img_pil, leaf_mask_fullres, boxes):
+        """Leaf-mask background replacement (expert Tier-1 #4).
+
+        Cuts the leaf out with the leaf mask and pastes it on a random
+        synthetic field background -- the most reliable lab-to-field fix.
+        Returns (new PIL image). Geometry of boxes is UNCHANGED (now only
+        color/context change).
+        """
+        w, h = img_pil.size
+        lm = np.asarray(leaf_mask_fullres.resize((w, h), Image.NEAREST))
+        cut = np.asarray(img_pil).copy()
+        cut[lm == 0] = 0
+        # random field background: soil gradient + grass noise
+        bg = np.zeros((h, w, 3), np.uint8)
+        t = np.linspace(0, 1, h, dtype=np.float32)[:, None]
+        soil = (np.array([96, 74, 52]) * (0.7 + 0.3 * t)).astype(np.uint8)
+        bg[:] = soil
+        noise = np.random.default_rng(0).integers(-12, 12, (h, w, 3), dtype=np.int16)
+        bg = np.clip(bg.astype(np.int16) + noise, 0, 255).astype(np.uint8)
+        out = bg.copy()
+        out[lm > 0] = cut[lm > 0]
+        return Image.fromarray(out)
+
     def _transform_mask(self, m, flip, s):
         """Apply the same geometry as _augment to a mask (NEAREST)."""
         if flip:
@@ -178,10 +229,21 @@ class CropGuardDataset(Dataset):
         boxes = load_yolo_labels(lbl_path)
         boxes = self._clip_boxes(boxes)
 
-        # v2 real mask (native resolution) if present
+        # v7 SEPARATE lesion + leaf masks take priority (native resolution)
+        raw_lesion, raw_leaf = None, None
+        stem = os.path.splitext(os.path.basename(img_path))[0]
+        if self.lesion_masks_dir is not None:
+            mp = os.path.join(self.lesion_masks_dir, stem + ".png")
+            if os.path.exists(mp):
+                raw_lesion = cv2.imread(mp, 0)
+        if self.leaf_masks_dir is not None:
+            lp = os.path.join(self.leaf_masks_dir, stem + ".png")
+            if os.path.exists(lp):
+                raw_leaf = cv2.imread(lp, 0)
+
+        # v2 combined mask (255=leaf, 128=lesion) as fallback
         raw_mask = None
         if self.masks_dir is not None:
-            stem = os.path.splitext(os.path.basename(img_path))[0]
             mp = os.path.join(self.masks_dir, stem + ".png")
             if os.path.exists(mp):
                 raw_mask = cv2.imread(mp, 0)
@@ -191,11 +253,22 @@ class CropGuardDataset(Dataset):
             flip = random.random() < 0.5
             s = random.uniform(0.9, 1.1)
         if self.augment:
-            img, boxes = self._augment(img, boxes)
-        if raw_mask is not None and self.augment:
-            raw_mask = self._transform_mask(raw_mask, flip, s)
+            img, boxes, raw_lesion, raw_leaf, raw_mask = self._augment(
+                img, boxes, raw_lesion, raw_leaf, raw_mask, flip=flip, scale=s)
 
         img = img.resize((self.size, self.size), Image.BILINEAR)
+
+        # v7 leaf-mask paste augmentation (train split only, 30% of images)
+        if self.augment and raw_leaf is not None and random.random() < 0.3:
+            img = self._paste_background(img, Image.fromarray(raw_leaf), boxes)
+
+        # resize masks to model resolution
+        if raw_lesion is not None:
+            raw_lesion = cv2.resize(raw_lesion, (self.size, self.size),
+                                    interpolation=cv2.INTER_NEAREST)
+        if raw_leaf is not None:
+            raw_leaf = cv2.resize(raw_leaf, (self.size, self.size),
+                                  interpolation=cv2.INTER_NEAREST)
 
         # targets
         if boxes:
@@ -204,8 +277,37 @@ class CropGuardDataset(Dataset):
         else:
             cls = -1  # background: excluded from cls loss
 
+        # v7: leaf channel for the 2-channel seg head.
+        # Priority: dedicated leaf-mask dir > combined mask's leaf (255) region
+        # > all-ones fallback (severity degrades to lesion/img -- still honest).
+        if raw_leaf is not None:
+            leaf_mask = (raw_leaf > 127).astype(np.float32)
+            # EXCLUSION: Mark failures from the exclusion list as -1.0
+            if stem in self.excluded_leaf:
+                leaf_mask[:] = -1.0
+        elif raw_mask is not None:
+
+            leaf_mask = (cv2.resize(raw_mask, (self.size, self.size),
+                                    interpolation=cv2.INTER_NEAREST) == 255
+                         ).astype(np.float32)
+        else:
+            leaf_mask = np.ones((self.size, self.size), dtype=np.float32)
+        # and when a dedicated lesion mask exists it beats the combined-mask
+        # heuristics:
+        if raw_lesion is not None:
+            mask = (raw_lesion > 127).astype(np.float32)
+            lesion_px = float((raw_lesion > 127).sum())
+            leaf_px = float(leaf_mask.sum())
+            ratio = lesion_px / max(leaf_px, 1.0)
+            ratio = float(np.clip(ratio, 0.0, 1.0))
+            has = leaf_px > 0 and ((len(boxes) > 0) or (lesion_px > 0)) and cls >= 0
+            sev_cont, sev_ord = severity_from_ratio(ratio, has)
+        else:
+            mask, sev_cont, sev_ord = None, 0.0, 0        # legacy fills below
+
+
         box_mask = make_pseudo_mask(boxes, self.size)
-        if raw_mask is not None:
+        if raw_lesion is None and raw_mask is not None:
             # NOTE: the masks in this corpus are LEAF masks -- values are binary
             # {0, 255} and the value 128 (lesion) NEVER appears (verified over the
             # whole corpus). So a lesion/leaf ratio cannot be read off the mask
@@ -232,11 +334,20 @@ class CropGuardDataset(Dataset):
             sev_cont, sev_ord = severity_from_ratio(ratio, has)
             if mask.sum() < 4:      # no visible lesion -> bbox rectangles
                 mask = box_mask
-        else:
+        elif raw_lesion is None and mask is None:
             # legacy fallback: pseudo-mask from boxes
             mask = box_mask
             ratio = float(mask.mean())
             sev_cont, sev_ord = severity_from_ratio(ratio, len(boxes) > 0)
+
+        # EXCLUSION sentinel: if this image's leaf mask is flagged as bad,
+        # emit sev_cont=-1.0 / sev_ord=-1 so sev_loss_fn skips it entirely.
+        # The leaf channel already carries -1.0 pixels (set above), which
+        # _dice_bce treats as "no supervision".  cls and lesion-seg targets
+        # remain intact so those heads still train on these images.
+        if stem in self.excluded_leaf:
+            sev_cont = -1.0
+            sev_ord = -1
 
         det = torch.zeros((max(len(boxes), 1), 5), dtype=torch.float32)
         for i, (c, cx, cy, w, h) in enumerate(boxes):
@@ -251,6 +362,7 @@ class CropGuardDataset(Dataset):
             "n_boxes": len(boxes),
             "cls": cls,
             "mask": torch.from_numpy(mask),
+            "leaf": torch.from_numpy(leaf_mask),
             "sev_cont": torch.tensor(sev_cont, dtype=torch.float32),
             "sev_ord": torch.tensor(sev_ord, dtype=torch.long),
         }
@@ -264,6 +376,7 @@ def collate(batch):
         "n_boxes": torch.tensor([b["n_boxes"] for b in batch]),
         "cls": torch.tensor([b["cls"] for b in batch]),
         "mask": torch.stack([b["mask"] for b in batch]),
+        "leaf": torch.stack([b["leaf"] for b in batch]),
         "sev_cont": torch.stack([b["sev_cont"] for b in batch]),
         "sev_ord": torch.stack([b["sev_ord"] for b in batch]),
     }

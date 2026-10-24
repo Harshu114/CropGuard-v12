@@ -1,0 +1,156 @@
+{
+  "dataset": "PlantDoc",
+  "split": "test",
+  "domain": "in-the-wild field imagery (different from PlantSeg corpus)",
+  "metric_scope": "classification only (PlantDoc has no masks/boxes/severity)",
+  "n_images": 79,
+  "n_classes_with_support": 8,
+  "cls_top1": 0.4303797483444214,
+  "cls_macro_f1": 0.42571428571428566,
+  "per_class": {
+    "healthy": {
+      "support": 8,
+      "precision": 0.42857142857142855,
+      "recall": 0.375,
+      "f1": 0.39999999999999997
+    },
+    "bacterial_spot": {
+      "support": 9,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0
+    },
+    "early_blight": {
+      "support": 9,
+      "precision": 0.4,
+      "recall": 0.6666666666666666,
+      "f1": 0.5
+    },
+    "late_blight": {
+      "support": 10,
+      "precision": 0.6363636363636364,
+      "recall": 0.7,
+      "f1": 0.6666666666666666
+    },
+    "leaf_miner": {
+      "support": 0
+    },
+    "leaf_mold": {
+      "support": 6,
+      "precision": 0.3333333333333333,
+      "recall": 0.3333333333333333,
+      "f1": 0.3333333333333333
+    },
+    "mosaic_virus": {
+      "support": 10,
+      "precision": 0.5,
+      "recall": 0.2,
+      "f1": 0.28571428571428575
+    },
+    "septoria_leaf_spot": {
+      "support": 12,
+      "precision": 0.6923076923076923,
+      "recall": 0.75,
+      "f1": 0.7199999999999999
+    },
+    "spider_mites": {
+      "support": 0
+    },
+    "target_spot": {
+      "support": 0
+    },
+    "yellow_leaf_curl_virus": {
+      "support": 15,
+      "precision": 1.0,
+      "recall": 0.3333333333333333,
+      "f1": 0.5
+    }
+  },
+  "confusion": {
+    "healthy": {
+      "healthy": 3,
+      "bacterial_spot": 0,
+      "early_blight": 0,
+      "late_blight": 1,
+      "leaf_mold": 1,
+      "mosaic_virus": 0,
+      "septoria_leaf_spot": 0,
+      "yellow_leaf_curl_virus": 0
+    },
+    "bacterial_spot": {
+      "healthy": 0,
+      "bacterial_spot": 0,
+      "early_blight": 3,
+      "late_blight": 0,
+      "leaf_mold": 0,
+      "mosaic_virus": 0,
+      "septoria_leaf_spot": 4,
+      "yellow_leaf_curl_virus": 0
+    },
+    "early_blight": {
+      "healthy": 1,
+      "bacterial_spot": 0,
+      "early_blight": 6,
+      "late_blight": 1,
+      "leaf_mold": 0,
+      "mosaic_virus": 0,
+      "septoria_leaf_spot": 0,
+      "yellow_leaf_curl_virus": 0
+    },
+    "late_blight": {
+      "healthy": 0,
+      "bacterial_spot": 0,
+      "early_blight": 2,
+      "late_blight": 7,
+      "leaf_mold": 1,
+      "mosaic_virus": 0,
+      "septoria_leaf_spot": 0,
+      "yellow_leaf_curl_virus": 0
+    },
+    "leaf_mold": {
+      "healthy": 0,
+      "bacterial_spot": 0,
+      "early_blight": 2,
+      "late_blight": 0,
+      "leaf_mold": 2,
+      "mosaic_virus": 0,
+      "septoria_leaf_spot": 0,
+      "yellow_leaf_curl_virus": 0
+    },
+    "mosaic_virus": {
+      "healthy": 1,
+      "bacterial_spot": 1,
+      "early_blight": 0,
+      "late_blight": 1,
+      "leaf_mold": 0,
+      "mosaic_virus": 2,
+      "septoria_leaf_spot": 0,
+      "yellow_leaf_curl_virus": 0
+    },
+    "septoria_leaf_spot": {
+      "healthy": 0,
+      "bacterial_spot": 0,
+      "early_blight": 2,
+      "late_blight": 1,
+      "leaf_mold": 0,
+      "mosaic_virus": 0,
+      "septoria_leaf_spot": 9,
+      "yellow_leaf_curl_virus": 0
+    },
+    "yellow_leaf_curl_virus": {
+      "healthy": 2,
+      "bacterial_spot": 0,
+      "early_blight": 0,
+      "late_blight": 0,
+      "leaf_mold": 2,
+      "mosaic_virus": 2,
+      "septoria_leaf_spot": 0,
+      "yellow_leaf_curl_virus": 5
+    }
+  },
+  "temperature": 1.4618041515350342,
+  "unsure_threshold": 0.231,
+  "unsure_rate": 0.06329113990068436,
+  "cls_top1_confident": 0.45945945382118225,
+  "skipped_non_tomato_folders": 19
+}

@@ -26,4 +26,11 @@ tmp/
 .DS_Store
 
 # ---- model checkpoint blobs (1 GB; tracked via WEIGHTS_MANIFEST.json) ----
+# Cover every depth: the per-version subdirs (v7/, v9/, v10/, reference/...) hold
+# the same kind of blobs, so without the `**` rules a `git add -A` sweeps in
+# ~250 MB. The small records (results.json/md, metrics_*.json, stage_summary.json,
+# README.md, *_train_log.csv) stay addable -- they are the text half of the record.
 model/weights/*.pt
+model/weights/**/*.pt
+model/weights/**/*.onnx
+model/weights/**/*.onnx.bak

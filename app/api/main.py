@@ -13,11 +13,13 @@ from model_server import (
     predict_image,
     get_mask_path,
     get_cam_path,
+    get_lesion_mask_path,
     get_model,
     get_model_version,
     load_model,
     CONF_THR,
     IMG_SIZE,
+    v11_gate_status,
 )
 
 
@@ -163,6 +165,29 @@ async def get_cam(image_id: str):
     return FileResponse(path, media_type="image/png")
 
 
+@app.get("/v1/lesion_masks/{image_id}.png")
+async def get_lesion_mask(image_id: str):
+    """Lesion overlay from the segmentation side-model (hybrid serving).
+    404 when SEG_MODEL_PATH is unset, so clients treat it as optional."""
+    path = get_lesion_mask_path(image_id)
+    if not os.path.exists(path):
+        raise HTTPException(status_code=404, detail="Lesion mask not found or expired")
+    return FileResponse(path, media_type="image/png")
+
+
+@app.get("/v1/gate/config")
+async def gate_config():
+    """Abstention-gate configuration and documentation.
+
+    Returns the v11 field gate artifact (fitted temperature + field-test operating points +
+    a suggested deployment operating point) together with its known limitations. This is
+    informational until the served classifier is swapped to a v11-loadable server; until
+    then /v1/predict still uses the v5 classifier and severity.reliable stays False.
+    """
+    return v11_gate_status()
+
+
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(app, host="0.0.0.0", port=8000)
+

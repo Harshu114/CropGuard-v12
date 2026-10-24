@@ -1,0 +1,65 @@
+{
+  "inputs": {
+    "train_images": "/tmp/hup/pd/images",
+    "manifest": "/tmp/hup/pd/manifest.csv",
+    "test_dir": "/home/logichub/.cache/cg_dl/pdtest",
+    "n_train": 742,
+    "n_test": 79
+  },
+  "params": {
+    "max_hamming": 6,
+    "val_frac": 0.2,
+    "seed": 20261024
+  },
+  "grouping": {
+    "exact_md5_duplicate_groups": 0,
+    "near_dup_pairs_ham_le_t": 12,
+    "same_source_groups": 41,
+    "n_components": 555,
+    "largest_component": 36,
+    "components_gt1": 52
+  },
+  "splits": {
+    "train": {
+      "n": 591,
+      "per_class": {
+        "bacterial_spot": 73,
+        "early_blight": 47,
+        "healthy": 35,
+        "late_blight": 70,
+        "leaf_mold": 61,
+        "mosaic_virus": 31,
+        "septoria_leaf_spot": 99,
+        "yellow_leaf_curl_virus": 175
+      }
+    },
+    "val": {
+      "n": 151,
+      "per_class": {
+        "bacterial_spot": 18,
+        "early_blight": 11,
+        "healthy": 9,
+        "late_blight": 18,
+        "leaf_mold": 16,
+        "mosaic_virus": 8,
+        "septoria_leaf_spot": 27,
+        "yellow_leaf_curl_virus": 44
+      }
+    },
+    "excluded_leak": 0
+  },
+  "vs_sealed_test": {
+    "md5_collisions": [],
+    "dhash_le_t_collisions": [],
+    "min_hamming": 9,
+    "min_hamming_pair": [
+      "septoria_leaf_spot__train_Tomato Septoria leaf spot_57.jpg",
+      "test_Tomato leaf late blight_2.jpg"
+    ]
+  },
+  "cross_split": {
+    "md5_collisions": [],
+    "dhash_le_t_pairs": []
+  },
+  "verdict": "PASS"
+}

@@ -174,6 +174,146 @@
       "bytes": 16893527,
       "metrics": null,
       "note": "distilled student"
+    },
+    {
+      "file": "v9/best_v8_raw.pt",
+      "version": "v9",
+      "source": "kaggle kernel ganrajlongadge/cropguard-v9-train version 3 (COMPLETE 2026-10-12, 59.5 min); eval = cropguard-v9-eval version 5 (final; mount paths fixed, ONNX+INT8 produced)",
+      "md5": "fd8136a320c229d145b65860634fbf0a",
+      "bytes": 10292185,
+      "metrics": {
+        "split": "test (PlantSeg, repaired corpus)",
+        "n_images": 140,
+        "cls_top1": 0.6929,
+        "cls_top1_ci95": [
+          0.6143,
+          0.7573
+        ],
+        "macro_f1": 0.6471,
+        "lesion_iou": 0.5114,
+        "lesion_dice": 0.6767,
+        "plantdoc_test_top1": 0.4177,
+        "val_cls_top1": 0.7152,
+        "val_macro_f1": 0.6601,
+        "val_lesion_iou": 0.4456,
+        "onnx_fp32_mb": 10.12,
+        "onnx_int8_mb": 3.03,
+        "onnx_max_abs_diff_vs_pytorch": {
+          "cls_logits": 7.62939453125e-06,
+          "seg_logits": 7.152557373046875e-05,
+          "n_images": 20
+        },
+        "cpu_latency_fp32_ms": 70.4,
+        "cpu_latency_int8_ms": 81.83,
+        "int8_val_acc": 0.7219,
+        "source": "model/weights/v9/results.json",
+        "sev_mae_pred_masks": 0.1176,
+        "sev_mae_true_leaf": 0.1392,
+        "sev_mae_constant_baseline": 0.2343,
+        "sev_spearman": 0.887,
+        "sev_beats_constant_baseline": true,
+        "over_prediction_ratio": 1.37,
+        "n_with_severity": 150
+      },
+      "note": "Filename is best_v8_raw.pt ON PURPOSE - the v9 driver deliberately keeps the v8 artifact names (see its module docstring); the eval separates v8/v9 by mount path, never by filename. Trained on the REPAIRED corpus: lesion masks filled (~20.4x pixel gain) and leaf masks unioned with the lesion. Detection head NOT trained."
+    },
+    {
+      "file": "v9/last_v8.pt",
+      "version": "v9-last",
+      "source": "kaggle kernel ganrajlongadge/cropguard-v9-train version 3 (COMPLETE 2026-10-12, 59.5 min); eval = cropguard-v9-eval version 5 (final; mount paths fixed, ONNX+INT8 produced)",
+      "md5": "971dcf38e27d2bbd1e4d417c2c70f6c9",
+      "bytes": 40766343,
+      "metrics": null,
+      "note": "Filename is best_v8_raw.pt ON PURPOSE - the v9 driver deliberately keeps the v8 artifact names (see its module docstring); the eval separates v8/v9 by mount path, never by filename. Trained on the REPAIRED corpus: lesion masks filled (~20.4x pixel gain) and leaf masks unioned with the lesion. Detection head NOT trained."
+    },
+    {
+      "file": "v9/cropguard_v9_fp32.onnx",
+      "version": "v9",
+      "source": "kaggle kernel ganrajlongadge/cropguard-v9-train version 3 (COMPLETE 2026-10-12, 59.5 min); eval = cropguard-v9-eval version 5 (final; mount paths fixed, ONNX+INT8 produced)",
+      "md5": "868582841cf0b682244d92323d75a5b7",
+      "bytes": 10118837,
+      "metrics": null,
+      "note": "ONNX export of best_v8_raw.pt. fp32 => export_onnx() FP32 graph; int8 => INT8 QDQ static quantization calibrated on 32 test images. Both verified numerically against PyTorch."
+    },
+    {
+      "file": "v9/cropguard_v9_int8.onnx",
+      "version": "v9",
+      "source": "kaggle kernel ganrajlongadge/cropguard-v9-train version 3 (COMPLETE 2026-10-12, 59.5 min); eval = cropguard-v9-eval version 5 (final; mount paths fixed, ONNX+INT8 produced)",
+      "md5": "f195114b3e665220fc54b7b852f44747",
+      "bytes": 3025468,
+      "metrics": null,
+      "note": "ONNX export of best_v8_raw.pt. fp32 => export_onnx() FP32 graph; int8 => INT8 QDQ static quantization calibrated on 32 test images. Both verified numerically against PyTorch."
+    },
+    {
+      "file": "v10/best_v10_raw.pt",
+      "version": "v10",
+      "source": "kaggle kernel ganrajlongadge/cropguard-v10-train-detection-enabled version 3 (COMPLETE 2026-10-12, 60.0 min); eval = cropguard-v10-eval version 5 (final; mount paths fixed, ONNX+INT8 produced)",
+      "md5": "80a24d4585ad6b9c5b6f1f114f857444",
+      "bytes": 10292480,
+      "metrics": {
+        "split": "test (PlantSeg, repaired corpus)",
+        "n_images": 140,
+        "cls_top1": 0.7357,
+        "cls_top1_ci95": [
+          0.6571,
+          0.8071
+        ],
+        "macro_f1": 0.6977,
+        "lesion_iou": 0.4209,
+        "lesion_dice": 0.5925,
+        "plantdoc_test_top1": 0.4177,
+        "val_cls_top1": 0.7285,
+        "val_macro_f1": 0.6662,
+        "val_lesion_iou": 0.3855,
+        "onnx_fp32_mb": 10.23,
+        "onnx_int8_mb": 3.13,
+        "onnx_max_abs_diff_vs_pytorch": {
+          "cls_logits": 8.121132850646973e-06,
+          "seg_logits": 3.814697265625e-05,
+          "det_cls": 3.24249267578125e-05,
+          "det_box": 6.4849853515625e-05,
+          "n_images": 20
+        },
+        "cpu_latency_fp32_ms": 69.86,
+        "cpu_latency_int8_ms": 86.17,
+        "int8_val_acc": 0.6887,
+        "source": "model/weights/v10/results.json",
+        "sev_mae_pred_masks": 0.2134,
+        "sev_mae_true_leaf": 0.2393,
+        "sev_mae_constant_baseline": 0.2343,
+        "sev_spearman": 0.8386,
+        "sev_beats_constant_baseline": true,
+        "over_prediction_ratio": 1.87,
+        "n_with_severity": 150
+      },
+      "note": "Same recipe as v9 plus the detection loss. Val-selected epoch 40 of 79, so later epochs got worse - the detection loss destabilises training. Detection quality is poor (mAP@0.5 = 0.0225 on test vs an untrained-head nan baseline): the detection claim is NOT supported."
+    },
+    {
+      "file": "v10/last_v10.pt",
+      "version": "v10-last",
+      "source": "kaggle kernel ganrajlongadge/cropguard-v10-train-detection-enabled version 3 (COMPLETE 2026-10-12, 60.0 min); eval = cropguard-v10-eval version 5 (final; mount paths fixed, ONNX+INT8 produced)",
+      "md5": "636795d4ba4bf29c6c48ababc8681dcc",
+      "bytes": 40976413,
+      "metrics": null,
+      "note": "Same recipe as v9 plus the detection loss. Val-selected epoch 40 of 79, so later epochs got worse - the detection loss destabilises training. Detection quality is poor (mAP@0.5 = 0.0225 on test vs an untrained-head nan baseline): the detection claim is NOT supported."
+    },
+    {
+      "file": "v10/cropguard_v10_fp32.onnx",
+      "version": "v10",
+      "source": "kaggle kernel ganrajlongadge/cropguard-v10-train-detection-enabled version 3 (COMPLETE 2026-10-12, 60.0 min); eval = cropguard-v10-eval version 5 (final; mount paths fixed, ONNX+INT8 produced)",
+      "md5": "1b8d5492f7d44ea62343989d11bbafd0",
+      "bytes": 10233779,
+      "metrics": null,
+      "note": "ONNX export of best_v10_raw.pt. fp32 => export_onnx() FP32 graph; int8 => INT8 QDQ static quantization calibrated on 32 test images. Both verified numerically against PyTorch."
+    },
+    {
+      "file": "v10/cropguard_v10_int8.onnx",
+      "version": "v10",
+      "source": "kaggle kernel ganrajlongadge/cropguard-v10-train-detection-enabled version 3 (COMPLETE 2026-10-12, 60.0 min); eval = cropguard-v10-eval version 5 (final; mount paths fixed, ONNX+INT8 produced)",
+      "md5": "3113819c47ee172fc2f8dff7a60ab2f3",
+      "bytes": 3130127,
+      "metrics": null,
+      "note": "ONNX export of best_v10_raw.pt. fp32 => export_onnx() FP32 graph; int8 => INT8 QDQ static quantization calibrated on 32 test images. Both verified numerically against PyTorch."
     }
   ]
 }

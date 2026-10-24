@@ -25,6 +25,7 @@ if _ROOT not in sys.path:
 from dataset import CropGuardDataset, collate          # noqa: E402  (same dir)
 from losses import multitask_loss, PCGrad              # noqa: E402  (same dir)
 from model.architecture.model import CropGuardMultiTask  # noqa: E402
+from model.architecture.v7_model import CropGuardMultiTaskV7  # noqa: E402
 
 # Corpus root. Resolved from CROPGUARD_DATA if set, else the Kaggle dataset this
 # pipeline was trained on. Never hardcode a machine-local path here again -- the
@@ -67,12 +68,54 @@ def set_stage(model, stage):
             p.requires_grad = req
     # BatchNorm in frozen parts must stay eval to avoid stat drift
     for name in top:
-        if name not in trainable:
-            getattr(model, name).eval()
+        mod = getattr(model, name, None)
+        if mod is None or name in trainable:
+            continue
+        mod.eval()
     # which heads actually RUN this stage (skip inactive ones entirely:
     # prevents frozen-head FP16 overflow + BN-stat poisoning)
     return {t for t in ("det", "cls", "seg")
             if f"{t}_head" in trainable}
+
+
+class EMA:
+    """Exponential moving average of weights (expert: worth it).
+
+    Kept in fp32 and evaluated with the EMA weights at validation/checkpoint
+    time; a cheap, reliable accuracy win for a one-day budget.
+    """
+
+    def __init__(self, model, decay=0.999):
+        self.decay = decay
+        self.shadow = {k: v.detach().clone().float()
+                       for k, v in model.state_dict().items()
+                       if v.dtype.is_floating_point}
+
+    @torch.no_grad()
+    def update(self, model):
+        d = self.decay
+        for k, v in model.state_dict().items():
+            if k in self.shadow:
+                self.shadow[k].mul_(d).add_(v.detach().float(), alpha=1 - d)
+
+    def copy_to(self, model):
+        sd = model.state_dict()
+        for k, v in self.shadow.items():
+            sd[k].copy_(v.to(sd[k].dtype))
+
+
+@torch.no_grad()
+def ema_eval(model, ema):
+    """Swap EMA weights in for evaluation, return a restore callable."""
+    backup = {k: v.detach().clone() for k, v in model.state_dict().items()
+              if k in ema.shadow}
+    ema.copy_to(model)
+
+    def restore():
+        sd = model.state_dict()
+        for k, v in backup.items():
+            sd[k].copy_(v)
+    return restore
 
 
 def build_optimizer(model, stage, lr, wd):
@@ -105,18 +148,21 @@ def cosine_lr(step, total, warmup, base_lr):
 
 @torch.no_grad()
 def validate(model, loader, device, stage, img_size, nc, reg_max, amp=True,
-             active_tasks=None):
+             active_tasks=None, two_ch=False):
     model.eval()
     sums, n = {}, 0
     for batch in loader:
         batch = {k: v.to(device, non_blocking=True) if torch.is_tensor(v) else v
                  for k, v in batch.items()}
         with torch.amp.autocast("cuda", enabled=amp):
-            out = model(batch["image"], with_severity=(stage >= 5),
-                        active_tasks=active_tasks)
+            out = model(batch["image"], with_severity=(stage >= 5) and not two_ch,
+                        active_tasks=active_tasks) if not two_ch else \
+                model(batch["image"], with_analysis=(stage >= 5),
+                      active_tasks=active_tasks)
             total, parts = multitask_loss(
                 out, batch, img_size, nc=nc, reg_max=reg_max,
-                train_sev=(stage >= 5), active_tasks=active_tasks)
+                train_sev=(stage >= 5) and not two_ch, active_tasks=active_tasks,
+                two_channel_seg=two_ch)
         for k, v in parts.items():
             sums[k] = sums.get(k, 0.0) + float(v)
         sums["total"] = sums.get("total", 0.0) + float(total)
@@ -127,6 +173,17 @@ def validate(model, loader, device, stage, img_size, nc, reg_max, amp=True,
 
 def run_stage(args, model, stage, train_ds, val_ds, device, sampler=None,
               start_epoch=0, best=None, ck=None):
+    two_ch = getattr(model, "arch_name", "v5") == "v7"
+    ema = EMA(model, decay=args.ema_decay) if (args.ema and two_ch) else None
+
+    def gt_prob_for(epoch):
+        """GT-gate probability schedule (only meaningful for v7, stage >= 4).
+        Starts at 0.8 so the classifier first learns from clean masks and ends
+        at 0.2 so it mostly sees its own predictions, matching inference."""
+        if not two_ch or stage < 4:
+            return 0.0
+        frac = epoch / max(epochs - 1, 1)
+        return 0.8 - 0.6 * frac
     loader = DataLoader(
         train_ds, batch_size=args.batch_size,
         sampler=sampler,
@@ -188,11 +245,16 @@ def run_stage(args, model, stage, train_ds, val_ds, device, sampler=None,
             batch = {k: v.to(device, non_blocking=True) if torch.is_tensor(v) else v
                      for k, v in batch.items()}
             with torch.amp.autocast("cuda", enabled=args.amp and device.type == "cuda"):
-                out = model(batch["image"], with_severity=(stage >= 5),
-                            active_tasks=active_tasks)
+                out = model(batch["image"], with_analysis=(stage >= 5),
+                            active_tasks=active_tasks,
+                            gt_mask=batch.get("mask"),
+                            gt_mask_prob=gt_prob_for(epoch)) if two_ch else \
+                    model(batch["image"], with_severity=(stage >= 5),
+                          active_tasks=active_tasks)
                 total, parts = multitask_loss(
                     out, batch, args.size, nc=args.nc, reg_max=args.reg_max,
-                    train_sev=(stage >= 5), active_tasks=active_tasks)
+                    train_sev=(stage >= 5) and not two_ch, active_tasks=active_tasks,
+                    two_channel_seg=two_ch)
             if not torch.isfinite(total):
                 # BUGFIX: a single bad batch used to discard the ENTIRE epoch --
                 # weights AND BatchNorm stats were restored to the epoch-start
@@ -246,6 +308,8 @@ def run_stage(args, model, stage, train_ds, val_ds, device, sampler=None,
                     [p for p in model.parameters() if p.requires_grad], 10.0)
                 scaler.step(opt)
             scaler.update()
+            if ema is not None:
+                ema.update(model)
             step += 1
             if step % args.log_every == 0:
                 mem = torch.cuda.max_memory_allocated() / 2**30 if \
@@ -258,10 +322,25 @@ def run_stage(args, model, stage, train_ds, val_ds, device, sampler=None,
         if rolled_back:
             log(f"ep {epoch} rolled back; restarting epoch with lower lr")
             continue
+        restore = ema_eval(model, ema) if ema is not None else None
         vm = validate(model, val_loader, device, stage, args.size, args.nc,
-                      args.reg_max, amp=args.amp, active_tasks=active_tasks)
+                      args.reg_max, amp=args.amp, active_tasks=active_tasks,
+                      two_ch=two_ch)
+        if restore is not None:
+            restore()
         log(f"ep {epoch} VAL " + " ".join(f"{k} {v:.3f}" for k, v in vm.items())
             + f" ({time.time() - t0:.0f}s)")
+        
+        # Log to training_log.csv
+        csv_path = os.path.join(args.out, "training_log.csv")
+        csv_exists = os.path.exists(csv_path)
+        with open(csv_path, "a") as f_csv:
+            if not csv_exists:
+                header = ["stage", "epoch", "time_sec"] + sorted(vm.keys())
+                f_csv.write(",".join(header) + "\n")
+            row = [str(stage), str(epoch + 1), f"{time.time() - t0:.1f}"] + [f"{vm[k]:.4f}" for k in sorted(vm.keys())]
+            f_csv.write(",".join(row) + "\n")
+
         state = {"model": model.state_dict(), "opt": opt.state_dict(),
                  "scaler": scaler.state_dict(), "stage": stage, "epoch": epoch + 1,
                  "best": best or {}, "args": vars(args)}
@@ -291,9 +370,19 @@ def main():
     ap.add_argument("--workers", type=int, default=2)
     ap.add_argument("--nc", type=int, default=11)
     ap.add_argument("--reg-max", type=int, default=8)
+    ap.add_argument("--arch", default="v5", choices=["v5", "v7"],
+                    help="v5 = shipped architecture; v7 = lesion-gated + "
+                         "2-ch seg + analytic severity + abstention")
+    ap.add_argument("--no-pretrained", action="store_true",
+                    help="disable timm pretrained weights (smoke tests only)")
     ap.add_argument("--amp", action="store_true", default=True)
     ap.add_argument("--no-amp", dest="amp", action="store_false")
-    ap.add_argument("--pcgrad", action="store_true")
+    ap.add_argument("--pcgrad", action="store_true",
+                    help="gradient surgery; expert advice: skip on a 1-day "
+                         "budget (off by default)")
+    ap.add_argument("--ema", action="store_true", default=True)
+    ap.add_argument("--no-ema", dest="ema", action="store_false")
+    ap.add_argument("--ema-decay", type=float, default=0.999)
     ap.add_argument("--max-images", type=int, default=None,
                     help="smoke-test subset size")
     ap.add_argument("--resume", action="store_true")
@@ -315,10 +404,14 @@ def main():
         print(f"VRAM: {torch.cuda.get_device_properties(0).total_memory / 2**30:.1f} GB",
               flush=True)
 
-    model = CropGuardMultiTask(nc=args.nc, pretrained=True,
-                               reg_max=args.reg_max).to(device)
+    if args.arch == "v7":
+        model = CropGuardMultiTaskV7(nc=args.nc, pretrained=not args.no_pretrained,
+                                     reg_max=args.reg_max).to(device)
+    else:
+        model = CropGuardMultiTask(nc=args.nc, pretrained=True,
+                                   reg_max=args.reg_max).to(device)
     n_par = sum(p.numel() for p in model.parameters()) / 1e6
-    print(f"model params: {n_par:.2f}M", flush=True)
+    print(f"model params ({args.arch}): {n_par:.2f}M", flush=True)
 
     train_ds = CropGuardDataset(args.root, "train", args.size, augment=True,
                                 max_images=args.max_images)

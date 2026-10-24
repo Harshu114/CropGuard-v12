@@ -1,0 +1,20 @@
+{
+  "id": "harshalnandeshwar/cropguard-v12-smoke",
+  "title": "CropGuard v12 Smoke",
+  "code_file": "cropguard-v12-smoke.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_tpu": false,
+  "enable_internet": true,
+  "keywords": [],
+  "dataset_sources": [
+    "harshalnandeshwar/cropguard-v12-code",
+    "harshalnandeshwar/cropguard-v7-diagnostics-input",
+    "harshalnandeshwar/cropguard-v9-filled-masks"
+  ],
+  "kernel_sources": [],
+  "competition_sources": [],
+  "model_sources": []
+}

@@ -24,7 +24,7 @@ sys.path.insert(0, HERE)
 from dataset import CropGuardDataset, collate          # noqa: E402
 from eval import batch_decode, nms                      # noqa: E402
 from losses import box_xywh_to_xyxy                    # noqa: E402
-from model import CropGuardMultiTask                   # noqa: E402
+from model.architecture.model import CropGuardMultiTask  # noqa: E402
 
 ROOT = "/home/logiclocus/HarshalPrivate/Projects/collegeProjects/All tries of cropguard/ClaudeCropGuard/datasetclaude"
 CKPT = os.path.join(HERE, "runs", "student_best.pt")

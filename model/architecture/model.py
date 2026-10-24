@@ -43,12 +43,14 @@ def _anchors(stride, hw, device=None):
 
 
 class CropGuardMultiTask(nn.Module):
-    def __init__(self, nc=11, width=96, pretrained=True, reg_max=8):
+    def __init__(self, nc=11, width=96, pretrained=True, reg_max=8,
+                 imagenet_norm=False):
         super().__init__()
         self.nc = nc
         self.reg_max = reg_max
         self.width = width
-        self.backbone = Backbone(pretrained)
+        self.backbone = Backbone(pretrained, imagenet_norm=imagenet_norm)
+        self.input_norm = self.backbone.input_norm
         self.neck = BiFPNLite(self.backbone.channels, width)
         self.det_head = DecoupledDetHead(width, nc, reg_max)
         self.cls_head = ClassificationHead(width, nc)

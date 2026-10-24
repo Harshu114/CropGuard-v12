@@ -26,23 +26,65 @@ import torch.nn.functional as F
 _LEVEL_INDICES = (1, 2, 3)   # C3 @/8, C4 @/16, C5 @/32
 _STRIDES = (8, 16, 32)
 
+# Keep in lock-step with model/architecture/backbone.py (test_architecture_
+# consistency compares state_dicts and forward outputs). Non-persistent buffers,
+# so they never appear in a state_dict.
+IMAGENET_MEAN = (0.485, 0.456, 0.406)
+IMAGENET_STD = (0.229, 0.224, 0.225)
+INPUT_NORM_RAW = "raw01"
+INPUT_NORM_IMAGENET = "imagenet"
+
+
+class ImageNetNorm(nn.Module):
+    """Fixed ImageNet normalisation at the backbone input (see the canonical copy)."""
+
+    def __init__(self, mean=IMAGENET_MEAN, std=IMAGENET_STD):
+        super().__init__()
+        self.register_buffer("mean", torch.tensor(mean).view(1, 3, 1, 1),
+                             persistent=False)
+        self.register_buffer("std", torch.tensor(std).view(1, 3, 1, 1),
+                             persistent=False)
+
+    def forward(self, x):
+        return (x - self.mean.to(x.dtype)) / self.std.to(x.dtype)
+
+
+def model_input_norm(ckpt):
+    """Input contract recorded in a checkpoint; absence means raw [0,1]."""
+    if isinstance(ckpt, dict):
+        tag = ckpt.get("input_norm")
+        if tag is None and isinstance(ckpt.get("args"), dict):
+            tag = ckpt["args"].get("input_norm")
+        if tag == INPUT_NORM_IMAGENET:
+            return INPUT_NORM_IMAGENET
+    return INPUT_NORM_RAW
+
 
 # ---------------------------------------------------------------- backbone ---
 class Backbone(nn.Module):
     """fasternet_t0 feature pyramid: C3 @ /8 (80ch), C4 @ /16 (160ch), C5 @ /32 (320ch)."""
 
-    def __init__(self, pretrained: bool = True):
+    def __init__(self, pretrained: bool = True, allow_random: bool = False,
+                 imagenet_norm: bool = False):
         super().__init__()
+        self.input_norm = (INPUT_NORM_IMAGENET if imagenet_norm
+                           else INPUT_NORM_RAW)
+        self.norm = ImageNetNorm() if imagenet_norm else nn.Identity()
         try:
             self.net = timm.create_model(
                 "fasternet_t0", pretrained=pretrained, features_only=True,
                 out_indices=_LEVEL_INDICES,
             )
         except Exception as e:  # HF Hub unreachable (e.g. Kaggle with Internet off)
-            if not pretrained:
-                raise
+            # Loud by design: a silent random-init fallback can waste an entire
+            # training budget (30 epochs on random features, normal-looking
+            # losses). Opt in explicitly with allow_random=True.
+            if not pretrained or not allow_random:
+                raise RuntimeError(
+                    f"fasternet_t0 pretrained weights unavailable ({e})."
+                ) from e
             print(f"[Backbone] pretrained download failed ({e}); "
-                  "falling back to random init")
+                  "falling back to random init (allow_random=True)")
             # Same out_indices as the primary path -- only the weights change.
             self.net = timm.create_model(
                 "fasternet_t0", pretrained=False, features_only=True,
@@ -51,7 +93,7 @@ class Backbone(nn.Module):
         self.channels = self.net.feature_info.channels()  # [80, 160, 320]
 
     def forward(self, x):
-        return self.net(x)  # [C3, C4, C5]
+        return self.net(self.norm(x))  # [C3, C4, C5]
 
 
 # ------------------------------------------------------------------- neck ---
@@ -266,12 +308,14 @@ def _anchors(stride, hw, device=None):
 
 
 class CropGuardMultiTask(nn.Module):
-    def __init__(self, nc=11, width=96, pretrained=True, reg_max=8):
+    def __init__(self, nc=11, width=96, pretrained=True, reg_max=8,
+                 imagenet_norm=False):
         super().__init__()
         self.nc = nc
         self.reg_max = reg_max
         self.width = width
-        self.backbone = Backbone(pretrained)
+        self.backbone = Backbone(pretrained, imagenet_norm=imagenet_norm)
+        self.input_norm = self.backbone.input_norm
         self.neck = BiFPNLite(self.backbone.channels, width)
         self.det_head = DecoupledDetHead(width, nc, reg_max)
         self.cls_head = ClassificationHead(width, nc)

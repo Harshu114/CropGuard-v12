@@ -223,10 +223,73 @@ def seg_loss_fn(seg_logits, mask):
     dice = 1 - ((2 * inter + 1) / (union + 1)).mean()
     return bce + dice
 
+
+def seg_loss_v7(seg_logits, lesion_mask, leaf_mask):
+    """Two-channel v7 seg: ch0 vs lesion mask, ch1 vs leaf mask.
+
+    Lesion channel: Focal-Tversky loss (alpha=0.3, beta=0.7, gamma=1.33) +
+    BCE (pos_weight=20.0). Heavily penalizes false negatives on tiny lesion targets
+    while keeping boundary precision.
+
+    Leaf channel: Dice + BCE, skipping excluded images (sentinel value -1.0).
+    """
+    if lesion_mask.dim() == 3:
+        lesion_mask = lesion_mask[:, None]
+    if leaf_mask.dim() == 3:
+        leaf_mask = leaf_mask[:, None]
+
+    logits_les = seg_logits[:, 0:1]
+    logits_leaf = seg_logits[:, 1:2]
+
+    # --- 1. Lesion Channel ---
+    tgt_les = lesion_mask.clamp(0, 1)
+    # BCE with pos_weight=20.0
+    pw = torch.tensor([20.0], device=logits_les.device)
+    bce_les = F.binary_cross_entropy_with_logits(logits_les, tgt_les, pos_weight=pw)
+
+    # Focal-Tversky (alpha=0.3 false-positive weight, beta=0.7 false-negative weight)
+    p_les = logits_les.sigmoid()
+    tp = (p_les * tgt_les).sum(dim=(2, 3))
+    fp = (p_les * (1.0 - tgt_les)).sum(dim=(2, 3))
+    fn = ((1.0 - p_les) * tgt_les).sum(dim=(2, 3))
+    tversky = (tp + 1e-4) / (tp + 0.3 * fp + 0.7 * fn + 1e-4)
+    focal_tversky = (1.0 - tversky).pow(1.33).mean()
+
+    loss_les = bce_les + 3.0 * focal_tversky
+
+    # --- 2. Leaf Channel (with exclusion mask) ---
+    valid_leaf = (leaf_mask != -1.0).float()
+    tgt_leaf = leaf_mask.clamp(0, 1)
+
+    bce_leaf_raw = F.binary_cross_entropy_with_logits(logits_leaf, tgt_leaf, reduction="none")
+    bce_leaf = (bce_leaf_raw * valid_leaf).sum() / (valid_leaf.sum() + 1e-6)
+
+    p_leaf = logits_leaf.sigmoid()
+    inter_leaf = (p_leaf * tgt_leaf * valid_leaf).sum(dim=(2, 3))
+    union_leaf = (p_leaf * valid_leaf).sum(dim=(2, 3)) + (tgt_leaf * valid_leaf).sum(dim=(2, 3))
+    dice_leaf = 1.0 - ((2.0 * inter_leaf + 1.0) / (union_leaf + 1.0)).mean()
+
+    loss_leaf = bce_leaf + dice_leaf
+
+    return loss_les + loss_leaf
+
 # ------------------------------------------------------------- sev loss ---
 def sev_loss_fn(sev_cont, sev_ord, sev_cont_t, sev_ord_t):
-    l1 = F.l1_loss(sev_cont, sev_cont_t)
-    ce = F.cross_entropy(sev_ord, sev_ord_t)
+    """L1 (continuous) + CrossEntropy (ordinal) severity loss.
+
+    Samples where sev_cont_t == -1.0 are EXCLUDED (bad leaf mask; their
+    severity label is meaningless).  sev_ord_t == -1 is likewise excluded
+    from the ordinal CE (cross_entropy already ignores index=-1 by default via
+    ignore_index, but we guard against -1.0 sentinel from float tensors too).
+    Returns 0.0 tensor (no grad) if all samples are excluded.
+    """
+    # Sentinel: excluded images have sev_cont_t = -1.0, sev_ord_t = -1
+    valid = (sev_cont_t >= 0.0)          # (B,) bool
+    if not valid.any():
+        return sev_cont.sum() * 0.0      # differentiable zero
+
+    l1 = F.l1_loss(sev_cont[valid], sev_cont_t[valid])
+    ce = F.cross_entropy(sev_ord[valid], sev_ord_t[valid].clamp(min=0))
     return l1 + ce
 
 # ------------------------------------------------------------- PCGrad ---
@@ -280,12 +343,17 @@ class PCGrad:
 
 # ------------------------------------------------------------- total ---
 def multitask_loss(outputs, batch, model_out_size, nc=11, reg_max=8, lambdas=None,
-                   train_sev=True, active_tasks=None):
+                   train_sev=True, active_tasks=None, two_channel_seg=False,
+                   consistency_weights=None, label_smoothing=0.05):
     """Weighted sum of task losses (paper eq. 11).
 
     active_tasks: subset of {"det","cls","seg"} present in `outputs`.
     Only computes losses for heads that actually ran (staged training skips
-    inactive heads entirely to avoid frozen-head instability)."""
+    inactive heads entirely to avoid frozen-head instability).
+    two_channel_seg: v7 mode -- consume batch['leaf'] too and supervise both
+    seg channels; also add cross-task consistency terms.
+    consistency_weights: overrides for the consistency term lambdas (None =
+    defaults from consistency.LAMBDAS; {} disables consistency)."""
     # YOLOv8-standard detection weighting. With equal weights the det_cls term
     # dominates the total by ~2 orders of magnitude and box regression barely
     # trains -- which shows up as boxes that do not sit on the lesion.
@@ -308,12 +376,19 @@ def multitask_loss(outputs, batch, model_out_size, nc=11, reg_max=8, lambdas=Non
         elif name == "cls":
             valid = batch["cls"] >= 0
             if valid.any():
-                parts["cls"] = F.cross_entropy(outputs["cls_logits"][valid],
-                                               batch["cls"][valid])
+                # label smoothing (expert: worth it for rare classes)
+                parts["cls"] = F.cross_entropy(
+                    outputs["cls_logits"][valid], batch["cls"][valid],
+                    label_smoothing=label_smoothing)
             else:
                 parts["cls"] = outputs["cls_logits"].sum() * 0.0
         elif name == "seg":
-            parts["seg"] = seg_loss_fn(outputs["seg_logits"], batch["mask"])
+            if two_channel_seg:
+                from consistency import consistency_loss  # deferred: no cycle
+                parts["seg"] = seg_loss_v7(outputs["seg_logits"],
+                                           batch["mask"], batch["leaf"])
+            else:
+                parts["seg"] = seg_loss_fn(outputs["seg_logits"], batch["mask"])
     if train_sev and "sev_cont" in outputs:
         parts["sev"] = sev_loss_fn(outputs["sev_cont"], outputs["sev_ord"],
                                    batch["sev_cont"], batch["sev_ord"])
@@ -331,5 +406,12 @@ def multitask_loss(outputs, batch, model_out_size, nc=11, reg_max=8, lambdas=Non
         total = t if total is None else total + t
     if "sev" in parts:
         total = total + lam["sev"] * parts["sev"]
+    # v7: cross-task consistency, stage>=4 only (pass active_tasks=None there)
+    if two_channel_seg and "seg" in parts:
+        from consistency import consistency_loss
+        cons = consistency_loss(outputs, batch, weights=consistency_weights)
+        if torch.is_tensor(cons) and float(cons.detach()) != 0.0:
+            parts["cons"] = cons
+            total = total + 0.5 * cons
     assert total is not None, "multitask_loss: no active task produced a loss"
     return total, parts

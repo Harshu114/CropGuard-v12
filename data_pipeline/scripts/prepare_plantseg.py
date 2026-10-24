@@ -95,7 +95,14 @@ def load_split(annos_dir, split, plant):
 
 
 def poly_to_mask(anns, w, h):
-    """Render COCO polygons/sub-RLE into a binary uint8 lesion mask."""
+    """Render COCO polygons/sub-RLE into a binary uint8 lesion mask (FILLED).
+
+    The v7 corpus was built when this function only walked the polygon EDGES
+    (1px outline strokes, no interior), which made every lesion target a lacy
+    scribble -- unlearnable at model resolution and meaningless for IoU/severity
+    (see RUNLOG "v8 handover audit").  The interior is now filled with an
+    even-odd scanline pass; the boundary is still drawn for crisp edges.
+    """
     mask = np.zeros((h, w), dtype=np.uint8)
     for a in anns:
         seg = a.get("segmentation")
@@ -114,6 +121,24 @@ def poly_to_mask(anns, w, h):
                         xi = int(min(max(x, 0), w - 1))
                         yi = int(min(max(y, 0), h - 1))
                         mask[yi, xi] = 255
+                # interior: even-odd scanline fill (pure numpy, no cv2 needed)
+                ymin = max(int(np.floor(pts[:, 1].min())), 0)
+                ymax = min(int(np.ceil(pts[:, 1].max())), h - 1)
+                for yy in range(ymin, ymax + 1):
+                    yc = yy + 0.5
+                    xs_cross = []
+                    for i in range(len(pts)):
+                        x1, y1 = pts[i]
+                        x2, y2 = pts[(i + 1) % len(pts)]
+                        if (y1 <= yc < y2) or (y2 <= yc < y1):
+                            t = (yc - y1) / (y2 - y1)
+                            xs_cross.append(x1 + t * (x2 - x1))
+                    xs_cross.sort()
+                    for k in range(0, len(xs_cross) - 1, 2):
+                        xa = int(min(max(np.ceil(xs_cross[k]), 0), w - 1))
+                        xb = int(min(max(np.floor(xs_cross[k + 1]), 0), w - 1))
+                        if xb >= xa:
+                            mask[yy, xa:xb + 1] = 255
         # (COCO RLE would go here; PlantSeg ships polygons.)
     return mask
 

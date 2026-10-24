@@ -1,0 +1,90 @@
+{
+  "source": "corpus_v9 label files + PlantDoc tomato field test manifest",
+  "corpus_root": "/home/logiclocus/tmp/v11smoke/work/corpus_v9",
+  "field_test_manifest": "/tmp/v11_field_test/manifest.csv",
+  "class_names": [
+    "healthy",
+    "bacterial_spot",
+    "early_blight",
+    "late_blight",
+    "leaf_mold",
+    "mosaic_virus",
+    "septoria_leaf_spot",
+    "yellow_leaf_curl_virus"
+  ],
+  "splits": {
+    "train": {
+      "n_files": 715,
+      "n_unlabeled": 32,
+      "by_class": {
+        "2": 113,
+        "4": 106,
+        "3": 114,
+        "1": 75,
+        "7": 64,
+        "5": 40,
+        "6": 91,
+        "0": 80
+      }
+    },
+    "val": {
+      "n_files": 156,
+      "n_unlabeled": 5,
+      "by_class": {
+        "4": 20,
+        "7": 16,
+        "1": 21,
+        "3": 19,
+        "2": 33,
+        "5": 8,
+        "6": 14,
+        "0": 20
+      }
+    },
+    "test": {
+      "n_files": 150,
+      "n_unlabeled": 10,
+      "by_class": {
+        "4": 21,
+        "6": 18,
+        "2": 23,
+        "5": 14,
+        "1": 10,
+        "3": 26,
+        "7": 8,
+        "0": 20
+      }
+    }
+  },
+  "corpus_total_by_class": {
+    "2": 169,
+    "4": 147,
+    "3": 159,
+    "1": 106,
+    "7": 88,
+    "5": 62,
+    "6": 123,
+    "0": 120
+  },
+  "field_test_by_class": {
+    "2": 9,
+    "6": 12,
+    "0": 8,
+    "1": 9,
+    "3": 10,
+    "5": 10,
+    "7": 15,
+    "4": 6
+  },
+  "combined_total_by_class": {
+    "2": 178,
+    "4": 153,
+    "3": 169,
+    "1": 115,
+    "7": 103,
+    "5": 72,
+    "6": 135,
+    "0": 128
+  },
+  "combined_total": 1053
+}

@@ -49,11 +49,26 @@ photos = [
     ("tomato-septoria-leaf-spot.webp", "septoria (filename)"),
     ("leaf1.jpg", "unknown"),
 ]
-D = "/home/logiclocus/Downloads/"
+# Photo dir: env override, else a couple of common locations. Missing photos
+# are SKIPPED with a clear note instead of printing six identical API ERROR
+# lines (the previous hardcoded /home/<user>/Downloads path made this script
+# useless on any other machine).
+import os as _os
+_D = _os.environ.get("CROPGUARD_TEST_PHOTOS")
+_cands = ([_D] if _D else []) + [
+    _os.path.expanduser("~/Downloads"),
+    _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "_user_images"),
+]
+D = next((c + _os.sep for c in _cands if c and _os.path.isdir(c)), None)
+_missing = [] if D else [fn for fn, _ in photos]
+print(f"photo dir: {D or 'NOT FOUND (set CROPGUARD_TEST_PHOTOS)'}")
 print(f"{'photo':36s} {'truth':28s} {'predicted (conf)':24s} mask-on-lesion")
 print("-" * 100)
 for fn, truth in photos:
     p = D + fn
+    if not _os.path.exists(p):
+        print(f"{fn:36s} {truth:28s} SKIPPED (photo not found)")
+        continue
     try:
         r = predict(p)
     except Exception as e:

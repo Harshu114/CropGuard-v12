@@ -21,6 +21,7 @@ import os
 import uuid
 import tempfile
 import time
+import inspect
 from typing import Optional, Tuple
 
 import cv2
@@ -125,6 +126,154 @@ def get_model() -> CropGuardMultiTask:
 
 def get_model_version() -> str:
     return _model_version
+
+
+# ---- hybrid serving: a v7-family segmentation side-model --------------------
+# The served v5 classifier STAYS the classifier. Its 11-class head can name
+# leaf_miner / spider_mites / target_spot; the nc=8 v7-family head structurally
+# cannot, and an 8-way head must assign such a photo to some *disease* -- which
+# recommends a fungicide for an insect. That is the worst error this app can make,
+# so swapping the classifier is a product decision, not a drop-in.
+# The v7-family model supplies ONLY the lesion mask and analytic severity. Its
+# cls/det heads are never run (active_tasks={"seg"}), so the 8-class space cannot
+# leak into the response. Set SEG_MODEL_PATH to enable; unset = today's behaviour.
+SEG_NC = 8
+# Lab-measured basis for this threshold: v9 predicts severity 0.0119 (max 0.129)
+# on 20 GT-healthy PlantSeg val leaves, so 0.10 sits above the healthy band. It is
+# NOT validated on field imagery, where 2/8 GT-healthy leaves already read ~0.30.
+LESION_CONFLICT_SEVERITY = 0.10
+
+_seg_state: dict = {"tried": False, "model": None, "version": None, "reason": None}
+
+
+def get_seg_model():
+    """Lazy-load the segmentation side-model. Returns None (and the reason) rather
+    than raising, so a missing/mismatched checkpoint degrades to v5-only serving
+    instead of failing every request."""
+    if _seg_state["tried"]:
+        return _seg_state["model"]
+    _seg_state["tried"] = True
+    path = os.environ.get("SEG_MODEL_PATH", "")
+    if not path:
+        _seg_state["reason"] = "SEG_MODEL_PATH not set"
+        return None
+    if not os.path.isabs(path):
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), path)
+    if not os.path.exists(path):
+        _seg_state["reason"] = f"not found: {path}"
+        return None
+    try:
+        from model_v7_serving import (CropGuardMultiTaskV7, INPUT_NORM_IMAGENET,
+                                     model_input_norm)
+        device = get_device()
+        # weights_only=False: this checkpoint is the training dict
+        # {'model','epoch','metrics','which'}, not a bare state_dict.
+        ck = torch.load(path, map_location=device, weights_only=False)
+        # v12 checkpoints declare "imagenet" and carry the normalisation inside
+        # the backbone; pre-v12 checkpoints stay raw [0,1] (see load_v11_model).
+        model = CropGuardMultiTaskV7(
+            nc=SEG_NC, pretrained=False,
+            imagenet_norm=model_input_norm(ck) == INPUT_NORM_IMAGENET).to(device)
+        sd = ck["model"] if isinstance(ck, dict) and "model" in ck else ck
+        model.load_state_dict(sd, strict=True)
+        model.eval()
+        _seg_state["model"] = model
+        _seg_state["version"] = (f"seg-nc{SEG_NC}-epoch{ck.get('epoch')}"
+                                 if isinstance(ck, dict) else f"seg-nc{SEG_NC}")
+        print(f"[serve] segmentation side-model loaded: {path} "
+              f"({_seg_state['version']})", flush=True)
+    except Exception as e:
+        _seg_state["model"] = None
+        _seg_state["reason"] = f"{type(e).__name__}: {e}"
+        print(f"[serve] segmentation side-model DISABLED: {_seg_state['reason']}",
+              flush=True)
+    return _seg_state["model"]
+
+
+
+# ---- v11 field abstention gate artifact (documentation + future classifier swap) ----
+# The served classifier is v5 (nc=11, CropGuardMultiTask). v11 is an nc=8 v7-family model whose
+# field gate constants are documented here for the next classifier swap. Until the classifier is
+# swapped, this artifact is informational only and does NOT affect /v1/predict responses.
+_V11_GATE_STATE: dict = {"tried": False, "artifact": None, "reason": None}
+
+
+def _canonical_v11_gate_path() -> str:
+    """Resolve the v11 gate artifact relative to model_server.py's real location.
+    Robust to import topology: works whether model_server is imported as 'model_server'
+    (main.py style) or re-exported via 'app.api.model_server'."""
+    base = os.path.abspath(os.path.dirname(inspect.getfile(model_server)))
+    return os.path.join(base, "model/weights/v11/v11_field_gate_artifact.json")
+
+
+def get_v11_gate_artifact() -> dict:
+    """Lazy-load the v11 field gate artifact. Returns the parsed JSON dict, or None."""
+    if _V11_GATE_STATE["tried"]:
+        return _V11_GATE_STATE["artifact"]
+    _V11_GATE_STATE["tried"] = True
+    path = _canonical_v11_gate_path()
+    if not os.path.exists(path):
+        _V11_GATE_STATE["reason"] = f"not found: {path}"
+        return None
+    try:
+        with open(path) as f:
+            _V11_GATE_STATE["artifact"] = _json.load(f)
+        print(f"[serve] v11 field gate artifact loaded: {path}", flush=True)
+        return _V11_GATE_STATE["artifact"]
+    except Exception as e:
+        _V11_GATE_STATE["reason"] = f"{type(e).__name__}: {e}"
+        print(f"[serve] v11 field gate artifact DISABLED: {_V11_GATE_STATE['reason']}", flush=True)
+        return None
+
+
+def v11_gate_status() -> dict:
+    """Status of the v11 field gate artifact (informational until classifier swap)."""
+    return {
+        "enabled": _V11_GATE_STATE["artifact"] is not None,
+        "model": "v11",
+        "classifier_nc": 8,
+        "note": "informational until the served classifier is swapped to a v11-loadable server",
+        "artifact": _V11_GATE_STATE["artifact"],
+        "reason": _V11_GATE_STATE["reason"],
+    }
+
+
+def get_v11_model_path() -> str:
+    """Path to the v11 checkpoint tracked under model/weights/v11/ (for the next swap)."""
+    return os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                        "model/weights/v11/best_v11_raw.pt")
+
+
+def load_v11_model() -> CropGuardMultiTaskV7:
+    """Load the v11 nc=8 classifier (for the next classifier swap + gate wiring).
+
+    Not called by /v1/predict until the classifier is swapped; provided so the swap is a
+    one-location change plus setting V11_MODEL_PATH / enabling the v11 predict path.
+    """
+    path = os.environ.get("V11_MODEL_PATH", get_v11_model_path())
+    if not os.path.isabs(path):
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), path)
+    if not os.path.exists(path):
+        raise RuntimeError(f"v11 checkpoint not found at {path}")
+    device = get_device()
+    ck = torch.load(path, map_location=device, weights_only=False)
+    # v12: the checkpoint declares its input contract ("raw01" for every pre-v12
+    # checkpoint, "imagenet" for v12+). preprocess_image still feeds [0,1]; the
+    # normalisation is a fixed layer inside the backbone, so the served input
+    # contract (letterbox -> /255 -> [0,1]) does not change.
+    model = CropGuardMultiTaskV7(
+        nc=8, pretrained=False,
+        imagenet_norm=model_input_norm(ck) == INPUT_NORM_IMAGENET).to(device)
+    sd = ck["model"] if isinstance(ck, dict) and "model" in ck else ck
+    model.load_state_dict(sd, strict=True)
+    model.eval()
+    return model
+
+def seg_model_status() -> dict:
+    get_seg_model()
+    return {"enabled": _seg_state["model"] is not None,
+            "version": _seg_state["version"],
+            "reason": _seg_state["reason"]}
 
 
 # Letterbox fill value. Training used aspect-preserving scale-jitter that pads
@@ -343,6 +492,31 @@ def predict_image(file_bytes: bytes, conf_thr: float = CONF_THR,
         sev_stage = SEV_LABELS[sev_stage_idx]
         severity_reliable = False
 
+    # ---- segmentation side-model (v7-family): lesion mask + analytic severity --
+    # Same letterboxed tensor, so the overlay lands on the same content rect as
+    # every other output. Only the seg head runs; see the note above.
+    t_seg = time.time()
+    seg_model = get_seg_model()
+    lesion_content = None
+    sev_v7 = None
+    lesion_fraction = None
+    seg_conflict = False
+    if seg_model is not None:
+        with torch.no_grad():
+            so = seg_model(x, active_tasks={"seg"})
+            p7 = torch.sigmoid(so["seg_logits"].float())[0]
+            sev_val, _ = seg_model.analytic_severity(so["seg_logits"])
+            sev_v7 = float(sev_val[0])
+        les7 = (p7[0] > 0.5).cpu().numpy().astype(np.uint8)
+        lesion_content = les7[pad_y:pad_y + content_h, pad_x:pad_x + content_w]
+        lesion_fraction = float(lesion_content.mean())
+        # Contradiction guard: v5 says Healthy while v9 paints a real lesion load.
+        # v5's healthy call is NOT allowed to suppress the overlay -- the
+        # healthy-shortcut probe (0.9841 val accuracy from bare image statistics)
+        # says that label partly tracks the background, not the leaf.
+        seg_conflict = bool(top_class == 0 and sev_v7 > LESION_CONFLICT_SEVERITY)
+    seg_ms = int((time.time() - t_seg) * 1000)
+
     cam_img = None
     if with_cam:
         cam_img = _multiscale_layercam(model, x, top_class)
@@ -369,6 +543,11 @@ def predict_image(file_bytes: bytes, conf_thr: float = CONF_THR,
     # the photo (they used to be squashed 320x320 overlays).
     mask_path = os.path.join(tmp_dir, f"{image_id}_mask.png")
     cv2.imwrite(mask_path, (seg_content > 0.5).astype(np.uint8) * 255)
+
+    lesion_mask_path = None
+    if lesion_content is not None:
+        lesion_mask_path = os.path.join(tmp_dir, f"{image_id}_lesion.png")
+        cv2.imwrite(lesion_mask_path, lesion_content * 255)
 
     cam_path = os.path.join(tmp_dir, f"{image_id}_cam.png")
     if cam_img is not None:
@@ -397,21 +576,38 @@ def predict_image(file_bytes: bytes, conf_thr: float = CONF_THR,
         },
         "segmentation": {
             "mask_png_url": f"/v1/masks/{image_id}.png",
+            "cam_png_url": f"/v1/cams/{image_id}.png",
             # Renamed from `lesion_fraction`: the value is the predicted LEAF
             # region, not damaged tissue (see predict_image).
             "leaf_fraction": round(leaf_fraction, 4),
+            # Additive: real lesion pixels from the v7-family head. None when the
+            # side-model is disabled, so old clients keep working unchanged.
+            "lesion_mask_png_url": (f"/v1/lesion_masks/{image_id}.png"
+                                    if lesion_mask_path else None),
+            "lesion_fraction": (round(lesion_fraction, 4)
+                                if lesion_fraction is not None else None),
+            "seg_model": _seg_state["version"],
+            "seg_conflict": seg_conflict,
         },
         "severity": {
             "continuous": round(sev_cont, 4),
             "stage": sev_stage,
             "stage_idx": sev_stage_idx,
             "reliable": severity_reliable,
+            # Analytic severity (lesion∩leaf / leaf) from the side-model. It beat
+            # a constant predictor on PlantSeg val (MAE 0.1296 vs 0.2098, r 0.7733)
+            # but has NO ground-truth measurement on field imagery, so it is
+            # exposed without a stage label and clients must keep hiding the meter
+            # until severity_reliable is true.
+            "lesion_ratio": (round(sev_v7, 4) if sev_v7 is not None else None),
+            "lesion_ratio_validated_on": ("PlantSeg val (lab), not field imagery"
+                                          if sev_v7 is not None else None),
         },
-        "cam_png_url": f"/v1/cams/{image_id}.png",
         "timings_ms": {
             "preprocess": preprocess_ms,
             "model": model_ms,
             "postprocess": postprocess_ms,
+            "seg_model": seg_ms,
         },
         "model_version": get_model_version(),
     }
@@ -423,3 +619,9 @@ def get_mask_path(image_id: str) -> str:
 
 def get_cam_path(image_id: str) -> str:
     return os.path.join(tempfile.gettempdir(), f"{image_id}_cam.png")
+
+
+def get_lesion_mask_path(image_id: str) -> str:
+    """Lesion overlay from the v7-family side-model. Separate file suffix so it
+    can never overwrite the v5 leaf-region mask served by get_mask_path."""
+    return os.path.join(tempfile.gettempdir(), f"{image_id}_lesion.png")

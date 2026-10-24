@@ -1,106 +1,65 @@
-# CropGuard: Start Here
+# CropGuard_Final
 
-## 🌿 What it is
+The canonical model repository: architecture, weights, and training code for v7 through v11. If you want to understand or retrain the released model, this is the folder.
 
-**CropGuard** is a multi-task diagnostic system for tomato leaf disease. One
-forward pass gives a complete picture, not just a label:
+**Released checkpoint:** `model/weights/v11/best_v11_raw.pt` (epoch 61, uncapped run)
+**Shipped deployment:** `../deployment/` — the FastAPI server, Next.js site, and Flutter app all serve v11 from there.
 
-- **Where** the disease is (detection)
-- **What** it is (classification, 11 classes)
-- **Which pixels** are affected (segmentation — see the caveat below)
-- **How severe** it is (severity — see the caveat below)
-
-Pipeline: `image → FasterNet-T0 backbone → BiFPN-lite neck → multi-task heads → JSON`.
-
-Model: **2.63 M params**, 320×320 RGB input, runs on CPU.
-
-## ⚠️ Read this before quoting numbers
-
-Two heads are weak on the current checkpoint, and the codebase says so rather
-than hiding it:
-
-- **Severity is not usable.** `sev_r2 = -1.41` — worse than predicting a
-  constant. The API returns `severity.reliable = false`; clients should hide it.
-- **Segmentation is a leaf region, not a lesion map.** The corpus masks are filled
-  leaf boxes, so the reported `seg_mIoU` 0.880 is leaf-region IoU. The API field is
-  `leaf_fraction`, deliberately not `lesion_fraction`.
-
-Full measured results, and what to do about them, are in **[HANDOFF.md](HANDOFF.md)**.
-
-## 🏗 Architecture
-
-`FasterNet-T0` (via `timm`, levels C3/C4/C5) → `BiFPN-lite` (softmax-weighted
-bidirectional fusion) → four heads:
-
-| head | design |
-|---|---|
-| Detection | YOLOv8-style decoupled head, DFL box encoding, 2100 anchors |
-| Classification | SE → GAP → MLP, pooled over **P3+P4+P5** (multi-scale) |
-| Segmentation | LightHam-lite decoder (Hamburger block + transposed-conv upsampling) |
-| Severity | gated multimodal fusion of seg/det/cls embeddings + area ratio |
-
-## 📁 Repository structure
-
-```
-model/
-  architecture/   backbone.py, neck.py, heads.py, model.py   (canonical definitions)
-  training/       train.py, dataset.py, losses.py, eval_tta.py, ...
-  weights/        every checkpoint, named <version>_<accuracy>, + manifest + README
-app/
-  api/            FastAPI server (model_server.py, main.py) + eval + diagnostics
-  web/            Next.js frontend
-data_pipeline/    source_data.py, validate_dataset.py, augment_pipeline.py
-mobile/           Flutter app (+ generate_real_assets.py for its sample assets)
-docs/             architecture notes
-resources/        research papers (references.bib, research_paper.tex)
-```
-
-## 🚀 Quick start
-
-**Backend API**
-```bash
-cd app/api
-pip install -r requirements.txt
-MODEL_PATH=$PWD/cropguard_model_v5.pt python3 main.py    # http://localhost:8000
-```
-Endpoints: `/v1/health`, `/v1/predict`, `/v1/masks/{id}.png`, `/v1/cams/{id}.png`.
-
-Verify it against **real** corpus images (not synthetic samples):
-```bash
-python3 verify_e2e_real.py 6          # posts photos, checks the full contract
-python3 _check_v5_serving.py 12       # model-level checks incl. frontend vocabulary
-```
-
-**Web frontend**
-```bash
-cd app/web && npm install && npm run dev    # http://localhost:3000
-```
-
-**Training** — data root is set with `CROPGUARD_DATA` (no hardcoded paths):
-```bash
-CROPGUARD_DATA=/path/to/datasetclaude python3 model/training/train.py \
-  --stages 1,2,3,4,5 --stage-epochs 10 --batch-size 32 --amp --out runs
-```
-A 4 GB-VRAM laptop is not enough for a full run; use Kaggle GPU (~5–6 h for all
-50 epochs, ~350–400 s/epoch, 6.4 GB peak at batch 32).
-
-## 📊 Data
-
-11 classes, from `ganrajlongadge/cropguard-corpus-claude`:
-29,611 train / 2,000 val / 1,286 test, with YOLO labels **and** masks, plus `data.yaml`.
-
-## 🛠 Roadmap
-
-1. **Real lesion masks + a real severity target** — the only change that fixes the
-   two weak heads. `PlantSeg` (11,458 in-the-wild images, expert disease polygons,
-   includes tomato) is the candidate; see HANDOFF.md.
-2. Re-measure segmentation against real masks and correct the paper's numbers.
-3. Wire the Flutter app to the live API (it ships bundled offline samples today).
-
-*GUM (guided upsampling) and task-specific adapters were previously listed here as
-roadmap items, then wrongly described as implemented. They are not in the model and
-were removed from the serving code, which they had broken.*
+> The `app/` and `mobile/` folders inside this repo are **v5-era** and are kept for history. Do not confuse them with the v11 deployment one level up.
 
 ---
 
-*Professional implementation of hybrid deep learning for agricultural diagnostics.*
+## Layout
+
+```
+CropGuard_Final/
+├── model/
+│   ├── architecture/     v7_model.py (CropGuardMultiTaskV7), v7_heads.py,
+│   │                     backbone.py (FasterNet-T0), neck.py (BiFPN-Lite)
+│   ├── training/         train.py, dataset.py, losses.py, export_v11_mobile.py
+│   └── weights/
+│       ├── v11/          best_v11_raw.pt, cropguard_v11_mobile.onnx,
+│       │                 v11_field_gate_artifact.json, class_distribution.json
+│       ├── v10/ v9/ v7/  earlier checkpoints + ONNX exports
+│       ├── legacy_teachers/  unscored teacher/student runs (~780 MB)
+│       └── WEIGHTS_MANIFEST.json
+├── kaggle/               v7–v11 training and evaluation kernels
+├── data_pipeline/        derive_dataset.py, repair_masks_v9.py, configs
+├── runs/                 runs_v7, runs_v7_120, runs_v7_test (training logs)
+├── artifacts/            diagnostic overlays, alignment dumps, audit outputs
+├── scripts/              corpus audits, exclusion lists, overfit probes
+├── docs/                 architecture notes, paper PDF, audit reports
+├── tests/                architecture consistency test
+├── app/                  v5-era FastAPI server
+├── mobile/               v5-era Flutter app
+├── legacy/               old API, web, notebooks
+├── resources/            reference papers
+└── _archive/             stale paper copy and duplicate files
+```
+
+## Checkpoints
+
+| Version | File | Role |
+|---|---|---|
+| v11 shipped | `model/weights/v11/best_v11_raw.pt` | **The released model** (epoch 61) |
+| v11 capped | `03_EVIDENCE/paper_runs/artifacts/checkpoints/epoch65_capped.pt` | 55-minute time-cap ablation |
+| v10 | `model/weights/v10/best_v10_raw.pt` | Detection branch active; lesion IoU drops |
+| v9 | `model/weights/v9/` | First run on repaired masks; IoU 0.076 → 0.511 |
+| v7 | `model/weights/v7/` | Architectural prototype on outline masks |
+
+## Run the model
+
+Use `../deployment/api_v11/` for inference. For a quick Python check:
+
+```bash
+cd ../..
+python3 -c "import onnxruntime as ort; print(ort.InferenceSession('01_LIVE/CropGuard_Final/model/weights/v11/cropguard_v11_mobile.onnx').get_inputs())"
+```
+
+## Retraining
+
+The v11 recipe is the three-stage Kaggle kernel in `kaggle/v11/cropguard-v11-train.py` (audit → memorisation gate → full training). It expects the corpus mounted at `/kaggle/input/`; the local copies of that corpus are listed in `02_DATA/DATA_MAP.md`.
+
+## Git state
+
+This is the only folder in the archive with real git history. It had uncommitted deletions before the 2026-10-23 reorg; those were left untouched. Files moved during the reorg were untracked-only.

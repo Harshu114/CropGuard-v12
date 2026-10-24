@@ -1,0 +1,122 @@
+{
+  "model": "v11",
+  "checkpoint": "model/weights/v11/best_v11_raw.pt",
+  "checkpoint_epoch": 61,
+  "checkpoint_which": "raw",
+  "classifier_nc": 8,
+  "note": "v11 is an nc=8 v7-family model. It is NOT a drop-in for the served nc=11 CropGuardMultiTask (v5). Wiring this gate into the live /v1/predict path requires swapping the classifier to a v11-loadable server (model_v7_serving.CropGuardMultiTaskV7 with nc=8, keeping the seg side-model), which is a product decision, not a config change. Until then this artifact documents the v11 field gate.",
+  "calibration": {
+    "set": "PlantDoc train tomato (822 raw manifest)",
+    "n": 822,
+    "T_fitted": 0.92263,
+    "T_initial_in_ckpt": 1.0
+  },
+  "field_test": {
+    "set": "PlantDoc test tomato (79 images, 8-class)",
+    "n": 79,
+    "per_class": {
+      "healthy": 8,
+      "bacterial_spot": 9,
+      "early_blight": 9,
+      "late_blight": 10,
+      "leaf_mold": 6,
+      "mosaic_virus": 10,
+      "septoria_leaf_spot": 12,
+      "yellow_leaf_curl_virus": 15
+    },
+    "T_used": 0.92263,
+    "unconditional_accuracy": 0.5063,
+    "unconditional_accuracy_at_T1": 0.5063
+  },
+  "deployment_suggested_operating_point": {
+    "rationale": "field-test coverage closest to the plan's 0.60-0.70 guidance",
+    "target_coverage": 0.7215,
+    "target_abstain": 0.3,
+    "prob_thresh": 0.527,
+    "energy_thresh": -4.1782,
+    "expected_coverage": 0.7215,
+    "accuracy_on_answered": 0.5965,
+    "accuracy_all": 0.5063
+  },
+  "operating_points_field_test": [
+    {
+      "target_abstain": 0.2,
+      "prob_thresh": 0.4848287105560303,
+      "energy_thresh": -4.432301044464111,
+      "abstain_rate": 0.17721518874168396,
+      "accuracy_kept": 0.5538461804389954,
+      "accuracy_all": 0.5063291192054749,
+      "coverage": 0.822784811258316,
+      "n_kept": 65,
+      "ece_t1": 0.181420115528459
+    },
+    {
+      "target_abstain": 0.3,
+      "prob_thresh": 0.5269848704338074,
+      "energy_thresh": -4.1782050132751465,
+      "abstain_rate": 0.27848100662231445,
+      "accuracy_kept": 0.5964912176132202,
+      "accuracy_all": 0.5063291192054749,
+      "coverage": 0.7215189933776855,
+      "n_kept": 57,
+      "ece_t1": 0.181420115528459
+    },
+    {
+      "target_abstain": 0.4,
+      "prob_thresh": 0.6407290101051331,
+      "energy_thresh": -3.7237250804901123,
+      "abstain_rate": 0.37974682450294495,
+      "accuracy_kept": 0.5918367505073547,
+      "accuracy_all": 0.5063291192054749,
+      "coverage": 0.620253175497055,
+      "n_kept": 49,
+      "ece_t1": 0.181420115528459
+    },
+    {
+      "target_abstain": 0.5,
+      "prob_thresh": 0.7199633121490479,
+      "energy_thresh": -3.4167535305023193,
+      "abstain_rate": 0.4810126721858978,
+      "accuracy_kept": 0.6097561120986938,
+      "accuracy_all": 0.5063291192054749,
+      "coverage": 0.5189873278141022,
+      "n_kept": 41,
+      "ece_t1": 0.181420115528459
+    },
+    {
+      "target_abstain": 0.6,
+      "prob_thresh": 0.8238837718963623,
+      "energy_thresh": -3.159383773803711,
+      "abstain_rate": 0.5822784900665283,
+      "accuracy_kept": 0.6666666865348816,
+      "accuracy_all": 0.5063291192054749,
+      "coverage": 0.4177215099334717,
+      "n_kept": 33,
+      "ece_t1": 0.181420115528459
+    },
+    {
+      "target_abstain": 0.7,
+      "prob_thresh": 0.9059178233146667,
+      "energy_thresh": -3.0077528953552246,
+      "abstain_rate": 0.6835442781448364,
+      "accuracy_kept": 0.8399999737739563,
+      "accuracy_all": 0.5063291192054749,
+      "coverage": 0.3164557218551636,
+      "n_kept": 25,
+      "ece_t1": 0.181420115528459
+    }
+  ],
+  "comparison_to_plan_v9_field_row": {
+    "model": "v9",
+    "T_field": 1.708,
+    "thr_field_prob": 0.3736,
+    "coverage": 0.838,
+    "accuracy_kept": 0.4355,
+    "accuracy_all": 0.3919,
+    "source": "ABSTENTION_GATE_PLAN.md (v9 field row)"
+  },
+  "generated_from": {
+    "v11_ckpt_source": "/tmp/kout_v11/best_v11_raw.pt",
+    "field_test_manifest": "/tmp/v11_field_test/manifest.csv"
+  }
+}
