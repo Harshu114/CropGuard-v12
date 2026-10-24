@@ -46,12 +46,36 @@ and is **excluded** from the baseline.
    (same selection rule, applied identically in both arms — selection optimism is
    shared and cancels in the paired delta).
 2. Match seeds: Δ_k = metric(v12, seed k) − metric(v11, seed k), k ∈ {42, 1337, 2024}.
-3. **Paired bootstrap**: re-generate per-image val predictions for all six
+3. **Per-seed table**: report d_k(s) = v12_k(s) − v11_k(s) for each endpoint and each
+   seed s ∈ {42, 1337, 2024}, where both terms use the same severity formula, the
+   same decision threshold, and the same LAB validation images (the paired design
+   matched by seed). The practical bar remains the **mean delta** across the three
+   seeds: D_k = mean_s d_k(s).
+4. **Bootstrap** (primary gate): re-generate per-image val predictions for all six
    checkpoints locally through the marker-aware loader (v11 → `raw01`,
    v12 → `imagenet`, CPU, same eval code for all). Resample the 151 images with
    replacement 10,000 times (bootstrap seed 1337); each draw computes
    Δ̄ = (1/3) Σ_k [metric(v12_k) − metric(v11_k)] on the same resampled images;
    report the percentile 95% CI.
+
+### Per-seed view alongside the bootstrap
+
+The bootstrap treats the three seeds as exchangeable replicates of one process. We
+also report the three per-seed deltas directly, because with n = 3 that
+distribution is informative and not reducible to one mean ± SD.
+
+- **Sign/permutation statement** (descriptive only, not the decision criterion):
+  under the null of no normalisation effect the three paired deltas are exchangeable,
+  so among the 2^3 = 8 sign-configurations the all-positive one has a two-sided
+  empirical p ≈ 2/8 = 0.25. With n = 3 there is no power to reach a conventional
+  p < 0.05 on the mean delta — which is exactly why the pre-registered bar is the
+  effect size D_k ≥ +0.020, not a p-value.
+- **Seed-level practical bar**: report # {s : d_k(s) > 0} and require ≥2 seeds
+  positive if one wants to call the gain seed-independent; a 2-1 split with the
+  negative seed within noise is reported but does **not** by itself pass the
+  practical bar on endpoint k. Do **not** accept v12 on A1 alone — A1 is computed
+  from the same classification logits as A2/A3, so it inherits any A2/A3 gain
+  rather than being an independent reason to adopt v12.
 
 ## 4. Decision rule (fixed now)
 
@@ -62,6 +86,7 @@ and is **excluded** from the baseline.
 - **A3** sign consistency: ≥ 2 of 3 seeds positive on top-1 **and** ≥ 2 of 3 positive
   on macro-F1;
 - **A4** no seed loses more than 0.020 top-1 (3 images).
+- **A5 (amendment, §B)** mean Δ val top-1 ≥ +0.020 (the practical bar).
 
 Grading of an accepted gain:
 - Δ top-1 ≥ +0.020 → *practically relevant*; the paper headline is re-baselined.
@@ -72,6 +97,12 @@ Grading of an accepted gain:
 subgroup-hunt, do not proceed to Stage 0b on the strength of this run.
 
 **INDETERMINATE** if any seed run fails/diverges: rerun that seed only, rule unchanged.
+
+**Note (amendment §A):** A1 is **not** a sufficient endpoint on its own — it is
+computed from the same classification logits as A2/A3, so it inherits any gain
+there rather than being an independent reason to adopt v12. The practical bar for
+val top-1 is the mean δ ≥ +0.020 (and the same +0.020 / −0.020 threshold applies
+to the other endpoints in §3's bootstrap gate).
 
 **Small-n handling (stated because it matters here):**
 - The seed SD (n=3) is **reported but never used as a gate** — with 3 seeds the SD
