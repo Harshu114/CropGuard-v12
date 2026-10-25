@@ -1,10 +1,10 @@
 # HANDOFF.md: CropGuard Research Status
 
-**Date:** 2026-10-26 01:14 IST  
+**Date:** 2026-10-26 01:25 IST  
 **Repo:** `/home/logichub/HarshalPrivate/Projects/collegeProjects/CropGuard/01_LIVE/CropGuard_Final`  
 **Current Branch:** `paper-fixes`  
-**Current HEAD:** `8ca80fe`  
-**Status:** READY FOR KAGGLE GPU EXECUTION / PAPER DRAFT COMPILED  
+**Current HEAD:** `de27023`  
+**Status:** STEP 0 PRE-CHECKS COMPLETED / PROCEEDING WITH KAGGLE RUNS  
 
 ---
 
@@ -58,18 +58,20 @@
 
 ## 2. Tasks IN PROGRESS (Exact Resume Points)
 
-- **Track 1 Distillation Execution (Step B5 $\to$ B6):**
-  - **Resume Point:** User executes the Kaggle GPU commands provided in `experiments/distill/RUNBOOK.md`.
-  - **Awaiting Output:** Downloaded results to `experiments/distill/results/`.
+- **Step 0 Pre-Flight Verification:** DONE. Verified with file and line proofs in `experiments/distill/PRECHECK.md`.
+- **Track 1 Distillation Execution (Step B5 -> B6):**
+  - **Resume Point:** Running Kaggle execution sequence per `RUNBOOK.md` under overnight authority.
+  - **Awaiting Output:** Teacher model weights and logit extractions, followed by 5-seed baseline and distillation evaluation outputs.
   - **Next Code Step:** Compute paired differences on Field-151 val split, evaluate accept/reject rule, and if accepted, run sealed test sets once.
 
 ---
 
 ## 3. Kernels Running or Ready to Launch
 
-- **Ready to Launch:**
-  1. `harshalnandeshwar/cropguard-kd-teacher` (Session 1: ~40 min)
-  2. `harshalnandeshwar/cropguard-kd-student` (Session 2: ~95 min)
+- **Ready to Launch / Launching:**
+  1. `harshalnandeshwar/cropguard-kd-teacher` (Session 1: ~10 min teacher fine-tuning)
+  2. `harshalnandeshwar/cropguard-kd-student` (Distillation 5-seed arm, ~7.1 hours)
+  3. Baseline 5-seed arm (~7.1 hours)
 
 ---
 

@@ -1,8 +1,8 @@
 # PROGRESS.md: CropGuard Research & Paper Fixes
 
-**Last Updated:** 2026-10-26 01:14 IST  
+**Last Updated:** 2026-10-26 01:25 IST  
 **Current Git Branch:** `paper-fixes`  
-**Current HEAD:** `8ca80fe`  
+**Current HEAD:** `de27023`  
 **Working Directory:** `01_LIVE/CropGuard_Final` (with top-level layout in `CropGuard/`)
 
 ---
@@ -16,6 +16,7 @@
 | **B2: Pre-registration (Track 1 KD)** | **DONE** | Commit `bdbc600`, `experiments/distill/prereg.md` | Primary: Field val macro-$F_1$ (letterbox). Seeds: 42, 1337, 2024, 777, 9999. Accept iff mean gain $\ge +0.020$, $\ge 4/5$ seeds improve, max loss $\le -0.020$. Noise floor caveat included. |
 | **B3–B5: Distillation Drivers & Kaggle Runbook** | **DONE** | Commit `e1e5e6e`, `experiments/distill/` | `train_teacher.py` (EfficientNetV2-S), `train_student_kd.py` (CropGuard KD ON vs OFF), `RUNBOOK.md` with exact Kaggle commands and 2-session run order. |
 | **Track 2 (C1–C4): Paper Draft Reconciliation** | **DONE** | Commit `8ca80fe`, `paper/main.tex`, `paper/CHANGELOG.md` | Applied all approved fixes from `results/PAPER_FIXES.md`. Added "Strengths and Limitations" section. Compiled with `latexmk -pdf`: 28 pages, 0 errors. |
+| **Step 0: Pre-Flight Verification Proofs** | **DONE** | Commit pending, `experiments/distill/PRECHECK.md` | (a) Teacher split isolation verified (`train_teacher.py:54-107, 203-237`); (b) Augmentation view mismatch documented & online mode implemented; (c) Runtime budget (85-90 min/seed, 2-session concurrent schedule) documented. |
 
 ---
 
@@ -45,6 +46,6 @@
 
 ## 3. Active Status & Next Steps
 
-- **Active Session State:** Track 1 Kaggle commands and scripts are ready in `experiments/distill/RUNBOOK.md`.
-- **Awaiting:** User execution of Kaggle sessions (Teacher training $\to$ Student 5-seed runs).
-- **Next Step:** B6 (Paired analysis on Field-151 validation split once results arrive, applying accept rule $\bar{\Delta} \ge +0.020$, and evaluating sealed test sets once).
+- **Active Session State:** Step 0 pre-checks completed and documented in `experiments/distill/PRECHECK.md`.
+- **In Progress:** Kaggle execution under overnight authority (Teacher training $\to$ Student distillation and baseline runs).
+- **Next Step:** Push `harshalnandeshwar/cropguard-kd-teacher`, poll status, and launch concurrent student sessions.
