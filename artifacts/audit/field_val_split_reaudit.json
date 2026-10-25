@@ -1,0 +1,11 @@
+{
+  "n_split_rows": 742,
+  "n_dl_images": 742,
+  "n_test": 79,
+  "max_hamming": 6,
+  "md5_collisions": [],
+  "dhash_le6_collisions": [],
+  "missing": [],
+  "n_missing": 0,
+  "verdict": "PASS"
+}

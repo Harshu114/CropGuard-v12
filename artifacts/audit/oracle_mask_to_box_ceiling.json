@@ -1,0 +1,998 @@
+{
+  "protocol": "GT lesion mask components (min 10 px @320) vs each original YOLO test box",
+  "n_images": 140,
+  "n_gt_boxes": 895,
+  "best_iou_per_gt_box": {
+    "mean": 0.073759745777201,
+    "median": 0.04136596176629434,
+    "p90": 0.17169644606824927,
+    "max": 0.9469571466997543,
+    "frac_ge_0.5": 0.013407821229050279,
+    "frac_ge_0.1": 0.21340782122905028
+  },
+  "median_n_components_per_image": 4.0,
+  "median_n_gt_boxes_per_image": 8.0,
+  "note": "masks annotate the disease REGION; labels/test annotate 8 individual spots. A region-level mask cannot reproduce spot-level boxes, so mask->box AP has a near-zero ceiling regardless of model quality.",
+  "per_image": [
+    {
+      "stem": "tomato_bacterial_leaf_spot_168",
+      "n_gt": 8,
+      "n_comp": 2,
+      "best_iou_mean": 0.13469443087792207,
+      "frac_gt_with_best_iou_ge_050": 0.125
+    },
+    {
+      "stem": "tomato_bacterial_leaf_spot_177",
+      "n_gt": 8,
+      "n_comp": 19,
+      "best_iou_mean": 0.027628926406560034,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_bacterial_leaf_spot_42",
+      "n_gt": 8,
+      "n_comp": 1,
+      "best_iou_mean": 0.04251959471866018,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_bacterial_leaf_spot_80",
+      "n_gt": 8,
+      "n_comp": 3,
+      "best_iou_mean": 0.07799684238046233,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_bacterial_leaf_spot_google_0043",
+      "n_gt": 8,
+      "n_comp": 32,
+      "best_iou_mean": 0.058008905285489444,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_bacterial_leaf_spot_google_0044",
+      "n_gt": 8,
+      "n_comp": 34,
+      "best_iou_mean": 0.12546163926709772,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_bacterial_leaf_spot_google_0060",
+      "n_gt": 8,
+      "n_comp": 18,
+      "best_iou_mean": 0.1084578586400739,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_bacterial_leaf_spot_google_0111",
+      "n_gt": 8,
+      "n_comp": 5,
+      "best_iou_mean": 0.08575020296621991,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_bacterial_leaf_spot_google_0113",
+      "n_gt": 8,
+      "n_comp": 14,
+      "best_iou_mean": 0.09209432420796118,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_bacterial_leaf_spot_google_0254",
+      "n_gt": 8,
+      "n_comp": 6,
+      "best_iou_mean": 0.062325224429450925,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_early_blight_1",
+      "n_gt": 8,
+      "n_comp": 7,
+      "best_iou_mean": 0.05310934606238653,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_early_blight_155",
+      "n_gt": 8,
+      "n_comp": 11,
+      "best_iou_mean": 0.027336665294375007,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_early_blight_242",
+      "n_gt": 8,
+      "n_comp": 4,
+      "best_iou_mean": 0.08338321865751769,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_early_blight_25",
+      "n_gt": 1,
+      "n_comp": 3,
+      "best_iou_mean": 0.9469571466997543,
+      "frac_gt_with_best_iou_ge_050": 1.0
+    },
+    {
+      "stem": "tomato_early_blight_93",
+      "n_gt": 8,
+      "n_comp": 8,
+      "best_iou_mean": 0.031260120016959686,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_early_blight_google_0005",
+      "n_gt": 8,
+      "n_comp": 7,
+      "best_iou_mean": 0.16562369545413386,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_early_blight_google_0007",
+      "n_gt": 8,
+      "n_comp": 11,
+      "best_iou_mean": 0.0910475899529081,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_early_blight_google_0015",
+      "n_gt": 8,
+      "n_comp": 14,
+      "best_iou_mean": 0.10260188309280635,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_early_blight_google_0053",
+      "n_gt": 8,
+      "n_comp": 18,
+      "best_iou_mean": 0.05403510228297291,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_early_blight_google_0073",
+      "n_gt": 5,
+      "n_comp": 8,
+      "best_iou_mean": 0.2551603167250506,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_early_blight_google_0099",
+      "n_gt": 8,
+      "n_comp": 23,
+      "best_iou_mean": 0.04990146363975171,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_early_blight_google_0145",
+      "n_gt": 8,
+      "n_comp": 6,
+      "best_iou_mean": 0.035550117753273096,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_early_blight_google_0146",
+      "n_gt": 1,
+      "n_comp": 9,
+      "best_iou_mean": 0.13541500000000006,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_early_blight_google_0173",
+      "n_gt": 8,
+      "n_comp": 9,
+      "best_iou_mean": 0.08168540239768406,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_early_blight_google_0178",
+      "n_gt": 7,
+      "n_comp": 4,
+      "best_iou_mean": 0.08512248688814404,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_early_blight_google_0179",
+      "n_gt": 8,
+      "n_comp": 7,
+      "best_iou_mean": 0.06988039619949131,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_early_blight_google_0185",
+      "n_gt": 2,
+      "n_comp": 4,
+      "best_iou_mean": 0.024019776722300594,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_early_blight_google_0188",
+      "n_gt": 8,
+      "n_comp": 11,
+      "best_iou_mean": 0.06083177336550537,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_early_blight_google_0273",
+      "n_gt": 8,
+      "n_comp": 8,
+      "best_iou_mean": 0.09135662282618437,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_early_blight_google_0355",
+      "n_gt": 8,
+      "n_comp": 9,
+      "best_iou_mean": 0.1432067389497034,
+      "frac_gt_with_best_iou_ge_050": 0.125
+    },
+    {
+      "stem": "tomato_early_blight_google_0390",
+      "n_gt": 8,
+      "n_comp": 12,
+      "best_iou_mean": 0.051093436328394554,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_early_blight_google_0400",
+      "n_gt": 8,
+      "n_comp": 22,
+      "best_iou_mean": 0.08517681007920672,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_early_blight_google_0406",
+      "n_gt": 4,
+      "n_comp": 7,
+      "best_iou_mean": 0.0657821736490854,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_healthy_test_000",
+      "n_gt": 1,
+      "n_comp": 0,
+      "best_iou_mean": 0.0,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_healthy_test_001",
+      "n_gt": 1,
+      "n_comp": 0,
+      "best_iou_mean": 0.0,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_healthy_test_002",
+      "n_gt": 1,
+      "n_comp": 0,
+      "best_iou_mean": 0.0,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_healthy_test_003",
+      "n_gt": 1,
+      "n_comp": 0,
+      "best_iou_mean": 0.0,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_healthy_test_004",
+      "n_gt": 1,
+      "n_comp": 0,
+      "best_iou_mean": 0.0,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_healthy_test_005",
+      "n_gt": 1,
+      "n_comp": 0,
+      "best_iou_mean": 0.0,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_healthy_test_006",
+      "n_gt": 1,
+      "n_comp": 0,
+      "best_iou_mean": 0.0,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_healthy_test_007",
+      "n_gt": 1,
+      "n_comp": 0,
+      "best_iou_mean": 0.0,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_healthy_test_008",
+      "n_gt": 1,
+      "n_comp": 0,
+      "best_iou_mean": 0.0,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_healthy_test_009",
+      "n_gt": 1,
+      "n_comp": 0,
+      "best_iou_mean": 0.0,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_healthy_test_010",
+      "n_gt": 1,
+      "n_comp": 0,
+      "best_iou_mean": 0.0,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_healthy_test_011",
+      "n_gt": 1,
+      "n_comp": 0,
+      "best_iou_mean": 0.0,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_healthy_test_012",
+      "n_gt": 1,
+      "n_comp": 0,
+      "best_iou_mean": 0.0,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_healthy_test_013",
+      "n_gt": 1,
+      "n_comp": 0,
+      "best_iou_mean": 0.0,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_healthy_test_014",
+      "n_gt": 1,
+      "n_comp": 0,
+      "best_iou_mean": 0.0,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_healthy_test_015",
+      "n_gt": 1,
+      "n_comp": 0,
+      "best_iou_mean": 0.0,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_healthy_test_016",
+      "n_gt": 1,
+      "n_comp": 0,
+      "best_iou_mean": 0.0,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_healthy_test_017",
+      "n_gt": 1,
+      "n_comp": 0,
+      "best_iou_mean": 0.0,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_healthy_test_018",
+      "n_gt": 1,
+      "n_comp": 0,
+      "best_iou_mean": 0.0,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_healthy_test_019",
+      "n_gt": 1,
+      "n_comp": 0,
+      "best_iou_mean": 0.0,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_late_blight_104",
+      "n_gt": 4,
+      "n_comp": 1,
+      "best_iou_mean": 0.07614051391443477,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_late_blight_109",
+      "n_gt": 8,
+      "n_comp": 1,
+      "best_iou_mean": 0.044563418852319514,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_late_blight_130",
+      "n_gt": 3,
+      "n_comp": 1,
+      "best_iou_mean": 0.05477116032485555,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_late_blight_135",
+      "n_gt": 8,
+      "n_comp": 4,
+      "best_iou_mean": 0.12072948940659048,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_late_blight_149",
+      "n_gt": 8,
+      "n_comp": 1,
+      "best_iou_mean": 0.06178690469950672,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_late_blight_163",
+      "n_gt": 8,
+      "n_comp": 1,
+      "best_iou_mean": 0.024222075598093553,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_late_blight_171",
+      "n_gt": 8,
+      "n_comp": 4,
+      "best_iou_mean": 0.10464889906049792,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_late_blight_179",
+      "n_gt": 8,
+      "n_comp": 13,
+      "best_iou_mean": 0.09536737796290652,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_late_blight_190",
+      "n_gt": 3,
+      "n_comp": 1,
+      "best_iou_mean": 0.06464116583415723,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_late_blight_234",
+      "n_gt": 8,
+      "n_comp": 1,
+      "best_iou_mean": 0.04476208510760359,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_late_blight_41",
+      "n_gt": 8,
+      "n_comp": 1,
+      "best_iou_mean": 0.03512188008453686,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_late_blight_44",
+      "n_gt": 8,
+      "n_comp": 1,
+      "best_iou_mean": 0.030443319782205158,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_late_blight_68",
+      "n_gt": 8,
+      "n_comp": 2,
+      "best_iou_mean": 0.046608509901198164,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_late_blight_76",
+      "n_gt": 8,
+      "n_comp": 2,
+      "best_iou_mean": 0.049452478932362834,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_late_blight_84",
+      "n_gt": 6,
+      "n_comp": 6,
+      "best_iou_mean": 0.07254158040553603,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_late_blight_98",
+      "n_gt": 8,
+      "n_comp": 3,
+      "best_iou_mean": 0.12093275338778918,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_late_blight_google_0015",
+      "n_gt": 8,
+      "n_comp": 2,
+      "best_iou_mean": 0.07170010061315076,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_late_blight_google_0016",
+      "n_gt": 8,
+      "n_comp": 6,
+      "best_iou_mean": 0.09717764524458153,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_late_blight_google_0056",
+      "n_gt": 8,
+      "n_comp": 3,
+      "best_iou_mean": 0.056661718743389454,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_late_blight_google_0058",
+      "n_gt": 8,
+      "n_comp": 5,
+      "best_iou_mean": 0.14001932760765712,
+      "frac_gt_with_best_iou_ge_050": 0.125
+    },
+    {
+      "stem": "tomato_late_blight_google_0110",
+      "n_gt": 8,
+      "n_comp": 6,
+      "best_iou_mean": 0.06304644215461741,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_late_blight_google_0149",
+      "n_gt": 8,
+      "n_comp": 6,
+      "best_iou_mean": 0.13397788025137258,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_late_blight_google_0156",
+      "n_gt": 8,
+      "n_comp": 2,
+      "best_iou_mean": 0.08478857232456692,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_late_blight_google_0194",
+      "n_gt": 4,
+      "n_comp": 2,
+      "best_iou_mean": 0.0798597577568624,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_late_blight_google_0217",
+      "n_gt": 8,
+      "n_comp": 1,
+      "best_iou_mean": 0.02885151260610376,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_late_blight_google_0246",
+      "n_gt": 8,
+      "n_comp": 5,
+      "best_iou_mean": 0.054427416288579715,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_leaf_mold_136",
+      "n_gt": 1,
+      "n_comp": 4,
+      "best_iou_mean": 0.011535126980135781,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_leaf_mold_140",
+      "n_gt": 7,
+      "n_comp": 8,
+      "best_iou_mean": 0.0905109491392064,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_leaf_mold_164",
+      "n_gt": 8,
+      "n_comp": 9,
+      "best_iou_mean": 0.050710209108651615,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_leaf_mold_167",
+      "n_gt": 8,
+      "n_comp": 9,
+      "best_iou_mean": 0.08153696702014643,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_leaf_mold_171",
+      "n_gt": 8,
+      "n_comp": 5,
+      "best_iou_mean": 0.06888731859328223,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_leaf_mold_196",
+      "n_gt": 5,
+      "n_comp": 19,
+      "best_iou_mean": 0.2917103163619502,
+      "frac_gt_with_best_iou_ge_050": 0.4
+    },
+    {
+      "stem": "tomato_leaf_mold_204",
+      "n_gt": 8,
+      "n_comp": 2,
+      "best_iou_mean": 0.09898784487057202,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_leaf_mold_264",
+      "n_gt": 8,
+      "n_comp": 5,
+      "best_iou_mean": 0.07989559468060933,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_leaf_mold_265",
+      "n_gt": 8,
+      "n_comp": 7,
+      "best_iou_mean": 0.04024605127257014,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_leaf_mold_31",
+      "n_gt": 8,
+      "n_comp": 8,
+      "best_iou_mean": 0.045586163226568846,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_leaf_mold_46",
+      "n_gt": 8,
+      "n_comp": 5,
+      "best_iou_mean": 0.05242712774342409,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_leaf_mold_48",
+      "n_gt": 8,
+      "n_comp": 1,
+      "best_iou_mean": 0.04681859523455342,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_leaf_mold_64",
+      "n_gt": 1,
+      "n_comp": 6,
+      "best_iou_mean": 0.2093481558441556,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_leaf_mold_89",
+      "n_gt": 6,
+      "n_comp": 2,
+      "best_iou_mean": 0.06221117578489044,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_leaf_mold_google_0001",
+      "n_gt": 8,
+      "n_comp": 4,
+      "best_iou_mean": 0.07483158921046279,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_leaf_mold_google_0017",
+      "n_gt": 8,
+      "n_comp": 5,
+      "best_iou_mean": 0.1261681948622098,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_leaf_mold_google_0038",
+      "n_gt": 8,
+      "n_comp": 3,
+      "best_iou_mean": 0.02331357725207952,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_leaf_mold_google_0063",
+      "n_gt": 8,
+      "n_comp": 1,
+      "best_iou_mean": 0.04139729480428006,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_leaf_mold_google_0110",
+      "n_gt": 8,
+      "n_comp": 1,
+      "best_iou_mean": 0.03654524639439981,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_leaf_mold_google_0135",
+      "n_gt": 8,
+      "n_comp": 1,
+      "best_iou_mean": 0.01838919405008678,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_leaf_mold_google_0282",
+      "n_gt": 8,
+      "n_comp": 14,
+      "best_iou_mean": 0.12302244695235258,
+      "frac_gt_with_best_iou_ge_050": 0.125
+    },
+    {
+      "stem": "tomato_mosaic_virus_112",
+      "n_gt": 1,
+      "n_comp": 11,
+      "best_iou_mean": 0.8579567557259375,
+      "frac_gt_with_best_iou_ge_050": 1.0
+    },
+    {
+      "stem": "tomato_mosaic_virus_15",
+      "n_gt": 8,
+      "n_comp": 1,
+      "best_iou_mean": 0.029084391589172802,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_mosaic_virus_228",
+      "n_gt": 8,
+      "n_comp": 6,
+      "best_iou_mean": 0.03936114488496645,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_mosaic_virus_23",
+      "n_gt": 8,
+      "n_comp": 1,
+      "best_iou_mean": 0.05565215781712393,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_mosaic_virus_28",
+      "n_gt": 6,
+      "n_comp": 5,
+      "best_iou_mean": 0.07434668215179675,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_mosaic_virus_3",
+      "n_gt": 8,
+      "n_comp": 5,
+      "best_iou_mean": 0.07817954310824576,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_mosaic_virus_google_0008",
+      "n_gt": 5,
+      "n_comp": 1,
+      "best_iou_mean": 0.08907578061869144,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_mosaic_virus_google_0022",
+      "n_gt": 8,
+      "n_comp": 1,
+      "best_iou_mean": 0.06897004166899146,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_mosaic_virus_google_0046",
+      "n_gt": 8,
+      "n_comp": 4,
+      "best_iou_mean": 0.10628352820586988,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_mosaic_virus_google_0070",
+      "n_gt": 8,
+      "n_comp": 3,
+      "best_iou_mean": 0.06658442528958941,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_mosaic_virus_google_0073",
+      "n_gt": 8,
+      "n_comp": 10,
+      "best_iou_mean": 0.10863166172568994,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_mosaic_virus_google_0106",
+      "n_gt": 8,
+      "n_comp": 9,
+      "best_iou_mean": 0.24429281961237329,
+      "frac_gt_with_best_iou_ge_050": 0.125
+    },
+    {
+      "stem": "tomato_mosaic_virus_google_0131",
+      "n_gt": 8,
+      "n_comp": 3,
+      "best_iou_mean": 0.11260822405603345,
+      "frac_gt_with_best_iou_ge_050": 0.125
+    },
+    {
+      "stem": "tomato_mosaic_virus_google_0136",
+      "n_gt": 8,
+      "n_comp": 1,
+      "best_iou_mean": 0.047729201485172845,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_septoria_leaf_spot_13",
+      "n_gt": 7,
+      "n_comp": 23,
+      "best_iou_mean": 0.028608137796278302,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_septoria_leaf_spot_17",
+      "n_gt": 8,
+      "n_comp": 6,
+      "best_iou_mean": 0.03659715564267997,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_septoria_leaf_spot_23",
+      "n_gt": 5,
+      "n_comp": 7,
+      "best_iou_mean": 0.07239859505235216,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_septoria_leaf_spot_4",
+      "n_gt": 8,
+      "n_comp": 5,
+      "best_iou_mean": 0.03121777244183171,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_septoria_leaf_spot_49",
+      "n_gt": 8,
+      "n_comp": 19,
+      "best_iou_mean": 0.09576761110100891,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_septoria_leaf_spot_google_0005",
+      "n_gt": 8,
+      "n_comp": 11,
+      "best_iou_mean": 0.0914383216567109,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_septoria_leaf_spot_google_0010",
+      "n_gt": 8,
+      "n_comp": 1,
+      "best_iou_mean": 0.0504952075795,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_septoria_leaf_spot_google_0016",
+      "n_gt": 8,
+      "n_comp": 3,
+      "best_iou_mean": 0.025905485720281025,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_septoria_leaf_spot_google_0032",
+      "n_gt": 8,
+      "n_comp": 6,
+      "best_iou_mean": 0.03546883130151104,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_septoria_leaf_spot_google_0039",
+      "n_gt": 8,
+      "n_comp": 22,
+      "best_iou_mean": 0.15128513429742552,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_septoria_leaf_spot_google_0058",
+      "n_gt": 8,
+      "n_comp": 1,
+      "best_iou_mean": 0.006347211718750001,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_septoria_leaf_spot_google_0059",
+      "n_gt": 8,
+      "n_comp": 4,
+      "best_iou_mean": 0.057556419030013975,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_septoria_leaf_spot_google_0060",
+      "n_gt": 8,
+      "n_comp": 2,
+      "best_iou_mean": 0.046560682208677644,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_septoria_leaf_spot_google_0074",
+      "n_gt": 8,
+      "n_comp": 1,
+      "best_iou_mean": 0.040684814401486996,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_septoria_leaf_spot_google_0128",
+      "n_gt": 8,
+      "n_comp": 14,
+      "best_iou_mean": 0.0851233538201886,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_septoria_leaf_spot_google_0137",
+      "n_gt": 7,
+      "n_comp": 12,
+      "best_iou_mean": 0.019206981801351056,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_septoria_leaf_spot_google_0158",
+      "n_gt": 8,
+      "n_comp": 26,
+      "best_iou_mean": 0.03534517532597857,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_septoria_leaf_spot_google_0188",
+      "n_gt": 8,
+      "n_comp": 3,
+      "best_iou_mean": 0.06817748956589294,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_yellow_leaf_curl_virus_23",
+      "n_gt": 8,
+      "n_comp": 16,
+      "best_iou_mean": 0.11674676145290563,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_yellow_leaf_curl_virus_25",
+      "n_gt": 8,
+      "n_comp": 6,
+      "best_iou_mean": 0.11040464361192406,
+      "frac_gt_with_best_iou_ge_050": 0.125
+    },
+    {
+      "stem": "tomato_yellow_leaf_curl_virus_45",
+      "n_gt": 8,
+      "n_comp": 4,
+      "best_iou_mean": 0.0841746840868149,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_yellow_leaf_curl_virus_50",
+      "n_gt": 8,
+      "n_comp": 2,
+      "best_iou_mean": 0.02695940812577963,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_yellow_leaf_curl_virus_google_0010",
+      "n_gt": 8,
+      "n_comp": 11,
+      "best_iou_mean": 0.13334581995856112,
+      "frac_gt_with_best_iou_ge_050": 0.125
+    },
+    {
+      "stem": "tomato_yellow_leaf_curl_virus_google_0012",
+      "n_gt": 8,
+      "n_comp": 11,
+      "best_iou_mean": 0.022984075908348268,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_yellow_leaf_curl_virus_google_0031",
+      "n_gt": 8,
+      "n_comp": 5,
+      "best_iou_mean": 0.052417002227308454,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    },
+    {
+      "stem": "tomato_yellow_leaf_curl_virus_google_0121",
+      "n_gt": 8,
+      "n_comp": 4,
+      "best_iou_mean": 0.05253479506957396,
+      "frac_gt_with_best_iou_ge_050": 0.0
+    }
+  ]
+}

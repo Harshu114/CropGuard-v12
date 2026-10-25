@@ -1,0 +1,23 @@
+{
+  "id": "ganrajlongadge/cropguard-v12-noise-floor",
+  "title": "CropGuard V12 Noise Floor",
+  "code_file": "cropguard-v12-noise.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_tpu": false,
+  "enable_internet": true,
+  "keywords": [
+    "gpu"
+  ],
+  "dataset_sources": [
+    "ganrajlongadge/cropguard-v12-code",
+    "ganrajlongadge/cropguard-v7-diagnostics-input",
+    "ganrajlongadge/cropguard-v9-filled-masks",
+    "ganrajlongadge/cropguard-plantdoc-tomato-train"
+  ],
+  "kernel_sources": [],
+  "competition_sources": [],
+  "model_sources": []
+}
