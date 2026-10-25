@@ -492,7 +492,26 @@ def macro_f1(y_true, y_pred, nc=NC):
         tp = int(np.sum((y_true == c) & (y_pred == c)))
         fp = int(np.sum((y_true != c) & (y_pred == c)))
         fn = int(np.sum((y_true == c) & (y_pred != c)))
-        den = 2 * tp + fp + fn
+        den = tp + fp + fn
+        f1 = (2 * tp / (den)) if den > 0 else 0.0
+        prec = tp / (tp + fp) if (tp + fp) else 0.0
+        rec = tp / (tp + fn) if (tp + fn) else 0.0
+        per_class[c] = {"precision": prec, "recall": rec, "f1": f1,
+                        "support": int(np.sum(y_true == c))}
+        if per_class[c]["support"] > 0:
+            f1s.append(f1)
+    return (float(sum(f1s) / len(f1s)) if f1s else 0.0), per_class
+
+
+def macro_f1_v11(y_true, y_pred, nc=NC):
+    import numpy as np
+    y_true, y_pred = np.array(y_true), np.array(y_pred)
+    f1s, per_class = [], {}
+    for c in range(nc):
+        tp = int(np.sum((y_true == c) & (y_pred == c)))
+        fp = int(np.sum((y_true != c) & (y_pred == c)))
+        fn = int(np.sum((y_true == c) & (y_pred != c)))
+        den = tp + fp + fn
         f1 = (2 * tp / den) if den > 0 else 0.0
         prec = tp / (tp + fp) if (tp + fp) else 0.0
         rec = tp / (tp + fn) if (tp + fn) else 0.0
