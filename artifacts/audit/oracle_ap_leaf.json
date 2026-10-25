@@ -1,0 +1,875 @@
+{
+  "oracle": "GT filled lesion mask -> 320 connected components -> axis-aligned box -> stretch to original px",
+  "n_images": 140,
+  "n_gt_boxes": 895,
+  "n_pred_boxes": 740,
+  "mAP_0.50_class_aware_gtclass": 0.024184750335654225,
+  "mAP_0.50_class_agnostic": 0.008413982243294753,
+  "mAP_0.50_0.95_class_aware_gtclass": 0.015747794853735966,
+  "ap50_per_class": {
+    "0": 0.13503380178406457,
+    "1": 0.015355219732499564,
+    "2": 0.009198980098678764,
+    "3": 0.0044004400440044,
+    "4": 0.0,
+    "5": 0.02246057939127246,
+    "6": 0.007028981634714019,
+    "7": 0.0
+  },
+  "ap_per_iou": {
+    "0.5": 0.024184750335654225,
+    "0.55": 0.022969202427125197,
+    "0.6": 0.022573850391921675,
+    "0.65": 0.020956483878734028,
+    "0.7": 0.02055634777309188,
+    "0.75": 0.015106344512491123,
+    "0.8": 0.01410343960577198,
+    "0.85": 0.010865387300084099,
+    "0.9": 0.0039658439075164025,
+    "0.95": 0.0021962984049690615
+  },
+  "min_area_px_320": 10,
+  "max_det_per_image": 100,
+  "per_image": [
+    {
+      "stem": "tomato_bacterial_leaf_spot_168",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_bacterial_leaf_spot_168.png",
+      "n_comp": 1,
+      "gt_class": 1
+    },
+    {
+      "stem": "tomato_bacterial_leaf_spot_177",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_bacterial_leaf_spot_177.png",
+      "n_comp": 13,
+      "gt_class": 1
+    },
+    {
+      "stem": "tomato_bacterial_leaf_spot_42",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_bacterial_leaf_spot_42.png",
+      "n_comp": 7,
+      "gt_class": 1
+    },
+    {
+      "stem": "tomato_bacterial_leaf_spot_80",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_bacterial_leaf_spot_80.png",
+      "n_comp": 4,
+      "gt_class": 1
+    },
+    {
+      "stem": "tomato_bacterial_leaf_spot_google_0043",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_bacterial_leaf_spot_google_0043.png",
+      "n_comp": 1,
+      "gt_class": 1
+    },
+    {
+      "stem": "tomato_bacterial_leaf_spot_google_0044",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_bacterial_leaf_spot_google_0044.png",
+      "n_comp": 4,
+      "gt_class": 1
+    },
+    {
+      "stem": "tomato_bacterial_leaf_spot_google_0060",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_bacterial_leaf_spot_google_0060.png",
+      "n_comp": 7,
+      "gt_class": 1
+    },
+    {
+      "stem": "tomato_bacterial_leaf_spot_google_0111",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_bacterial_leaf_spot_google_0111.png",
+      "n_comp": 15,
+      "gt_class": 1
+    },
+    {
+      "stem": "tomato_bacterial_leaf_spot_google_0113",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_bacterial_leaf_spot_google_0113.png",
+      "n_comp": 32,
+      "gt_class": 1
+    },
+    {
+      "stem": "tomato_bacterial_leaf_spot_google_0254",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_bacterial_leaf_spot_google_0254.png",
+      "n_comp": 2,
+      "gt_class": 1
+    },
+    {
+      "stem": "tomato_early_blight_1",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_early_blight_1.png",
+      "n_comp": 1,
+      "gt_class": 2
+    },
+    {
+      "stem": "tomato_early_blight_155",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_early_blight_155.png",
+      "n_comp": 1,
+      "gt_class": 2
+    },
+    {
+      "stem": "tomato_early_blight_242",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_early_blight_242.png",
+      "n_comp": 1,
+      "gt_class": 2
+    },
+    {
+      "stem": "tomato_early_blight_25",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_early_blight_25.png",
+      "n_comp": 5,
+      "gt_class": 2
+    },
+    {
+      "stem": "tomato_early_blight_93",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_early_blight_93.png",
+      "n_comp": 5,
+      "gt_class": 2
+    },
+    {
+      "stem": "tomato_early_blight_google_0005",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_early_blight_google_0005.png",
+      "n_comp": 1,
+      "gt_class": 2
+    },
+    {
+      "stem": "tomato_early_blight_google_0007",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_early_blight_google_0007.png",
+      "n_comp": 4,
+      "gt_class": 2
+    },
+    {
+      "stem": "tomato_early_blight_google_0015",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_early_blight_google_0015.png",
+      "n_comp": 6,
+      "gt_class": 2
+    },
+    {
+      "stem": "tomato_early_blight_google_0053",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_early_blight_google_0053.png",
+      "n_comp": 7,
+      "gt_class": 2
+    },
+    {
+      "stem": "tomato_early_blight_google_0073",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_early_blight_google_0073.png",
+      "n_comp": 2,
+      "gt_class": 2
+    },
+    {
+      "stem": "tomato_early_blight_google_0099",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_early_blight_google_0099.png",
+      "n_comp": 4,
+      "gt_class": 2
+    },
+    {
+      "stem": "tomato_early_blight_google_0145",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_early_blight_google_0145.png",
+      "n_comp": 15,
+      "gt_class": 2
+    },
+    {
+      "stem": "tomato_early_blight_google_0146",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_early_blight_google_0146.png",
+      "n_comp": 1,
+      "gt_class": 2
+    },
+    {
+      "stem": "tomato_early_blight_google_0173",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_early_blight_google_0173.png",
+      "n_comp": 2,
+      "gt_class": 2
+    },
+    {
+      "stem": "tomato_early_blight_google_0178",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_early_blight_google_0178.png",
+      "n_comp": 13,
+      "gt_class": 2
+    },
+    {
+      "stem": "tomato_early_blight_google_0179",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_early_blight_google_0179.png",
+      "n_comp": 1,
+      "gt_class": 2
+    },
+    {
+      "stem": "tomato_early_blight_google_0185",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_early_blight_google_0185.png",
+      "n_comp": 9,
+      "gt_class": 2
+    },
+    {
+      "stem": "tomato_early_blight_google_0188",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_early_blight_google_0188.png",
+      "n_comp": 7,
+      "gt_class": 2
+    },
+    {
+      "stem": "tomato_early_blight_google_0273",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_early_blight_google_0273.png",
+      "n_comp": 43,
+      "gt_class": 2
+    },
+    {
+      "stem": "tomato_early_blight_google_0355",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_early_blight_google_0355.png",
+      "n_comp": 2,
+      "gt_class": 2
+    },
+    {
+      "stem": "tomato_early_blight_google_0390",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_early_blight_google_0390.png",
+      "n_comp": 6,
+      "gt_class": 2
+    },
+    {
+      "stem": "tomato_early_blight_google_0400",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_early_blight_google_0400.png",
+      "n_comp": 5,
+      "gt_class": 2
+    },
+    {
+      "stem": "tomato_early_blight_google_0406",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_early_blight_google_0406.png",
+      "n_comp": 21,
+      "gt_class": 2
+    },
+    {
+      "stem": "tomato_healthy_test_000",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_healthy_test_000.png",
+      "n_comp": 19,
+      "gt_class": 0
+    },
+    {
+      "stem": "tomato_healthy_test_001",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_healthy_test_001.png",
+      "n_comp": 3,
+      "gt_class": 0
+    },
+    {
+      "stem": "tomato_healthy_test_002",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_healthy_test_002.png",
+      "n_comp": 1,
+      "gt_class": 0
+    },
+    {
+      "stem": "tomato_healthy_test_003",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_healthy_test_003.png",
+      "n_comp": 50,
+      "gt_class": 0
+    },
+    {
+      "stem": "tomato_healthy_test_004",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_healthy_test_004.png",
+      "n_comp": 18,
+      "gt_class": 0
+    },
+    {
+      "stem": "tomato_healthy_test_005",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_healthy_test_005.png",
+      "n_comp": 1,
+      "gt_class": 0
+    },
+    {
+      "stem": "tomato_healthy_test_006",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_healthy_test_006.png",
+      "n_comp": 1,
+      "gt_class": 0
+    },
+    {
+      "stem": "tomato_healthy_test_007",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_healthy_test_007.png",
+      "n_comp": 1,
+      "gt_class": 0
+    },
+    {
+      "stem": "tomato_healthy_test_008",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_healthy_test_008.png",
+      "n_comp": 5,
+      "gt_class": 0
+    },
+    {
+      "stem": "tomato_healthy_test_009",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_healthy_test_009.png",
+      "n_comp": 1,
+      "gt_class": 0
+    },
+    {
+      "stem": "tomato_healthy_test_010",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_healthy_test_010.png",
+      "n_comp": 2,
+      "gt_class": 0
+    },
+    {
+      "stem": "tomato_healthy_test_011",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_healthy_test_011.png",
+      "n_comp": 2,
+      "gt_class": 0
+    },
+    {
+      "stem": "tomato_healthy_test_012",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_healthy_test_012.png",
+      "n_comp": 6,
+      "gt_class": 0
+    },
+    {
+      "stem": "tomato_healthy_test_013",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_healthy_test_013.png",
+      "n_comp": 2,
+      "gt_class": 0
+    },
+    {
+      "stem": "tomato_healthy_test_014",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_healthy_test_014.png",
+      "n_comp": 2,
+      "gt_class": 0
+    },
+    {
+      "stem": "tomato_healthy_test_015",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_healthy_test_015.png",
+      "n_comp": 2,
+      "gt_class": 0
+    },
+    {
+      "stem": "tomato_healthy_test_016",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_healthy_test_016.png",
+      "n_comp": 1,
+      "gt_class": 0
+    },
+    {
+      "stem": "tomato_healthy_test_017",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_healthy_test_017.png",
+      "n_comp": 3,
+      "gt_class": 0
+    },
+    {
+      "stem": "tomato_healthy_test_018",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_healthy_test_018.png",
+      "n_comp": 10,
+      "gt_class": 0
+    },
+    {
+      "stem": "tomato_healthy_test_019",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_healthy_test_019.png",
+      "n_comp": 13,
+      "gt_class": 0
+    },
+    {
+      "stem": "tomato_late_blight_104",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_late_blight_104.png",
+      "n_comp": 1,
+      "gt_class": 3
+    },
+    {
+      "stem": "tomato_late_blight_109",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_late_blight_109.png",
+      "n_comp": 2,
+      "gt_class": 3
+    },
+    {
+      "stem": "tomato_late_blight_130",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_late_blight_130.png",
+      "n_comp": 1,
+      "gt_class": 3
+    },
+    {
+      "stem": "tomato_late_blight_135",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_late_blight_135.png",
+      "n_comp": 1,
+      "gt_class": 3
+    },
+    {
+      "stem": "tomato_late_blight_149",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_late_blight_149.png",
+      "n_comp": 1,
+      "gt_class": 3
+    },
+    {
+      "stem": "tomato_late_blight_163",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_late_blight_163.png",
+      "n_comp": 4,
+      "gt_class": 3
+    },
+    {
+      "stem": "tomato_late_blight_171",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_late_blight_171.png",
+      "n_comp": 1,
+      "gt_class": 3
+    },
+    {
+      "stem": "tomato_late_blight_179",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_late_blight_179.png",
+      "n_comp": 13,
+      "gt_class": 3
+    },
+    {
+      "stem": "tomato_late_blight_190",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_late_blight_190.png",
+      "n_comp": 1,
+      "gt_class": 3
+    },
+    {
+      "stem": "tomato_late_blight_234",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_late_blight_234.png",
+      "n_comp": 1,
+      "gt_class": 3
+    },
+    {
+      "stem": "tomato_late_blight_41",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_late_blight_41.png",
+      "n_comp": 1,
+      "gt_class": 3
+    },
+    {
+      "stem": "tomato_late_blight_44",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_late_blight_44.png",
+      "n_comp": 1,
+      "gt_class": 3
+    },
+    {
+      "stem": "tomato_late_blight_68",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_late_blight_68.png",
+      "n_comp": 1,
+      "gt_class": 3
+    },
+    {
+      "stem": "tomato_late_blight_76",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_late_blight_76.png",
+      "n_comp": 2,
+      "gt_class": 3
+    },
+    {
+      "stem": "tomato_late_blight_84",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_late_blight_84.png",
+      "n_comp": 1,
+      "gt_class": 3
+    },
+    {
+      "stem": "tomato_late_blight_98",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_late_blight_98.png",
+      "n_comp": 1,
+      "gt_class": 3
+    },
+    {
+      "stem": "tomato_late_blight_google_0015",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_late_blight_google_0015.png",
+      "n_comp": 1,
+      "gt_class": 3
+    },
+    {
+      "stem": "tomato_late_blight_google_0016",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_late_blight_google_0016.png",
+      "n_comp": 2,
+      "gt_class": 3
+    },
+    {
+      "stem": "tomato_late_blight_google_0056",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_late_blight_google_0056.png",
+      "n_comp": 4,
+      "gt_class": 3
+    },
+    {
+      "stem": "tomato_late_blight_google_0058",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_late_blight_google_0058.png",
+      "n_comp": 8,
+      "gt_class": 3
+    },
+    {
+      "stem": "tomato_late_blight_google_0110",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_late_blight_google_0110.png",
+      "n_comp": 1,
+      "gt_class": 3
+    },
+    {
+      "stem": "tomato_late_blight_google_0149",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_late_blight_google_0149.png",
+      "n_comp": 2,
+      "gt_class": 3
+    },
+    {
+      "stem": "tomato_late_blight_google_0156",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_late_blight_google_0156.png",
+      "n_comp": 2,
+      "gt_class": 3
+    },
+    {
+      "stem": "tomato_late_blight_google_0194",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_late_blight_google_0194.png",
+      "n_comp": 1,
+      "gt_class": 3
+    },
+    {
+      "stem": "tomato_late_blight_google_0217",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_late_blight_google_0217.png",
+      "n_comp": 3,
+      "gt_class": 3
+    },
+    {
+      "stem": "tomato_late_blight_google_0246",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_late_blight_google_0246.png",
+      "n_comp": 3,
+      "gt_class": 3
+    },
+    {
+      "stem": "tomato_leaf_mold_136",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_leaf_mold_136.png",
+      "n_comp": 1,
+      "gt_class": 4
+    },
+    {
+      "stem": "tomato_leaf_mold_140",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_leaf_mold_140.png",
+      "n_comp": 1,
+      "gt_class": 4
+    },
+    {
+      "stem": "tomato_leaf_mold_164",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_leaf_mold_164.png",
+      "n_comp": 6,
+      "gt_class": 4
+    },
+    {
+      "stem": "tomato_leaf_mold_167",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_leaf_mold_167.png",
+      "n_comp": 6,
+      "gt_class": 4
+    },
+    {
+      "stem": "tomato_leaf_mold_171",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_leaf_mold_171.png",
+      "n_comp": 2,
+      "gt_class": 4
+    },
+    {
+      "stem": "tomato_leaf_mold_196",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_leaf_mold_196.png",
+      "n_comp": 3,
+      "gt_class": 4
+    },
+    {
+      "stem": "tomato_leaf_mold_204",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_leaf_mold_204.png",
+      "n_comp": 4,
+      "gt_class": 4
+    },
+    {
+      "stem": "tomato_leaf_mold_264",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_leaf_mold_264.png",
+      "n_comp": 2,
+      "gt_class": 4
+    },
+    {
+      "stem": "tomato_leaf_mold_265",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_leaf_mold_265.png",
+      "n_comp": 1,
+      "gt_class": 4
+    },
+    {
+      "stem": "tomato_leaf_mold_31",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_leaf_mold_31.png",
+      "n_comp": 4,
+      "gt_class": 4
+    },
+    {
+      "stem": "tomato_leaf_mold_46",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_leaf_mold_46.png",
+      "n_comp": 6,
+      "gt_class": 4
+    },
+    {
+      "stem": "tomato_leaf_mold_48",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_leaf_mold_48.png",
+      "n_comp": 4,
+      "gt_class": 4
+    },
+    {
+      "stem": "tomato_leaf_mold_64",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_leaf_mold_64.png",
+      "n_comp": 3,
+      "gt_class": 4
+    },
+    {
+      "stem": "tomato_leaf_mold_89",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_leaf_mold_89.png",
+      "n_comp": 2,
+      "gt_class": 4
+    },
+    {
+      "stem": "tomato_leaf_mold_google_0001",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_leaf_mold_google_0001.png",
+      "n_comp": 1,
+      "gt_class": 4
+    },
+    {
+      "stem": "tomato_leaf_mold_google_0017",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_leaf_mold_google_0017.png",
+      "n_comp": 2,
+      "gt_class": 4
+    },
+    {
+      "stem": "tomato_leaf_mold_google_0038",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_leaf_mold_google_0038.png",
+      "n_comp": 1,
+      "gt_class": 4
+    },
+    {
+      "stem": "tomato_leaf_mold_google_0063",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_leaf_mold_google_0063.png",
+      "n_comp": 1,
+      "gt_class": 4
+    },
+    {
+      "stem": "tomato_leaf_mold_google_0110",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_leaf_mold_google_0110.png",
+      "n_comp": 2,
+      "gt_class": 4
+    },
+    {
+      "stem": "tomato_leaf_mold_google_0135",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_leaf_mold_google_0135.png",
+      "n_comp": 2,
+      "gt_class": 4
+    },
+    {
+      "stem": "tomato_leaf_mold_google_0282",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_leaf_mold_google_0282.png",
+      "n_comp": 2,
+      "gt_class": 4
+    },
+    {
+      "stem": "tomato_mosaic_virus_112",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_mosaic_virus_112.png",
+      "n_comp": 1,
+      "gt_class": 5
+    },
+    {
+      "stem": "tomato_mosaic_virus_15",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_mosaic_virus_15.png",
+      "n_comp": 1,
+      "gt_class": 5
+    },
+    {
+      "stem": "tomato_mosaic_virus_228",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_mosaic_virus_228.png",
+      "n_comp": 1,
+      "gt_class": 5
+    },
+    {
+      "stem": "tomato_mosaic_virus_23",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_mosaic_virus_23.png",
+      "n_comp": 1,
+      "gt_class": 5
+    },
+    {
+      "stem": "tomato_mosaic_virus_28",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_mosaic_virus_28.png",
+      "n_comp": 1,
+      "gt_class": 5
+    },
+    {
+      "stem": "tomato_mosaic_virus_3",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_mosaic_virus_3.png",
+      "n_comp": 1,
+      "gt_class": 5
+    },
+    {
+      "stem": "tomato_mosaic_virus_google_0008",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_mosaic_virus_google_0008.png",
+      "n_comp": 13,
+      "gt_class": 5
+    },
+    {
+      "stem": "tomato_mosaic_virus_google_0022",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_mosaic_virus_google_0022.png",
+      "n_comp": 1,
+      "gt_class": 5
+    },
+    {
+      "stem": "tomato_mosaic_virus_google_0046",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_mosaic_virus_google_0046.png",
+      "n_comp": 1,
+      "gt_class": 5
+    },
+    {
+      "stem": "tomato_mosaic_virus_google_0070",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_mosaic_virus_google_0070.png",
+      "n_comp": 2,
+      "gt_class": 5
+    },
+    {
+      "stem": "tomato_mosaic_virus_google_0073",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_mosaic_virus_google_0073.png",
+      "n_comp": 1,
+      "gt_class": 5
+    },
+    {
+      "stem": "tomato_mosaic_virus_google_0106",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_mosaic_virus_google_0106.png",
+      "n_comp": 1,
+      "gt_class": 5
+    },
+    {
+      "stem": "tomato_mosaic_virus_google_0131",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_mosaic_virus_google_0131.png",
+      "n_comp": 1,
+      "gt_class": 5
+    },
+    {
+      "stem": "tomato_mosaic_virus_google_0136",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_mosaic_virus_google_0136.png",
+      "n_comp": 1,
+      "gt_class": 5
+    },
+    {
+      "stem": "tomato_septoria_leaf_spot_13",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_septoria_leaf_spot_13.png",
+      "n_comp": 2,
+      "gt_class": 6
+    },
+    {
+      "stem": "tomato_septoria_leaf_spot_17",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_septoria_leaf_spot_17.png",
+      "n_comp": 3,
+      "gt_class": 6
+    },
+    {
+      "stem": "tomato_septoria_leaf_spot_23",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_septoria_leaf_spot_23.png",
+      "n_comp": 4,
+      "gt_class": 6
+    },
+    {
+      "stem": "tomato_septoria_leaf_spot_4",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_septoria_leaf_spot_4.png",
+      "n_comp": 1,
+      "gt_class": 6
+    },
+    {
+      "stem": "tomato_septoria_leaf_spot_49",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_septoria_leaf_spot_49.png",
+      "n_comp": 7,
+      "gt_class": 6
+    },
+    {
+      "stem": "tomato_septoria_leaf_spot_google_0005",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_septoria_leaf_spot_google_0005.png",
+      "n_comp": 12,
+      "gt_class": 6
+    },
+    {
+      "stem": "tomato_septoria_leaf_spot_google_0010",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_septoria_leaf_spot_google_0010.png",
+      "n_comp": 22,
+      "gt_class": 6
+    },
+    {
+      "stem": "tomato_septoria_leaf_spot_google_0016",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_septoria_leaf_spot_google_0016.png",
+      "n_comp": 4,
+      "gt_class": 6
+    },
+    {
+      "stem": "tomato_septoria_leaf_spot_google_0032",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_septoria_leaf_spot_google_0032.png",
+      "n_comp": 23,
+      "gt_class": 6
+    },
+    {
+      "stem": "tomato_septoria_leaf_spot_google_0039",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_septoria_leaf_spot_google_0039.png",
+      "n_comp": 15,
+      "gt_class": 6
+    },
+    {
+      "stem": "tomato_septoria_leaf_spot_google_0058",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_septoria_leaf_spot_google_0058.png",
+      "n_comp": 7,
+      "gt_class": 6
+    },
+    {
+      "stem": "tomato_septoria_leaf_spot_google_0059",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_septoria_leaf_spot_google_0059.png",
+      "n_comp": 1,
+      "gt_class": 6
+    },
+    {
+      "stem": "tomato_septoria_leaf_spot_google_0060",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_septoria_leaf_spot_google_0060.png",
+      "n_comp": 45,
+      "gt_class": 6
+    },
+    {
+      "stem": "tomato_septoria_leaf_spot_google_0074",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_septoria_leaf_spot_google_0074.png",
+      "n_comp": 1,
+      "gt_class": 6
+    },
+    {
+      "stem": "tomato_septoria_leaf_spot_google_0128",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_septoria_leaf_spot_google_0128.png",
+      "n_comp": 12,
+      "gt_class": 6
+    },
+    {
+      "stem": "tomato_septoria_leaf_spot_google_0137",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_septoria_leaf_spot_google_0137.png",
+      "n_comp": 1,
+      "gt_class": 6
+    },
+    {
+      "stem": "tomato_septoria_leaf_spot_google_0158",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_septoria_leaf_spot_google_0158.png",
+      "n_comp": 17,
+      "gt_class": 6
+    },
+    {
+      "stem": "tomato_septoria_leaf_spot_google_0188",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_septoria_leaf_spot_google_0188.png",
+      "n_comp": 18,
+      "gt_class": 6
+    },
+    {
+      "stem": "tomato_yellow_leaf_curl_virus_23",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_yellow_leaf_curl_virus_23.png",
+      "n_comp": 1,
+      "gt_class": 7
+    },
+    {
+      "stem": "tomato_yellow_leaf_curl_virus_25",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_yellow_leaf_curl_virus_25.png",
+      "n_comp": 1,
+      "gt_class": 7
+    },
+    {
+      "stem": "tomato_yellow_leaf_curl_virus_45",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_yellow_leaf_curl_virus_45.png",
+      "n_comp": 1,
+      "gt_class": 7
+    },
+    {
+      "stem": "tomato_yellow_leaf_curl_virus_50",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_yellow_leaf_curl_virus_50.png",
+      "n_comp": 1,
+      "gt_class": 7
+    },
+    {
+      "stem": "tomato_yellow_leaf_curl_virus_google_0010",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_yellow_leaf_curl_virus_google_0010.png",
+      "n_comp": 3,
+      "gt_class": 7
+    },
+    {
+      "stem": "tomato_yellow_leaf_curl_virus_google_0012",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_yellow_leaf_curl_virus_google_0012.png",
+      "n_comp": 1,
+      "gt_class": 7
+    },
+    {
+      "stem": "tomato_yellow_leaf_curl_virus_google_0031",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_yellow_leaf_curl_virus_google_0031.png",
+      "n_comp": 2,
+      "gt_class": 7
+    },
+    {
+      "stem": "tomato_yellow_leaf_curl_virus_google_0121",
+      "mask": "/tmp/oracle/diag/data/masks_leaf/test/tomato_yellow_leaf_curl_virus_google_0121.png",
+      "n_comp": 1,
+      "gt_class": 7
+    }
+  ]
+}

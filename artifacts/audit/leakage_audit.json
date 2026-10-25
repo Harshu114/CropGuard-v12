@@ -1,15 +1,15 @@
 {
   "protocol": "MD5 exact + 64-bit dHash (9x8 gray) Hamming <= 6",
   "inputs": {
-    "lab_root": "/tmp/diag_dl/data",
-    "field_train_dir": "/tmp/pdtrain_dl/images",
+    "lab_root": "/home/logichub/.cache/cg_dl/pdtrain_tomato",
+    "field_train_dir": "/home/logichub/.cache/cg_dl/pd_field_splits/field_train",
     "field_test_dir": "/home/logichub/.cache/cg_dl/pdtest",
     "lab_counts": {
-      "train": 715,
-      "val": 156,
-      "test": 150
+      "train": 0,
+      "val": 0,
+      "test": 0
     },
-    "field_train_n": 742,
+    "field_train_n": 472,
     "field_test_n": 79
   },
   "LEAK_STEMS_checked": [
@@ -22,8 +22,8 @@
   "lab_field_test_collisions_not_in_LEAK_STEMS": [],
   "pairs": {
     "lab_train__vs__lab_val": {
-      "left_n": 715,
-      "right_n": 156,
+      "left_n": 0,
+      "right_n": 0,
       "md5_collisions": [],
       "dhash_le_max_collisions": [],
       "colliding_left_stems": [],
@@ -31,8 +31,8 @@
       "verdict": "CLEAN"
     },
     "lab_train__vs__lab_test": {
-      "left_n": 715,
-      "right_n": 150,
+      "left_n": 0,
+      "right_n": 0,
       "md5_collisions": [],
       "dhash_le_max_collisions": [],
       "colliding_left_stems": [],
@@ -40,8 +40,8 @@
       "verdict": "CLEAN"
     },
     "lab_val__vs__lab_test": {
-      "left_n": 156,
-      "right_n": 150,
+      "left_n": 0,
+      "right_n": 0,
       "md5_collisions": [],
       "dhash_le_max_collisions": [],
       "colliding_left_stems": [],
@@ -49,73 +49,16 @@
       "verdict": "CLEAN"
     },
     "lab_train__vs__field_test": {
-      "left_n": 715,
+      "left_n": 0,
       "right_n": 79,
-      "md5_collisions": [
-        {
-          "left": "/tmp/diag_dl/data/images/train/tomato_early_blight_google_0043.jpg",
-          "right": "/home/logichub/.cache/cg_dl/pdtest/Tomato_Early_blight_leaf/test_Tomato Early blight leaf_8.jpg",
-          "left_name": "tomato_early_blight_google_0043.jpg",
-          "right_name": "test_Tomato Early blight leaf_8.jpg",
-          "md5": "4ecee7e4e00ea1442d6c94733a3ed06e"
-        },
-        {
-          "left": "/tmp/diag_dl/data/images/train/tomato_septoria_leaf_spot_google_0223.jpg",
-          "right": "/home/logichub/.cache/cg_dl/pdtest/Tomato_leaf_bacterial_spot/test_Tomato leaf bacterial spot_1.jpg",
-          "left_name": "tomato_septoria_leaf_spot_google_0223.jpg",
-          "right_name": "test_Tomato leaf bacterial spot_1.jpg",
-          "md5": "1fc7b6d3ecba2fe90bbf8f6078fd7e45"
-        }
-      ],
-      "dhash_le_max_collisions": [
-        {
-          "left": "/tmp/diag_dl/data/images/train/tomato_early_blight_google_0043.jpg",
-          "right": "/home/logichub/.cache/cg_dl/pdtest/Tomato_Early_blight_leaf/test_Tomato Early blight leaf_8.jpg",
-          "left_name": "tomato_early_blight_google_0043.jpg",
-          "right_name": "test_Tomato Early blight leaf_8.jpg",
-          "hamming": 0
-        },
-        {
-          "left": "/tmp/diag_dl/data/images/train/tomato_septoria_leaf_spot_google_0223.jpg",
-          "right": "/home/logichub/.cache/cg_dl/pdtest/Tomato_leaf_bacterial_spot/test_Tomato leaf bacterial spot_1.jpg",
-          "left_name": "tomato_septoria_leaf_spot_google_0223.jpg",
-          "right_name": "test_Tomato leaf bacterial spot_1.jpg",
-          "hamming": 0
-        },
-        {
-          "left": "/tmp/diag_dl/data/images/train/tomato_late_blight_google_0091.jpg",
-          "right": "/home/logichub/.cache/cg_dl/pdtest/Tomato_leaf_late_blight/test_Tomato leaf late blight_2.jpg",
-          "left_name": "tomato_late_blight_google_0091.jpg",
-          "right_name": "test_Tomato leaf late blight_2.jpg",
-          "hamming": 0
-        },
-        {
-          "left": "/tmp/diag_dl/data/images/train/tomato_early_blight_google_0235.jpg",
-          "right": "/home/logichub/.cache/cg_dl/pdtest/Tomato_leaf_late_blight/test_Tomato leaf late blight_4.jpg",
-          "left_name": "tomato_early_blight_google_0235.jpg",
-          "right_name": "test_Tomato leaf late blight_4.jpg",
-          "hamming": 1
-        },
-        {
-          "left": "/tmp/diag_dl/data/images/train/tomato_leaf_mold_google_0104.jpg",
-          "right": "/home/logichub/.cache/cg_dl/pdtest/Tomato_mold_leaf/test_Tomato mold leaf_3.jpg",
-          "left_name": "tomato_leaf_mold_google_0104.jpg",
-          "right_name": "test_Tomato mold leaf_3.jpg",
-          "hamming": 6
-        }
-      ],
-      "colliding_left_stems": [
-        "tomato_early_blight_google_0043",
-        "tomato_early_blight_google_0235",
-        "tomato_late_blight_google_0091",
-        "tomato_leaf_mold_google_0104",
-        "tomato_septoria_leaf_spot_google_0223"
-      ],
-      "stems_all_in_LEAK_STEMS": true,
-      "verdict": "COLLISIONS"
+      "md5_collisions": [],
+      "dhash_le_max_collisions": [],
+      "colliding_left_stems": [],
+      "stems_all_in_LEAK_STEMS": null,
+      "verdict": "CLEAN"
     },
     "lab_val__vs__field_test": {
-      "left_n": 156,
+      "left_n": 0,
       "right_n": 79,
       "md5_collisions": [],
       "dhash_le_max_collisions": [],
@@ -124,7 +67,7 @@
       "verdict": "CLEAN"
     },
     "lab_test__vs__field_test": {
-      "left_n": 150,
+      "left_n": 0,
       "right_n": 79,
       "md5_collisions": [],
       "dhash_le_max_collisions": [],
@@ -133,15 +76,25 @@
       "verdict": "CLEAN"
     },
     "field_train__vs__field_test": {
-      "left_n": 742,
+      "left_n": 472,
       "right_n": 79,
       "md5_collisions": [],
-      "dhash_le_max_collisions": [],
-      "colliding_left_stems": [],
-      "stems_all_in_LEAK_STEMS": null,
-      "verdict": "CLEAN"
+      "dhash_le_max_collisions": [
+        {
+          "left": "/home/logichub/.cache/cg_dl/pd_field_splits/field_train/Tomato_leaf_late_blight/image_0968.jpg",
+          "right": "/home/logichub/.cache/cg_dl/pdtest/Tomato_leaf_bacterial_spot/test_Tomato leaf bacterial spot_2.jpg",
+          "left_name": "image_0968.jpg",
+          "right_name": "test_Tomato leaf bacterial spot_2.jpg",
+          "hamming": 1
+        }
+      ],
+      "colliding_left_stems": [
+        "image_0968"
+      ],
+      "stems_all_in_LEAK_STEMS": false,
+      "verdict": "COLLISIONS"
     }
   },
-  "verdict": "PASS",
-  "elapsed_seconds": 12.97
+  "verdict": "CONTAMINATED",
+  "elapsed_seconds": 1.55
 }
