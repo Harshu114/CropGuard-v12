@@ -318,20 +318,102 @@ INCOMPLETE at 08:00 and resume in a follow-up session to download results.**
 
 ---
 
-## 12. REAL-TIME MONITORING UPDATE
+## 13. CRITICAL: AGENT STALLED — ACTION PLAN REQUIRED
 
-**Checked at:** ~02:15 IST
+**Status:** Agent has been inactive for 15+ minutes. Only made a minor path-fallback
+fix to `train_teacher.py` (3 lines). Has NOT committed the smoke test, has NOT
+started M5, has NOT addressed any critical blockers.
 
-**Agent status:** Created `experiments/distill/smoke/` directory with
-`kernel-metadata.json` and `smoke_driver.py`. NOT yet committed to git.
-Agent is in M5 preparation phase — staged datasets are verified but code
-dataset may need the Section 4 import fix before upload.
+**Token expiry:** OAuth token expires at 04:41 IST (2h 36m from now). Cutoff
+at 08:00 IST (5h 55m from now). The agent has ~2.5h of usable window before
+token renewal is needed for Kaggle API operations.
 
-**My status:** Management notes committed at `9b216d7` + just now.
-Monitoring filesystem for:
-- Commit of `smoke/` directory
-- Creation of `experiments/distill/RUNLOG.md`
-- Push of datasets to Kaggle
-- Kernel execution status
+---
 
-**Next check:** 5 min
+### Required Action Plan (5 fixes, in priority order):
+
+**FIX 1 — Model import path (15 min, HIGH):**
+File: `experiments/distill/train_student_kd.py`, lines 204-210
+Current:
+```python
+    try:
+        from model.architecture.v7_model import CropGuardMultiTaskV7
+        student = CropGuardMultiTaskV7(num_classes=NC)
+    except Exception as e:
+        print(f"Note: Using torchvision/timm FasterNet student: {e}")
+        import timm
+        student = timm.create_model("fasternet_t0", pretrained=True, num_classes=NC)
+```
+Fix: Add flat-layout import before the model/ path:
+```python
+    try:
+        from model.architecture.v7_model import CropGuardMultiTaskV7
+        student = CropGuardMultiTaskV7(num_classes=NC)
+        _src = "CropGuardMultiTaskV7 (model.architecture)"
+    except ImportError:
+        # Code dataset is flat: architecture/ not model/architecture/
+        from v7_model import CropGuardMultiTaskV7
+        student = CropGuardMultiTaskV7(num_classes=NC)
+        _src = "CropGuardMultiTaskV7 (flat architecture/)"
+    except Exception as e:
+        raise RuntimeError(f"Cannot load student model: {e}. timm not available. Fix import path.")
+```
+Then verify with: `python3 -c "import sys; sys.path.insert(0, '...'); from v7_model import CropGuardMultiTaskV7"`
+and add a `[MODEL]` print in the smoke test to confirm.
+
+**FIX 2 — KD-arm wrapper (30 min, CRITICAL):**
+Follow the v12-seeds.py pattern (kaggle/v12-seeds/cropguard-v12-seeds.py).
+Create `experiments/distill/run_distillation.py`:
+```python
+import os, sys, subprocess, time
+CODE_ROOT = os.path.dirname(os.path.abspath(__file__))
+STUDENT = os.path.join(CODE_ROOT, "train_student_kd.py")
+SEEDS = [42, 1337, 2024, 777, 9999]
+
+for kd_active in [False, True]:  # baseline first, then KD
+    arm = "kd_on" if kd_active else "baseline"
+    print(f"=== Starting arm: {arm} ===", flush=True)
+    for seed in SEEDS:
+        work = f"/kaggle/working/distill_runs/{arm}/seed_{seed}"
+        os.makedirs(work, exist_ok=True)
+        env = dict(os.environ)
+        env["CROPGUARD_OUT_DIR"] = work
+        cmd = [sys.executable, STUDENT, "--kd"] if kd_active else [sys.executable, STUDENT]
+        cmd += ["--seeds", str(seed)]  # but student script needs per-seed handling
+        ...
+```
+Wait — `train_student_kd.py` already loops over all seeds. So the wrapper
+should call it ONCE per arm, not once per seed. But 5 seeds × ~88 min = 440 min ≈ 7.3h
+fits in one 9h Kaggle session.
+
+**Actually, the simpler approach:** Two separate kernels:
+- `experiments/distill/student_baseline/` (no kernel_sources, no --kd)
+- `experiments/distill/student_kd/` (kernel_sources=teacher, wrapper passes --kd)
+
+The wrapper for student_kd can be a 3-line file:
+```python
+import subprocess, sys
+subprocess.call([sys.executable, "train_student_kd.py", "--kd", "--seeds", "42", "1337", "2024", "777", "9999"])
+```
+
+**FIX 3 — Test dataset exclusion (5 min, HIGH):**
+Do NOT upload `cropguard-plantdoc-test` to Kaggle. Remove it from the
+M5 upload list. Document in `experiments/distill/RUNLOG.md` under M5.
+The sealed test sets (140 lab, 79 field) must remain untouched per Rule 3.
+
+**FIX 4 — Remove baseline kernel_sources (10 min, HIGH):**
+Create `experiments/distill/student_baseline/kernel-metadata.json` with:
+```json
+{
+  "id": "harshuu114/cropguard-kd-student-baseline",
+  "dataset_sources": [same 4 datasets],
+  "kernel_sources": [],
+  ...
+}
+```
+This allows the baseline kernel to start immediately, concurrently with the teacher.
+
+**FIX 5 — Token expiry check (5 min, MEDIUM):**
+Before pushing any kernel, verify `kaggle quota` returns 30h for harshuu114.
+If token expires, run `kaggle auth` or use the refresh_token in
+`~/.kaggle/credentials.json` to obtain a new access_token before pushing.
