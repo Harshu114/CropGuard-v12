@@ -34,3 +34,6 @@ model/weights/*.pt
 model/weights/**/*.pt
 model/weights/**/*.onnx
 model/weights/**/*.onnx.bak
+experiments/**/*.pt
+experiments/**/*.onnx
+

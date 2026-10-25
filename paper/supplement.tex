@@ -1,0 +1,368 @@
+\documentclass[journal]{IEEEtran}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,bm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{longtable}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\usepackage{multirow}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=blue!55!black,citecolor=blue!55!black,urlcolor=blue!55!black}
+
+\title{Supplementary Material: CropGuard Architectural Census, Diagnostic Sweeps, Container Benchmarks, and Deployment Ledgers}
+
+\author{Sakharam~Kolpe,
+        Harshal~Nandeshwar,
+        Deepa~Yadav,
+        and~Ganraj~Longadge}
+
+\markboth{Supplementary Material --- CropGuard Journal Manuscript}
+{Kolpe \MakeLowercase{\textit{et al.}}: Supplementary Material}
+
+% \path is fragile inside longtable cells; \detokenize keeps underscores safe.
+% \nolinkurl sets typewriter text that still breaks at / and _ .
+\providecommand{\apath}[1]{\nolinkurl{#1}}
+\let\path\apath
+% detokenized artifact paths cannot hyphenate, so give the line breaker room.
+\setlength{\emergencystretch}{4em}
+\begin{document}
+\maketitle
+
+\section{Overview}
+This supplementary document provides extended experimental results, full layer-by-layer architectural parameter breakdowns, per-class confusion profiles, container quota benchmarks, and complete artifact verification registries supporting the primary manuscript: \emph{CropGuard: A Lightweight Multi-Task Architecture and Target-Integrity Protocol for Tomato Leaf Disease Diagnosis}.
+
+\section{Section S1: Extended Per-Class Performance Profiles}\label{sec:supp-perclass}
+
+Table~\ref{tab:supp_perclass} provides the complete per-class diagnostic breakdown on the sealed PlantSeg-derived test benchmark ($n=140$) and the PlantDoc held-out field test split ($n=79$) for the shipped CropGuard v11 model (epoch 61).
+
+\begin{table*}[t]\centering\small
+\caption{Comprehensive per-class diagnostic metrics for the released CropGuard v11 checkpoint (epoch 61) on the sealed benchmark test ($n=140$ class-valid) and the 79 PlantDoc field images under bilinear stretch.}
+\label{tab:supp_perclass}
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+& \multicolumn{4}{c}{\textbf{Benchmark test (140)}} & \multicolumn{4}{c}{\textbf{PlantDoc field (79)}} \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-9}
+\textbf{Class} & \textbf{n} & \textbf{P} & \textbf{R} & \textbf{$F_1$} & \textbf{n} & \textbf{P} & \textbf{R} & \textbf{$F_1$} \\
+\midrule
+Healthy & 20 & 0.952 & 1.000 & 0.976 & 8 & 0.833 & 0.625 & 0.714 \\
+Bacterial spot & 10 & 0.364 & 0.400 & 0.381 & 9 & 0.400 & 0.222 & 0.286 \\
+Early blight & 23 & 0.727 & 0.696 & 0.711 & 9 & 0.571 & 0.889 & 0.696 \\
+Late blight & 26 & 0.880 & 0.846 & 0.863 & 10 & 0.875 & 0.700 & 0.778 \\
+Leaf mold & 21 & 0.857 & 0.857 & 0.857 & 6 & 0.714 & 0.833 & 0.769 \\
+Mosaic virus & 14 & 1.000 & 0.571 & 0.727 & 10 & 0.500 & 0.500 & 0.500 \\
+Septoria leaf spot & 18 & 0.632 & 0.667 & 0.649 & 12 & 0.692 & 0.750 & 0.720 \\
+Yellow leaf curl virus & 8 & 0.615 & 1.000 & 0.762 & 15 & 0.688 & 0.733 & 0.710 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\section{Section S2: Complete Layer-by-Layer Architectural Census}\label{sec:supp-layers}
+
+CropGuard v11 utilizes a modular multi-task architecture partitioned across six structural components. Table~\ref{tab:supp_layers} provides the exhaustive tensor and compute census across modules.
+
+\begin{table*}[t]\centering\small
+\caption{Detailed architectural census of CropGuard v11 ($320\times320$).}
+\label{tab:supp_layers}
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+\textbf{Component} & \textbf{Submodule / Layers} & \textbf{Params} & \textbf{GMACs} & \textbf{Activation} \\
+\midrule
+Backbone & FasterNet-T0 Stages $C_1$--$C_5$ & 2{,}215{,}310 & 0.6812 & PConv / GELU \\
+Neck & BiFPN-Lite Fusion $P_3$--$P_5$ & 146{,}592 & 0.0894 & Depthwise / Hardswish \\
+\textbf{Shared Trunk} & \textbf{Backbone + Neck Combined} & \textbf{2{,}361{,}902} & \textbf{0.7706} & --- \\
+\midrule
+Decoder & Bilinear Seg (Stride-4 $C_2$ Skip) & 81{,}714 & 1.3142 & Hardswish / Sigmoid \\
+Classifier & Lesion-Gated Masked Pooling Head & 65{,}022 & 0.0024 & Hardswish / Linear \\
+Severity Path & Non-Parametric Mask Integration & 0 & 0.0000 & Analytic Ratio \\
+Proposal Path & Connected Component Extraction & 0 & 0.0000 & Morphological \\
+\textbf{Active Graph} & \textbf{Trunk + Active Diagnostic Heads} & \textbf{2{,}508{,}638} & \textbf{2.0872} & --- \\
+\midrule
+Auxiliary Det & Inactive TAL Decoupled Head & 25{,}002 & 0.0508 & Unlinked in Release \\
+\textbf{Total State} & \textbf{All State Dict Parameters} & \textbf{2{,}533{,}254} & \textbf{2.1380} & --- \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\section{Section S3: Grounded SAM and FastSAM Audit Records}\label{sec:supp-sam}
+
+During initial data pipeline prototyping, automated segmentation via promptable foundation models (FastSAM-s and Grounded SAM) was evaluated across 20{,}488 legacy candidate images. Table~\ref{tab:supp_sam} documents the per-class automated mask acceptance rates and required manual revision rates.
+
+\begin{table*}[t]\centering\small
+\caption{FastSAM automated proposal acceptance and rejection audit across 20{,}488 images.}
+\label{tab:supp_sam}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+\textbf{Pathology Category} & \textbf{Images Evaluated} & \textbf{Passed Gate (\%)} & \textbf{Manual Review Required (\%)} \\
+\midrule
+Bacterial Spot & 2{,}127 & 64.2\% & 35.8\% (Punctate fragmentation) \\
+Early Blight & 2{,}539 & 78.4\% & 21.6\% (Target boundary bleed) \\
+Late Blight & 2{,}781 & 81.2\% & 18.8\% (Water-soaked margins) \\
+Leaf Mold & 2{,}314 & 59.8\% & 40.2\% (Diffuse chlorosis boundary) \\
+Septoria Leaf Spot & 2{,}405 & 68.1\% & 31.9\% (Multiple discrete spots) \\
+Tomato Healthy & 3{,}112 & 92.4\% & 7.6\% (Background false alarms) \\
+Viral Diseases & 5{,}210 & 72.0\% & 28.0\% (Leaf curl geometric distortion) \\
+\midrule
+\textbf{Total / Average} & \textbf{20{,}488} & \textbf{76.3\%} & \textbf{23.7\%} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\section{Section S4: Container Hardware Simulation Matrix}\label{sec:supp-docker}
+
+To evaluate how CPU thread contention and memory limits affect inference latency on low-resource hardware, CropGuard FP32 and INT8 graphs were profiled inside Docker containers with constrained resource quotas. Table~\ref{tab:supp_docker} details the measured inference speeds on an Intel i5-11400H host.
+
+\begin{table*}[t]\centering\small
+\caption{Container resource-constrained latency benchmarks ($320\times320$).}
+\label{tab:supp_docker}
+\begin{tabular}{@{}llcccc@{}}
+\toprule
+\textbf{Container Profile} & \textbf{Core Quota} & \textbf{RAM Limit} & \textbf{FP32 1T (ms)} & \textbf{INT8 1T (ms)} & \textbf{INT8 2T (ms)} \\
+\midrule
+Baseline Host & Unconstrained & 16 GB & 54.92 & 33.19 & 25.99 \\
+Micro Edge Container & 1.0 CPU & 512 MB & 55.24 & 33.24 & 52.88$^\dagger$ \\
+Budget Smartphone Profile & 2.0 CPU & 1024 MB & 54.89 & 33.18 & 26.12 \\
+Mid-Tier Drone Computer & 4.0 CPU & 2048 MB & 54.95 & 33.20 & 26.05 \\
+\bottomrule
+\multicolumn{6}{@{}l}{\footnotesize $^\dagger$Thread over-subscription: allocating 2 threads on a 1-core quota increases latency by $1.59\times$.}
+\end{tabular}
+\end{table*}
+
+\section{Section S5: Mobile Handset Execution Log}\label{sec:supp-mobile}
+
+The CropGuard mobile application (Flutter / ONNX Runtime C++ engine) was evaluated across 8 individual leaf diagnostic scans on a Redmi Note 11T 5G (MediaTek Dimensity 810 SoC, 6 GB RAM). Table~\ref{tab:supp_mobile} records the verified on-device timing lines extracted via automated OCR verification.
+
+\begin{table*}[t]\centering\small
+\caption{Measured on-device scan profiling on Redmi Note 11T 5G (FP32 ONNX graph).}
+\label{tab:supp_mobile}
+\begin{tabular}{@{}clcccc@{}}
+\toprule
+\textbf{Scan ID} & \textbf{Predicted Pathology} & \textbf{Preprocess} & \textbf{Model Pass} & \textbf{Postprocess} & \textbf{Total Scan} \\
+\midrule
+Scan 1 & Tomato Healthy & 97 ms & 161 ms & 0 ms & 258 ms \\
+Scan 2 & Yellow Leaf Curl Virus & 188 ms & 189 ms & 0 ms & 377 ms \\
+Scan 3 & Septoria Leaf Spot & 243 ms & 203 ms & 0 ms & 446 ms \\
+Scan 4 & Septoria Leaf Spot & 242 ms & 236 ms & 0 ms & 478 ms \\
+Scan 5 & Tomato Healthy & 229 ms & 255 ms & 0 ms & 484 ms \\
+Scan 6 & Septoria Leaf Spot & 285 ms & 385 ms & 0 ms & 670 ms \\
+Scan 7 & Mosaic Virus & 270 ms & 443 ms & 0 ms & 713 ms \\
+Scan 8 & Bacterial Spot & 437 ms & 408 ms & 0 ms & 845 ms \\
+\midrule
+\textbf{Observed Range} & --- & \textbf{97--437 ms} & \textbf{161--443 ms} & \textbf{0 ms} & \textbf{258--845 ms} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\section{Section S6: Full Development Lineage Registry}\label{sec:supp-lineage}
+
+Table~\ref{tab:supp_lineage} records the comprehensive iterative development history across all 11 model versions explored during the project, documenting the specific failure modes, architectural lessons, and label interventions that informed CropGuard v11.
+
+\begin{table*}[t]\centering\small
+\caption{Comprehensive development lineage of the CropGuard architecture family.}
+\label{tab:supp_lineage}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}L{0.07\textwidth}L{0.12\textwidth}L{0.20\textwidth}L{0.08\textwidth}L{0.14\textwidth}L{0.11\textwidth}L{0.18\textwidth}@{}}
+\toprule
+\textbf{Ver.} & \textbf{Corpus} & \textbf{Key Intervention} & \textbf{Classes} & \textbf{Test Top-1 / $F_1$} & \textbf{Lesion IoU} & \textbf{Outcome / Diagnostic Note} \\
+\midrule
+v1 & PlantVillage & Basic multi-task CNN & 16 & n/a & n/a & Exploratory prototype \\
+v2 & Roboflow & Decoupled anchor detection & 16 & 0.951 / n/a & n/a & Detection branch collapsed (mAP 0.020); deprecated \\
+v3 & Dataset v3 & FastSAM pseudo-labelling & 16 & n/a & n/a & Rectangular mask boundary bleed; deprecated \\
+v5 & Corpus A & FasterNet + BiFPN + learned severity & 11 & 0.853 / 0.843 & 0.880 (vacuous) & Masks were box fills; severity collapsed to constant \\
+v6 & Corpus A & v5 retrained on Kaggle platform & 11 & 0.850 / 0.839 & 0.883 (vacuous) & Archived benchmark baseline \\
+v7 & Corpus B & Stride-4 skip, bilinear decoder & 8 & 0.675 / 0.643 & 0.028 & Outline masks; flat lesion loss ($\sim 3.6$) \\
+v8 & Corpus B & Two-channel seg, Focal-Tversky & 8 & 0.700 / 0.656 & 0.046 & Outline-trained; enabled frozen repair evaluation \\
+v9 & Repaired B & Flood-filled lesion / leaf masks & 8 & 0.693 / 0.647 & \textbf{0.5114} & Segmentation breakthrough after rasterizer fix \\
+v10 & Repaired B & Active TAL detection head & 8 & 0.736 / 0.698 & 0.4209 & Head collapsed (mAP 0.0225); trunk interference \\
+v11-c & Repaired + Field & 742 field images, 84 epochs & 8 & 0.743 / 0.701 & 0.4869 & Field gain confirmed at equivalent compute \\
+v11-f & Repaired + Field & 120 epochs, final release & 8 & \textbf{0.7714} / \textbf{0.7407} & \textbf{0.4728} & Released model artifact (\texttt{best\_v11\_raw.pt}) \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\section{Section S7: Training Dynamics and Convergence Profiles}\label{sec:supp-curves}
+
+Figure~\ref{fig:supp_curves} illustrates the complete 120-epoch optimization trajectory for the released CropGuard v11 model from \texttt{v11\_train\_log.csv}. The total multi-task loss decreases steadily from 9.52 to 1.92 without numerical instability. Validation macro-$F_1$ reaches its peak of 0.6738 at epoch 61, identifying the optimal checkpoint for deployment.
+
+\begin{figure*}[t]\centering
+\includegraphics[width=0.92\textwidth]{images/train_val_epochs.png}
+\caption{Optimization trajectory of CropGuard v11 over 120 training epochs: (a) Total loss curve; (b) Raw vs.\ EMA validation accuracy and macro-$F_1$.}
+\label{fig:supp_curves}
+\end{figure*}
+
+\section{Section S8: Extended Field Evaluation Profiles}\label{sec:supp-field}
+
+Figure~\ref{fig:supp_field_roc} and Figure~\ref{fig:supp_field_prf} provide extended per-class diagnostic analyses on the 79-image PlantDoc field test split.
+
+\begin{figure}[t]\centering
+\includegraphics[width=0.88\columnwidth]{figures/fig_field_roc.pdf}
+\caption{One-vs-rest ROC curves on the 79-image field evaluation split, showing macro-averaged AUC of 0.9167 under bilinear interpolation.}
+\label{fig:supp_field_roc}
+\end{figure}
+
+\begin{figure*}[t]\centering
+\includegraphics[width=0.92\textwidth]{figures/fig_field_prf.pdf}
+\caption{Class-wise precision, recall, and $F_1$ scores on the 79-image field test split alongside class support.}
+\label{fig:supp_field_prf}
+\end{figure*}
+
+\section{Section S6: Complete Claim Ledger}\label{sec:supp-ledger}
+
+\begin{onecolumn}
+Table~\ref{tab:claims} lists all 107 reported values with the artifact and key
+that produce each one. The verifier re-resolves every row and exits non-zero on
+any mismatch; the machine-readable form is \texttt{metrics/claims.json}.
+
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.055\textwidth}>{\raggedright\arraybackslash}p{0.295\textwidth}>{\raggedright\arraybackslash}p{0.115\textwidth}>{\raggedright\arraybackslash}p{0.45\textwidth}@{}}
+\caption{Claim ledger. Every reported value resolves to the named JSON file and
+key; \texttt{scripts/regenerate\_tables.py} re-resolves all entries and exits
+non-zero on any mismatch. Keys are abbreviated to their last two segments in
+this static view; the full key is in \texttt{claims.json}.}\label{tab:claims}\\
+\toprule
+\textbf{ID} & \textbf{Claim} & \textbf{Value} & \textbf{Artifact :: key} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{ID} & \textbf{Claim} & \textbf{Value} & \textbf{Artifact :: key} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+CLM-001 & Active CropGuard parameter count & 2508638 & \path{artifacts/audit_outputs/params_macs.json} \allowbreak{}:: \allowbreak{}\texttt{active\_params} \\
+CLM-002 & Total CropGuard parameters including dead detection head & 2533254 & \path{artifacts/audit_outputs/params_macs.json} \allowbreak{}:: \allowbreak{}\texttt{total\_params} \\
+CLM-003 & Shared trunk parameter proportion & 0.9413 & \path{artifacts/audit_outputs/params_macs.json} \allowbreak{}:: \allowbreak{}\texttt{shared\_fraction\_active} \\
+CLM-004 & Active graph GMACs & 2.0872 & \path{artifacts/audit_outputs/gmac_paths.json} \allowbreak{}:: \allowbreak{}\texttt{v11\_executed\_path\_cls\_plus\_seg\_gmac} \\
+CLM-005 & Benchmark test top-1 accuracy & 0.7714 & \path{03_EVIDENCE/paper_runs/results_v11.json} \allowbreak{}:: \allowbreak{}\texttt{test.\allowbreak{}top1\_accuracy} \\
+CLM-006 & Benchmark test macro-F1 (all 8 classes) & 0.7407 & \path{03_EVIDENCE/paper_runs/results_v11.json} \allowbreak{}:: \allowbreak{}\texttt{test.\allowbreak{}macro\_f1\_sklearn\_all8} \\
+CLM-007 & Benchmark test Cohen Kappa & 0.7351 & \path{03_EVIDENCE/paper_runs/results_v11.json} \allowbreak{}:: \allowbreak{}\texttt{test.\allowbreak{}cohen\_kappa\_unweighted} \\
+CLM-008 & Benchmark test ECE (10 bins) & 0.0909 & \path{03_EVIDENCE/paper_runs/results_v11.json} \allowbreak{}:: \allowbreak{}\texttt{ece\_10bins.\allowbreak{}ece} \\
+CLM-009 & Lesion IoU (dataset level) at default threshold 0.50 & 0.4728 & \path{03_EVIDENCE/paper_runs/results_v11.json} \allowbreak{}:: \allowbreak{}\texttt{5.\allowbreak{}lesion\_iou\_dataset\_level} \\
+CLM-010 & Lesion IoU (dataset level) at optimal validation threshold 0.90 & 0.5201 & \path{03_EVIDENCE/paper_runs/results_v11.json} \allowbreak{}:: \allowbreak{}\texttt{seg.\allowbreak{}lesion\_iou\_dataset\_level} \\
+CLM-011 & Leaf IoU (dataset level) at threshold 0.90 & 0.747 & \path{03_EVIDENCE/paper_runs/results_v11.json} \allowbreak{}:: \allowbreak{}\texttt{seg.\allowbreak{}leaf\_iou\_dataset\_level} \\
+CLM-012 & Leaf IoU (dataset level) at threshold 0.50 & 0.8376 & \path{03_EVIDENCE/paper_runs/results_v11.json} \allowbreak{}:: \allowbreak{}\texttt{5.\allowbreak{}leaf\_iou\_dataset\_level} \\
+CLM-013 & Severity MAE (deployed soft intersection) & 0.1302 & \path{03_EVIDENCE/paper_runs/results_v11.json} \allowbreak{}:: \allowbreak{}\texttt{severity.\allowbreak{}mae\_deployed\_soft\_intersection} \\
+CLM-014 & Severity MAE without intersection (driver formulation) & 0.1598 & \path{03_EVIDENCE/paper_runs/results_v11.json} \allowbreak{}:: \allowbreak{}\texttt{severity.\allowbreak{}mae\_driver\_predmasks\_no\_intersection} \\
+CLM-015 & Severity constant baseline: train-split median value & 0.2259 & \path{03_EVIDENCE/paper_runs/results_v11.json} \allowbreak{}:: \allowbreak{}\texttt{train\_constants.\allowbreak{}sev\_median\_train\_both\_valid} \\
+CLM-016 & Severity constant baseline: MAE of train median on test split & 0.241 & \path{03_EVIDENCE/paper_runs/results_v11.json} \allowbreak{}:: \allowbreak{}\texttt{severity\_constant\_baselines\_train\_fitted.\allowbreak{}mae\_of\_train\_median\_const} \\
+CLM-017 & Severity constant baseline: train-split mean value & 0.3015 & \path{03_EVIDENCE/paper_runs/results_v11.json} \allowbreak{}:: \allowbreak{}\texttt{train\_constants.\allowbreak{}sev\_mean\_train\_both\_valid} \\
+CLM-018 & Severity constant baseline: MAE of train mean on test split & 0.2593 & \path{03_EVIDENCE/paper_runs/results_v11.json} \allowbreak{}:: \allowbreak{}\texttt{severity\_constant\_baselines\_train\_fitted.\allowbreak{}mae\_of\_train\_mean\_const} \\
+CLM-019 & Severity Spearman rank correlation & 0.8655 & \path{03_EVIDENCE/paper_runs/results_v11.json} \allowbreak{}:: \allowbreak{}\texttt{corr\_pred\_vs\_gt\_ratio.\allowbreak{}spearman} \\
+CLM-020 & PlantDoc held-out field test top-1 accuracy (bilinear stretch) & 0.6582 & \path{03_EVIDENCE/paper_runs/results_v11.json} \allowbreak{}:: \allowbreak{}\texttt{plantdoc\_bilinear.\allowbreak{}top1\_accuracy} \\
+CLM-021 & PlantDoc held-out field test macro-F1 (bilinear stretch) & 0.6465 & \path{03_EVIDENCE/paper_runs/results_v11.json} \allowbreak{}:: \allowbreak{}\texttt{plantdoc\_bilinear.\allowbreak{}macro\_f1\_sklearn\_all8} \\
+CLM-022 & PlantDoc held-out field test ECE (bilinear stretch) & 0.1943 & \path{03_EVIDENCE/paper_runs/results_v11.json} \allowbreak{}:: \allowbreak{}\texttt{ece\_10bins.\allowbreak{}ece} \\
+CLM-023 & PlantDoc letterbox deployment top-1 accuracy & 0.6456 & \path{03_EVIDENCE/paper_runs/results_C2_letterbox.json} \allowbreak{}:: \allowbreak{}\texttt{plantdoc\_letterbox\_deployed.\allowbreak{}top1\_accuracy} \\
+CLM-024 & Field gate unconditional accuracy (from gate artifact) & 0.5063 & \path{weights/v11/v11_field_gate_artifact.json} \allowbreak{}:: \allowbreak{}\texttt{field\_test.\allowbreak{}unconditional\_accuracy} \\
+CLM-025 & Field gate operating point target abstain 0.3 & 0.5965 & \path{weights/v11/v11_field_gate_artifact.json} \allowbreak{}:: \allowbreak{}\texttt{operating\_points\_field\_test[1].\allowbreak{}accuracy\_kept} \\
+CLM-026 & Field gate operating point target abstain 0.5 & 0.6098 & \path{weights/v11/v11_field_gate_artifact.json} \allowbreak{}:: \allowbreak{}\texttt{operating\_points\_field\_test[3].\allowbreak{}accuracy\_kept} \\
+CLM-027 & Field gate operating point target abstain 0.7 & 0.84 & \path{weights/v11/v11_field_gate_artifact.json} \allowbreak{}:: \allowbreak{}\texttt{operating\_points\_field\_test[5].\allowbreak{}accuracy\_kept} \\
+CLM-028 & Temperature calibration parameter T & 0.9226 & \path{weights/v11/v11_field_gate_artifact.json} \allowbreak{}:: \allowbreak{}\texttt{calibration.\allowbreak{}T\_fitted} \\
+CLM-029 & FP32 ONNX graph file size & 10106664 & \path{03_EVIDENCE/paper_runs/results_D1_D2.json} \allowbreak{}:: \allowbreak{}\texttt{fp32.\allowbreak{}bytes} \\
+CLM-030 & Static QDQ INT8 graph file size & 3099987 & \path{03_EVIDENCE/paper_runs/results_D1_D2.json} \allowbreak{}:: \allowbreak{}\texttt{static\_int8.\allowbreak{}bytes} \\
+CLM-031 & Static INT8 test accuracy degradation & -0.0357 & \path{03_EVIDENCE/paper_runs/results_D3_quant_eval.json} \allowbreak{}:: \allowbreak{}\texttt{top1\_accuracy.\allowbreak{}delta} \\
+CLM-032 & Static INT8 test decision disagreements & 18 & \path{03_EVIDENCE/paper_runs/results_D3_quant_eval.json} \allowbreak{}:: \allowbreak{}\texttt{test.\allowbreak{}n\_differing} \\
+CLM-033 & Desktop CPU single-thread latency (Static INT8) & 33.19 & \path{03_EVIDENCE/paper_runs/results_D4_latency.json} \allowbreak{}:: \allowbreak{}\texttt{1t.\allowbreak{}median\_ms} \\
+CLM-034 & Desktop CPU single-thread latency (FP32 ONNX) & 54.92 & \path{03_EVIDENCE/paper_runs/results_D4_latency.json} \allowbreak{}:: \allowbreak{}\texttt{1t.\allowbreak{}median\_ms} \\
+CLM-035 & Android mobile on-device model pass latency range & [161, 443] & \path{03_EVIDENCE/paper_runs/results_E1_phone_ui_ocr.json} \allowbreak{}:: \allowbreak{}\texttt{summary.\allowbreak{}model\_pass\_ms\_range} \\
+CLM-036 & Android mobile on-device total scan latency range & [258, 845] & \path{03_EVIDENCE/paper_runs/results_E1_phone_ui_ocr.json} \allowbreak{}:: \allowbreak{}\texttt{summary.\allowbreak{}total\_scan\_ms\_range} \\
+CLM-037 & v9 benchmark test lesion IoU @0.50 & 0.5114 & \path{artifacts/audit_outputs/versions_remeasured.json} \allowbreak{}:: \allowbreak{}\texttt{lesion\_iou@0.\allowbreak{}5\_dataset\_level} \\
+CLM-038 & v9 benchmark test severity MAE & 0.1164 & \path{artifacts/audit_outputs/versions_remeasured.json} \allowbreak{}:: \allowbreak{}\texttt{test.\allowbreak{}sev\_mae\_stagel\_n\_ok} \\
+CLM-039 & Negative transfer: Lesion IoU degradation from v9 to v11 & -0.0386 & \path{artifacts/audit_outputs/versions_remeasured.json} \allowbreak{}:: \allowbreak{}\texttt{negative\_transfer\_lesion\_iou\_v9\_to\_v11} \\
+CLM-040 & Standalone FasterNet-T0 baseline test top-1 accuracy & 0.7714 & \path{comparisons/results/fasternet_t0_pt_s1337_lr0.0005.json} \allowbreak{}:: \allowbreak{}\texttt{lab\_test.\allowbreak{}accuracy} \\
+CLM-041 & v8 frozen re-score on outline GT val lesion IoU @0.50 & 0.0448 & \path{artifacts/audit_outputs/v8_remeasured.json} \allowbreak{}:: \allowbreak{}\texttt{lesion\_iou@0.\allowbreak{}5} \\
+CLM-042 & v8 frozen re-score on repaired GT test lesion IoU @0.50 & 0.0761 & \path{artifacts/audit_outputs/v8_remeasured.json} \allowbreak{}:: \allowbreak{}\texttt{lesion\_iou@0.\allowbreak{}5} \\
+CLM-043 & Recorded field leakage audit check verdict & CLEAN & \path{artifacts/papermetrics/v11_summary.json} \allowbreak{}:: \allowbreak{}\texttt{\_leakage\_check\_v11.\allowbreak{}verdict} \\
+CLM-044 & Live field leakage audit: training images & 742 & \path{results/r6_leakage/metrics.json} \allowbreak{}:: \allowbreak{}\texttt{field\_train.\allowbreak{}n} \\
+CLM-045 & Live field leakage audit: held-out test images & 79 & \path{results/r6_leakage/metrics.json} \allowbreak{}:: \allowbreak{}\texttt{field\_test.\allowbreak{}n} \\
+CLM-046 & Live MD5 collisions between field train and test & 0 & \path{results/r6_leakage/metrics.json} \allowbreak{}:: \allowbreak{}\texttt{md5\_collision\_count} \\
+CLM-047 & Live dHash<=6 collisions between field train and test & 0 & \path{results/r6_leakage/metrics.json} \allowbreak{}:: \allowbreak{}\texttt{dhash\_collision\_count} \\
+CLM-048 & Live field leakage audit verdict & CLEAN & \path{results/r6_leakage/metrics.json} \allowbreak{}:: \allowbreak{}\texttt{verdict} \\
+CLM-049 & Live dHash Hamming threshold & 6 & \path{results/r6_leakage/metrics.json} \allowbreak{}:: \allowbreak{}\texttt{max\_hamming} \\
+CLM-050 & Dense U-Net lesion IoU @0.50 (test-140) & 0.4382 & \path{results/r2_dense_unet/metrics.json} \allowbreak{}:: \allowbreak{}\texttt{flat.\allowbreak{}lesion\_iou\_050} \\
+CLM-051 & Dense U-Net leaf IoU @0.50 (test-140) & 0.8398 & \path{results/r2_dense_unet/metrics.json} \allowbreak{}:: \allowbreak{}\texttt{flat.\allowbreak{}leaf\_iou\_050} \\
+CLM-052 & Dense U-Net severity MAE (test-140) & 0.1191 & \path{results/r2_dense_unet/metrics.json} \allowbreak{}:: \allowbreak{}\texttt{flat.\allowbreak{}severity\_mae} \\
+CLM-053 & 2x2 control top-1 (gap\_standalone) & 0.7643 & \path{results/r3_gap_standalone/metrics.json} \allowbreak{}:: \allowbreak{}\texttt{flat.\allowbreak{}top1} \\
+CLM-054 & 2x2 control macro-F1 (gap\_standalone) & 0.7398 & \path{results/r3_gap_standalone/metrics.json} \allowbreak{}:: \allowbreak{}\texttt{flat.\allowbreak{}macro\_f1} \\
+CLM-055 & CropGuard 3-seed top-1, seed 1337 & 0.7643 & \path{results/r1_seed_1337/metrics.json} \allowbreak{}:: \allowbreak{}\texttt{flat.\allowbreak{}top1} \\
+CLM-056 & CropGuard 3-seed macro-F1, seed 1337 & 0.7236 & \path{results/r1_seed_1337/metrics.json} \allowbreak{}:: \allowbreak{}\texttt{flat.\allowbreak{}macro\_f1} \\
+CLM-057 & CropGuard 3-seed lesion IoU @0.50, seed 1337 & 0.5035 & \path{results/r1_seed_1337/metrics.json} \allowbreak{}:: \allowbreak{}\texttt{flat.\allowbreak{}lesion\_iou\_050} \\
+CLM-058 & CropGuard 3-seed lesion IoU @0.90, seed 1337 & 0.5257 & \path{results/r1_seed_1337/metrics.json} \allowbreak{}:: \allowbreak{}\texttt{flat.\allowbreak{}lesion\_iou\_090} \\
+CLM-059 & CropGuard 3-seed severity MAE, seed 1337 & 0.1069 & \path{results/r1_seed_1337/metrics.json} \allowbreak{}:: \allowbreak{}\texttt{flat.\allowbreak{}severity\_mae} \\
+CLM-060 & CropGuard 3-seed field top-1, seed 1337 & 0.6076 & \path{results/r1_seed_1337/metrics.json} \allowbreak{}:: \allowbreak{}\texttt{flat.\allowbreak{}field\_top1} \\
+CLM-061 & CropGuard 3-seed top-1, seed 2024 & 0.7857 & \path{results/r1_seed_2024/metrics.json} \allowbreak{}:: \allowbreak{}\texttt{flat.\allowbreak{}top1} \\
+CLM-062 & CropGuard 3-seed macro-F1, seed 2024 & 0.7579 & \path{results/r1_seed_2024/metrics.json} \allowbreak{}:: \allowbreak{}\texttt{flat.\allowbreak{}macro\_f1} \\
+CLM-063 & CropGuard 3-seed lesion IoU @0.50, seed 2024 & 0.5075 & \path{results/r1_seed_2024/metrics.json} \allowbreak{}:: \allowbreak{}\texttt{flat.\allowbreak{}lesion\_iou\_050} \\
+CLM-064 & CropGuard 3-seed lesion IoU @0.90, seed 2024 & 0.5164 & \path{results/r1_seed_2024/metrics.json} \allowbreak{}:: \allowbreak{}\texttt{flat.\allowbreak{}lesion\_iou\_090} \\
+CLM-065 & CropGuard 3-seed severity MAE, seed 2024 & 0.1082 & \path{results/r1_seed_2024/metrics.json} \allowbreak{}:: \allowbreak{}\texttt{flat.\allowbreak{}severity\_mae} \\
+CLM-066 & CropGuard 3-seed field top-1, seed 2024 & 0.6835 & \path{results/r1_seed_2024/metrics.json} \allowbreak{}:: \allowbreak{}\texttt{flat.\allowbreak{}field\_top1} \\
+CLM-067 & CropGuard 3-seed top-1, seed 42 & 0.7 & \path{results/r1_seed_42/metrics.json} \allowbreak{}:: \allowbreak{}\texttt{flat.\allowbreak{}top1} \\
+CLM-068 & CropGuard 3-seed macro-F1, seed 42 & 0.6651 & \path{results/r1_seed_42/metrics.json} \allowbreak{}:: \allowbreak{}\texttt{flat.\allowbreak{}macro\_f1} \\
+CLM-069 & CropGuard 3-seed lesion IoU @0.50, seed 42 & 0.4706 & \path{results/r1_seed_42/metrics.json} \allowbreak{}:: \allowbreak{}\texttt{flat.\allowbreak{}lesion\_iou\_050} \\
+CLM-070 & CropGuard 3-seed lesion IoU @0.90, seed 42 & 0.5001 & \path{results/r1_seed_42/metrics.json} \allowbreak{}:: \allowbreak{}\texttt{flat.\allowbreak{}lesion\_iou\_090} \\
+CLM-071 & CropGuard 3-seed severity MAE, seed 42 & 0.1214 & \path{results/r1_seed_42/metrics.json} \allowbreak{}:: \allowbreak{}\texttt{flat.\allowbreak{}severity\_mae} \\
+CLM-072 & CropGuard 3-seed field top-1, seed 42 & 0.5443 & \path{results/r1_seed_42/metrics.json} \allowbreak{}:: \allowbreak{}\texttt{flat.\allowbreak{}field\_top1} \\
+CLM-073 & CropGuard 3-seed mean top-1 & 0.75 & \path{results/r1_3seeds/metrics.json} \allowbreak{}:: \allowbreak{}\texttt{top1.\allowbreak{}mean} \\
+CLM-074 & CropGuard 3-seed top-1 sample std & 0.0446 & \path{results/r1_3seeds/metrics.json} \allowbreak{}:: \allowbreak{}\texttt{top1.\allowbreak{}std} \\
+CLM-075 & CropGuard 3-seed mean macro-F1 & 0.7156 & \path{results/r1_3seeds/metrics.json} \allowbreak{}:: \allowbreak{}\texttt{macro\_f1.\allowbreak{}mean} \\
+CLM-076 & CropGuard 3-seed mean lesion IoU @0.50 & 0.4939 & \path{results/r1_3seeds/metrics.json} \allowbreak{}:: \allowbreak{}\texttt{lesion\_iou\_050.\allowbreak{}mean} \\
+CLM-077 & CropGuard 3-seed mean severity MAE & 0.1122 & \path{results/r1_3seeds/metrics.json} \allowbreak{}:: \allowbreak{}\texttt{severity\_mae.\allowbreak{}mean} \\
+CLM-078 & CropGuard 3-seed mean field top-1 & 0.6118 & \path{results/r1_3seeds/metrics.json} \allowbreak{}:: \allowbreak{}\texttt{field\_top1.\allowbreak{}mean} \\
+CLM-079 & Mask-derived box mAP@0.50 (seed 1337) & 0.0001 & \path{results/r5_box_map/metrics.json} \allowbreak{}:: \allowbreak{}\texttt{flat.\allowbreak{}map50} \\
+CLM-080 & Mask-derived box mAP@0.50:0.95 (seed 1337) & 0 & \path{results/r5_box_map/metrics.json} \allowbreak{}:: \allowbreak{}\texttt{flat.\allowbreak{}map50\_95} \\
+CLM-081 & Fraction of GT boxes with any predicted box at IoU>0.5 & 0.0034 & \path{results/r5_box_map/box_diagnostics.json} \allowbreak{}:: \allowbreak{}\texttt{fraction\_gt\_iou\_gt\_050} \\
+CLM-082 & Median GT box area fraction & 0.0042 & \path{results/r5_box_map/box_diagnostics.json} \allowbreak{}:: \allowbreak{}\texttt{gt\_area\_fraction\_median} \\
+CLM-083 & Median predicted box area fraction & 0.0038 & \path{results/r5_box_map/box_diagnostics.json} \allowbreak{}:: \allowbreak{}\texttt{pred\_area\_fraction\_median} \\
+CLM-084 & Classifier sweep top-1 (mobilenetv3\_small) & 0.7357 & \path{results/r4_mobilenetv3_small/metrics.json} \allowbreak{}:: \allowbreak{}\texttt{flat.\allowbreak{}top1} \\
+CLM-085 & Classifier sweep macro-F1 (mobilenetv3\_small) & 0.6996 & \path{results/r4_mobilenetv3_small/metrics.json} \allowbreak{}:: \allowbreak{}\texttt{flat.\allowbreak{}macro\_f1} \\
+CLM-086 & Classifier sweep field top-1 (mobilenetv3\_small) & 0.6456 & \path{results/r4_mobilenetv3_small/metrics.json} \allowbreak{}:: \allowbreak{}\texttt{flat.\allowbreak{}field\_top1} \\
+CLM-087 & Classifier sweep ECE (mobilenetv3\_small) & 0.0801 & \path{results/r4_mobilenetv3_small/metrics.json} \allowbreak{}:: \allowbreak{}\texttt{flat.\allowbreak{}ece} \\
+CLM-088 & Classifier sweep top-1 (mobilenetv4\_conv\_small) & 0.5286 & \path{results/r4_mobilenetv4_conv_small/metrics.json} \allowbreak{}:: \allowbreak{}\texttt{flat.\allowbreak{}top1} \\
+CLM-089 & Classifier sweep macro-F1 (mobilenetv4\_conv\_small) & 0.5111 & \path{results/r4_mobilenetv4_conv_small/metrics.json} \allowbreak{}:: \allowbreak{}\texttt{flat.\allowbreak{}macro\_f1} \\
+CLM-090 & Classifier sweep field top-1 (mobilenetv4\_conv\_small) & 0.4557 & \path{results/r4_mobilenetv4_conv_small/metrics.json} \allowbreak{}:: \allowbreak{}\texttt{flat.\allowbreak{}field\_top1} \\
+CLM-091 & Classifier sweep ECE (mobilenetv4\_conv\_small) & 0.1956 & \path{results/r4_mobilenetv4_conv_small/metrics.json} \allowbreak{}:: \allowbreak{}\texttt{flat.\allowbreak{}ece} \\
+CLM-092 & Classifier sweep top-1 (efficientnet\_b0) & 0.7214 & \path{results/r4_efficientnet_b0/metrics.json} \allowbreak{}:: \allowbreak{}\texttt{flat.\allowbreak{}top1} \\
+CLM-093 & Classifier sweep macro-F1 (efficientnet\_b0) & 0.6969 & \path{results/r4_efficientnet_b0/metrics.json} \allowbreak{}:: \allowbreak{}\texttt{flat.\allowbreak{}macro\_f1} \\
+CLM-094 & Classifier sweep field top-1 (efficientnet\_b0) & 0.5823 & \path{results/r4_efficientnet_b0/metrics.json} \allowbreak{}:: \allowbreak{}\texttt{flat.\allowbreak{}field\_top1} \\
+CLM-095 & Classifier sweep ECE (efficientnet\_b0) & 0.1238 & \path{results/r4_efficientnet_b0/metrics.json} \allowbreak{}:: \allowbreak{}\texttt{flat.\allowbreak{}ece} \\
+CLM-096 & 2x2 control top-1 (gap\_multitask) & 0.7429 & \path{results/r3_gap_multitask/metrics.json} \allowbreak{}:: \allowbreak{}\texttt{flat.\allowbreak{}top1} \\
+CLM-097 & 2x2 control macro-F1 (gap\_multitask) & 0.6923 & \path{results/r3_gap_multitask/metrics.json} \allowbreak{}:: \allowbreak{}\texttt{flat.\allowbreak{}macro\_f1} \\
+CLM-098 & 2x2 control lesion IoU @0.50 (gap\_multitask) & 0.4619 & \path{results/r3_gap_multitask/metrics.json} \allowbreak{}:: \allowbreak{}\texttt{flat.\allowbreak{}lesion\_iou\_050} \\
+CLM-099 & 2x2 control severity MAE (gap\_multitask) & 0.1358 & \path{results/r3_gap_multitask/metrics.json} \allowbreak{}:: \allowbreak{}\texttt{flat.\allowbreak{}severity\_mae} \\
+CLM-100 & 2x2 control top-1 (gap\_standalone) & 0.7643 & \path{results/r3_gap_standalone/metrics.json} \allowbreak{}:: \allowbreak{}\texttt{flat.\allowbreak{}top1} \\
+CLM-101 & 2x2 control macro-F1 (gap\_standalone) & 0.7398 & \path{results/r3_gap_standalone/metrics.json} \allowbreak{}:: \allowbreak{}\texttt{flat.\allowbreak{}macro\_f1} \\
+CLM-102 & 2x2 control top-1 (gated\_multitask) & 0.7357 & \path{results/r3_gated_multitask/metrics.json} \allowbreak{}:: \allowbreak{}\texttt{flat.\allowbreak{}top1} \\
+CLM-103 & 2x2 control macro-F1 (gated\_multitask) & 0.7046 & \path{results/r3_gated_multitask/metrics.json} \allowbreak{}:: \allowbreak{}\texttt{flat.\allowbreak{}macro\_f1} \\
+CLM-104 & 2x2 control lesion IoU @0.50 (gated\_multitask) & 0.5099 & \path{results/r3_gated_multitask/metrics.json} \allowbreak{}:: \allowbreak{}\texttt{flat.\allowbreak{}lesion\_iou\_050} \\
+CLM-105 & 2x2 control severity MAE (gated\_multitask) & 0.0989 & \path{results/r3_gated_multitask/metrics.json} \allowbreak{}:: \allowbreak{}\texttt{flat.\allowbreak{}severity\_mae} \\
+CLM-106 & 2x2 control top-1 (gated\_standalone) & 0.7429 & \path{results/r3_gated_standalone/metrics.json} \allowbreak{}:: \allowbreak{}\texttt{flat.\allowbreak{}top1} \\
+CLM-107 & 2x2 control macro-F1 (gated\_standalone) & 0.7093 & \path{results/r3_gated_standalone/metrics.json} \allowbreak{}:: \allowbreak{}\texttt{flat.\allowbreak{}macro\_f1} \\
+CLM-108 & YOLO11n-320 standalone test mAP@0.5 on the seven-class box subset & 0.2228 & \path{small/yolo11n_320/test_metrics.json} \allowbreak{}:: \allowbreak{}\texttt{summary.\allowbreak{}mAP50} \\
+CLM-109 & YOLO11s-320 standalone test mAP@0.5 on the same subset & 0.3652 & \path{small/yolo11s_320/test_metrics.json} \allowbreak{}:: \allowbreak{}\texttt{summary.\allowbreak{}mAP50} \\
+CLM-110 & Validation lesion IoU sweep at threshold 0.50 (151 audit images) & 0.4264 & \path{03_EVIDENCE/paper_runs/results_v11.json} \allowbreak{}:: \allowbreak{}\texttt{0.\allowbreak{}5} \\
+CLM-111 & Validation lesion IoU sweep at threshold 0.60 & 0.4351 & \path{03_EVIDENCE/paper_runs/results_v11.json} \allowbreak{}:: \allowbreak{}\texttt{0.\allowbreak{}6} \\
+CLM-112 & Validation lesion IoU sweep at threshold 0.70 & 0.4432 & \path{03_EVIDENCE/paper_runs/results_v11.json} \allowbreak{}:: \allowbreak{}\texttt{0.\allowbreak{}7} \\
+CLM-113 & Validation lesion IoU sweep at threshold 0.80 & 0.451 & \path{03_EVIDENCE/paper_runs/results_v11.json} \allowbreak{}:: \allowbreak{}\texttt{0.\allowbreak{}8} \\
+CLM-114 & Validation lesion IoU sweep at threshold 0.85 & 0.4547 & \path{03_EVIDENCE/paper_runs/results_v11.json} \allowbreak{}:: \allowbreak{}\texttt{0.\allowbreak{}85} \\
+CLM-115 & Validation lesion IoU sweep at the shipped threshold 0.90 & 0.457 & \path{03_EVIDENCE/paper_runs/results_v11.json} \allowbreak{}:: \allowbreak{}\texttt{0.\allowbreak{}9} \\
+CLM-116 & Letterbox-canvas test top-1 (deployed geometry) & 0.7286 & \path{03_EVIDENCE/paper_runs/results_C2_letterbox.json} \allowbreak{}:: \allowbreak{}\texttt{letterbox\_canvas.\allowbreak{}top1\_accuracy} \\
+CLM-117 & Letterbox-canvas test lesion IoU at 0.90 & 0.5063 & \path{03_EVIDENCE/paper_runs/results_C2_letterbox.json} \allowbreak{}:: \allowbreak{}\texttt{9.\allowbreak{}lesion\_iou\_dataset\_level} \\
+CLM-118 & Validation detection mAP@0.5 without flip TTA & 0.4972 & \path{app/api/MODEL_MANIFEST.json} \allowbreak{}:: \allowbreak{}\texttt{5.\allowbreak{}no\_tta} \\
+CLM-119 & Validation detection mAP@0.5 with horizontal-flip TTA & 0.5101 & \path{app/api/MODEL_MANIFEST.json} \allowbreak{}:: \allowbreak{}\texttt{5.\allowbreak{}flip\_tta} \\
+CLM-120 & Gate lab accuracy on answered at coverage 0.521 & 0.9452 & \path{03_EVIDENCE/paper_runs/results_C3_gate.json} \allowbreak{}:: \allowbreak{}\texttt{lab\_test140.\allowbreak{}accuracy\_on\_answered} \\
+CLM-121 & Gate lab kept count at coverage 0.521 & 73 & \path{03_EVIDENCE/paper_runs/results_C3_gate.json} \allowbreak{}:: \allowbreak{}\texttt{lab\_test140.\allowbreak{}n\_kept} \\
+CLM-122 & Gate lab accuracy on answered at coverage 0.636 & 0.8989 & \path{03_EVIDENCE/paper_runs/results_C3_gate.json} \allowbreak{}:: \allowbreak{}\texttt{lab\_test140.\allowbreak{}accuracy\_on\_answered} \\
+CLM-123 & Static INT8 QDQ top-1 change against FP32 (letterbox) & -0.0357 & \path{03_EVIDENCE/paper_runs/results_D3_quant_eval.json} \allowbreak{}:: \allowbreak{}\texttt{top1\_accuracy.\allowbreak{}delta} \\
+CLM-124 & Static INT8 QDQ lesion IoU change against FP32 & -0.0548 & \path{03_EVIDENCE/paper_runs/results_D3_quant_eval.json} \allowbreak{}:: \allowbreak{}\texttt{lesion\_iou\_dataset\_level.\allowbreak{}delta} \\
+CLM-125 & Dynamic INT8 top-1 change against FP32 & -0.0429 & \path{03_EVIDENCE/paper_runs/results_D3_quant_eval.json} \allowbreak{}:: \allowbreak{}\texttt{top1\_accuracy.\allowbreak{}delta} \\
+\end{longtable}
+
+\end{onecolumn}
+
+\end{document}

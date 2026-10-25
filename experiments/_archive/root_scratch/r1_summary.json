@@ -1,0 +1,12 @@
+{
+  "seeds": {
+    "1337": {
+      "train_rc": 0,
+      "train_seconds": 5049.6
+    }
+  },
+  "started": "2026-10-25T11:50:37Z",
+  "box_map_rc": 0,
+  "leakage_rc": 0,
+  "finished": "2026-10-25T13:15:20Z"
+}

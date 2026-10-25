@@ -1,0 +1,111 @@
+{
+  "field_train": {
+    "root": "/kaggle/input/datasets/ganrajlongadge/cropguard-plantdoc-tomato-train/images",
+    "n": 742,
+    "md5_unique": 742
+  },
+  "field_test": {
+    "root": "/kaggle/input/datasets/ganrajlongadge/cropguard-plantdoc-test",
+    "n": 79
+  },
+  "max_hamming": 6,
+  "md5_collisions": [],
+  "dhash_le_max_collisions": [],
+  "verdict": "CLEAN",
+  "elapsed_seconds": 11.82,
+  "lab_train_vs_field_test": {
+    "root": "/kaggle/working/runs/seed_1337/corpus_v9/images/train",
+    "n": 715,
+    "md5_collisions": [
+      {
+        "train": "/kaggle/working/runs/seed_1337/corpus_v9/images/train/tomato_early_blight_google_0043.jpg",
+        "test": "/kaggle/input/datasets/ganrajlongadge/cropguard-plantdoc-test/Tomato_Early_blight_leaf/test_Tomato Early blight leaf_8.jpg",
+        "train_name": "tomato_early_blight_google_0043.jpg",
+        "test_name": "test_Tomato Early blight leaf_8.jpg",
+        "md5": "4ecee7e4e00ea1442d6c94733a3ed06e"
+      },
+      {
+        "train": "/kaggle/working/runs/seed_1337/corpus_v9/images/train/tomato_septoria_leaf_spot_google_0223.jpg",
+        "test": "/kaggle/input/datasets/ganrajlongadge/cropguard-plantdoc-test/Tomato_leaf_bacterial_spot/test_Tomato leaf bacterial spot_1.jpg",
+        "train_name": "tomato_septoria_leaf_spot_google_0223.jpg",
+        "test_name": "test_Tomato leaf bacterial spot_1.jpg",
+        "md5": "1fc7b6d3ecba2fe90bbf8f6078fd7e45"
+      }
+    ],
+    "dhash_le_max_collisions": [
+      {
+        "train": "/kaggle/working/runs/seed_1337/corpus_v9/images/train/tomato_early_blight_google_0043.jpg",
+        "test": "/kaggle/input/datasets/ganrajlongadge/cropguard-plantdoc-test/Tomato_Early_blight_leaf/test_Tomato Early blight leaf_8.jpg",
+        "train_name": "tomato_early_blight_google_0043.jpg",
+        "test_name": "test_Tomato Early blight leaf_8.jpg",
+        "hamming": 0
+      },
+      {
+        "train": "/kaggle/working/runs/seed_1337/corpus_v9/images/train/tomato_septoria_leaf_spot_google_0223.jpg",
+        "test": "/kaggle/input/datasets/ganrajlongadge/cropguard-plantdoc-test/Tomato_leaf_bacterial_spot/test_Tomato leaf bacterial spot_1.jpg",
+        "train_name": "tomato_septoria_leaf_spot_google_0223.jpg",
+        "test_name": "test_Tomato leaf bacterial spot_1.jpg",
+        "hamming": 0
+      },
+      {
+        "train": "/kaggle/working/runs/seed_1337/corpus_v9/images/train/tomato_late_blight_google_0091.jpg",
+        "test": "/kaggle/input/datasets/ganrajlongadge/cropguard-plantdoc-test/Tomato_leaf_late_blight/test_Tomato leaf late blight_2.jpg",
+        "train_name": "tomato_late_blight_google_0091.jpg",
+        "test_name": "test_Tomato leaf late blight_2.jpg",
+        "hamming": 0
+      },
+      {
+        "train": "/kaggle/working/runs/seed_1337/corpus_v9/images/train/tomato_early_blight_google_0235.jpg",
+        "test": "/kaggle/input/datasets/ganrajlongadge/cropguard-plantdoc-test/Tomato_leaf_late_blight/test_Tomato leaf late blight_4.jpg",
+        "train_name": "tomato_early_blight_google_0235.jpg",
+        "test_name": "test_Tomato leaf late blight_4.jpg",
+        "hamming": 1
+      },
+      {
+        "train": "/kaggle/working/runs/seed_1337/corpus_v9/images/train/tomato_leaf_mold_google_0104.jpg",
+        "test": "/kaggle/input/datasets/ganrajlongadge/cropguard-plantdoc-test/Tomato_mold_leaf/test_Tomato mold leaf_3.jpg",
+        "train_name": "tomato_leaf_mold_google_0104.jpg",
+        "test_name": "test_Tomato mold leaf_3.jpg",
+        "hamming": 6
+      }
+    ],
+    "known_leak_stem_hits": [
+      {
+        "train": "/kaggle/working/runs/seed_1337/corpus_v9/images/train/tomato_early_blight_google_0043.jpg",
+        "test": "/kaggle/input/datasets/ganrajlongadge/cropguard-plantdoc-test/Tomato_Early_blight_leaf/test_Tomato Early blight leaf_8.jpg",
+        "train_name": "tomato_early_blight_google_0043.jpg",
+        "test_name": "test_Tomato Early blight leaf_8.jpg",
+        "hamming": 0
+      },
+      {
+        "train": "/kaggle/working/runs/seed_1337/corpus_v9/images/train/tomato_septoria_leaf_spot_google_0223.jpg",
+        "test": "/kaggle/input/datasets/ganrajlongadge/cropguard-plantdoc-test/Tomato_leaf_bacterial_spot/test_Tomato leaf bacterial spot_1.jpg",
+        "train_name": "tomato_septoria_leaf_spot_google_0223.jpg",
+        "test_name": "test_Tomato leaf bacterial spot_1.jpg",
+        "hamming": 0
+      },
+      {
+        "train": "/kaggle/working/runs/seed_1337/corpus_v9/images/train/tomato_late_blight_google_0091.jpg",
+        "test": "/kaggle/input/datasets/ganrajlongadge/cropguard-plantdoc-test/Tomato_leaf_late_blight/test_Tomato leaf late blight_2.jpg",
+        "train_name": "tomato_late_blight_google_0091.jpg",
+        "test_name": "test_Tomato leaf late blight_2.jpg",
+        "hamming": 0
+      },
+      {
+        "train": "/kaggle/working/runs/seed_1337/corpus_v9/images/train/tomato_early_blight_google_0235.jpg",
+        "test": "/kaggle/input/datasets/ganrajlongadge/cropguard-plantdoc-test/Tomato_leaf_late_blight/test_Tomato leaf late blight_4.jpg",
+        "train_name": "tomato_early_blight_google_0235.jpg",
+        "test_name": "test_Tomato leaf late blight_4.jpg",
+        "hamming": 1
+      },
+      {
+        "train": "/kaggle/working/runs/seed_1337/corpus_v9/images/train/tomato_leaf_mold_google_0104.jpg",
+        "test": "/kaggle/input/datasets/ganrajlongadge/cropguard-plantdoc-test/Tomato_mold_leaf/test_Tomato mold leaf_3.jpg",
+        "train_name": "tomato_leaf_mold_google_0104.jpg",
+        "test_name": "test_Tomato mold leaf_3.jpg",
+        "hamming": 6
+      }
+    ],
+    "note": "Expected lab-side near-duplicates are dropped by the v11 driver's LEAK_STEMS; they do not contaminate the field train-vs-test audit."
+  }
+}

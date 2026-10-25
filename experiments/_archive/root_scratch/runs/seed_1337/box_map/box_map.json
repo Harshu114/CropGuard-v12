@@ -1,0 +1,74 @@
+{
+  "run_id": "seed_1337",
+  "seed": 1337,
+  "checkpoint": "/kaggle/working/runs/seed_1337/best_v11_raw.pt",
+  "n_images": 140,
+  "n_gt_boxes": 895,
+  "thresholds": {
+    "0.5": {
+      "n_pred_boxes": 1084,
+      "mAP_0.50_class_aware": 3.256904637832204e-05,
+      "mAP_0.50_class_agnostic": 6.972528238739367e-05,
+      "mAP_0.50_0.95_class_aware": 6.513809275664408e-06,
+      "ap50_per_class": {
+        "0": 0.0,
+        "1": 0.0,
+        "2": 0.0002605523710265763,
+        "3": 0.0,
+        "4": 0.0,
+        "5": 0.0,
+        "6": 0.0,
+        "7": 0.0
+      },
+      "ap_per_iou": {
+        "0.5": 3.256904637832204e-05,
+        "0.55": 3.256904637832204e-05,
+        "0.6": 0.0,
+        "0.65": 0.0,
+        "0.7": 0.0,
+        "0.75": 0.0,
+        "0.8": 0.0,
+        "0.85": 0.0,
+        "0.9": 0.0,
+        "0.95": 0.0
+      }
+    },
+    "0.9": {
+      "n_pred_boxes": 1076,
+      "mAP_0.50_class_aware": 0.000299785755886513,
+      "mAP_0.50_class_agnostic": 0.000209175847162181,
+      "mAP_0.50_0.95_class_aware": 0.00012599841916964804,
+      "ap50_per_class": {
+        "0": 0.0,
+        "1": 0.0,
+        "2": 0.000728013977868375,
+        "3": 0.00029120559114735004,
+        "4": 0.0,
+        "5": 0.001379066478076379,
+        "6": 0.0,
+        "7": 0.0
+      },
+      "ap_per_iou": {
+        "0.5": 0.000299785755886513,
+        "0.55": 0.00027066519677177803,
+        "0.6": 0.00017238330975954738,
+        "0.65": 0.00017238330975954738,
+        "0.7": 0.00017238330975954738,
+        "0.75": 0.00017238330975954738,
+        "0.8": 0.0,
+        "0.85": 0.0,
+        "0.9": 0.0,
+        "0.95": 0.0
+      }
+    }
+  },
+  "protocol": {
+    "geometry": "connected components of predicted lesion masks, scaled from 320 stretch to original pixels",
+    "min_area_px_320": 10,
+    "max_det_per_image": 100,
+    "score": "mean predicted lesion probability inside the component",
+    "gt": "original YOLO test boxes converted exactly to COCO xywh; class-valid images only",
+    "ap": "101-point interpolated COCO AP; class-aware mean and class-agnostic",
+    "note": "No COCO JSON exists in the released corpus; GT is derived from labels/test."
+  }
+}

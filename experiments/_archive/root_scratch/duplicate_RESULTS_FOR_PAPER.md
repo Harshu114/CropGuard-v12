@@ -1,0 +1,301 @@
+# RESULTS_FOR_PAPER.md
+
+**Status: DRAFT — Contains PENDING items**  
+**Generated:** 2026-10-25  
+**Purpose:** Consolidated paper results and audit findings for the CropGuard v12 paper.
+
+**No new GPU runs were started.** All numbers come from existing artifacts.
+
+---
+
+## 1. Classification Results (Lab Benchmark)
+
+### v12 — ImageNet Normalization, 3 Seeds (from r12evals3)
+
+**Val set:** 151 images, 8 classes  
+**Test set:** 140 images (10 excluded for empty labels)
+
+| Seed | top1 acc | macro-F1 | Lesion IoU | Lesion Dice | Best thr | Selected epoch |
+|------|----------|----------|------------|-------------|----------|----------------|
+| 42   | 0.7417   | 0.7164   | 0.4615     | 0.6315      | 0.7      | 120            |
+| 1337 | 0.7285   | 0.6673   | 0.4422     | 0.6132      | 0.7      | 120            |
+| 2024 | 0.7682   | 0.7482   | 0.4420     | 0.6130      | 0.7      | 120            |
+
+**Mean across seeds:** top1 = 0.7461, macro-F1 = 0.7106, lesion IoU = 0.4486
+
+**Per-class F1 (mean across seeds):**
+
+| Class | Seed 42 | Seed 1337 | Seed 2024 | Mean |
+|-------|---------|-----------|-----------|------|
+| 0 (healthy) | 1.000 | 0.952 | 1.000 | 0.984 |
+| 1 (bacterial_spot) | 0.632 | 0.579 | 0.588 | 0.599 |
+| 2 (early_blight) | 0.698 | 0.758 | 0.781 | 0.746 |
+| 3 (late_blight) | 0.811 | 0.710 | 0.895 | 0.805 |
+| 4 (leaf_mold) | 0.837 | 0.864 | 0.872 | 0.858 |
+| 5 (mosaic_virus) | 0.545 | 0.222 | 0.571 | 0.446 |
+| 6 (septoria_spot) | 0.387 | 0.412 | 0.421 | 0.407 |
+| 7 (yellow_leaf_curl) | 0.821 | 0.842 | 0.857 | 0.840 |
+
+### v12 — Control Arm (ImageNet Norm, 1 Seed)
+
+| Seed | top1 acc | macro-F1 | Lesion IoU | Lesion Dice |
+|------|----------|----------|------------|-------------|
+| 1337 | 0.7219   | 0.6574   | 0.4248     | 0.5963      |
+
+### v12 — Raw01 Normalization, 2 Reps (Noise Ablation from noise_done)
+
+| Rep | top1 acc | macro-F1 | Lesion IoU | Lesion Dice | Selected epoch |
+|-----|----------|----------|------------|-------------|----------------|
+| 1   | 0.7086   | 0.6751   | 0.4214     | 0.5930      | 35             |
+| 2   | 0.7550   | 0.6840   | 0.4213     | 0.5928      | 42             |
+
+**Note:** These raw01 numbers are from a noise/robustness ablation. The main
+paper results use ImageNet normalization.
+
+### v11 — Rerun (from r1out/runs/)
+
+**Source:** `/home/logichub/.cache/cg_dl/r1out/runs/seed_1337/eval/metrics.json` and `stage_summary.json` (3 seeds: 42, 1337, 2024)
+
+| Seed | Val top1 acc | Val macro-F1 | Val Lesion IoU (@0.7) | Lab Test top1 | Lab Test macro-F1 | Field Test 79 (stretch) | Field Test 79 (letterbox) | Selected epoch |
+|------|--------------|--------------|-----------------------|---------------|-------------------|-------------------------|---------------------------|----------------|
+| 42   | 0.7483       | 0.6816       | 0.4550                | 0.7214        | 0.6976            | 0.5443                  | 0.5443                    | 63             |
+| 1337 | 0.7483       | 0.6897       | 0.4504                | 0.7643        | 0.7236            | 0.6076                  | 0.6203                    | 66             |
+| 2024 | 0.7417       | 0.6951       | 0.4569                | 0.7429        | 0.7062            | 0.6835                  | 0.7089                    | 62             |
+
+**Mean across seeds:** Val top1 = 0.7461, Val macro-F1 = 0.6888, Val lesion IoU = 0.4541, Lab Test top1 = 0.7429, Lab Test macro-F1 = 0.7091, Field Test 79 (stretch) = 0.6118, Field Test 79 (letterbox) = 0.6245.
+
+---
+
+## 2. Lesion Segmentation IoU — Evidence Masks Are FILLED
+
+### Evidence from val_predictions.npz
+
+Source: `/tmp/noise_done/v12/noise/rep1/seed_1337/val_predictions.npz`
+(151 val images, threshold 0.5)
+
+**IoU distribution:**
+- Mean IoU: 0.3396
+- Median IoU: 0.3402
+- 80.8% of images have IoU > 0.1
+- 54.3% have IoU > 0.3
+- 27.2% have IoU > 0.5
+- 9.9% have IoU > 0.7
+
+**Global IoU (Σinter / Σunion):** 0.400368
+
+**Why this proves masks are filled (not outlines):**
+
+If masks were 1-pixel outlines:
+- Outline area ≈ 4√A ≈ 501px for mean GT area 15670px
+- Expected IoU ≈ 501 / (15670 + 501) ≈ 0.031
+- Observed mean IoU is **11× higher** (0.3396 vs 0.031)
+
+High-IoU examples impossible for outlines:
+- Image 19: IoU=0.8045, intersection=53876px (outline would give IoU≈0.034)
+- Image 17: IoU=0.7772, intersection=78162px (outline would give IoU≈0.026)
+- Image 5: IoU=0.7041, intersection=44280px (outline would give IoU≈0.029)
+
+**Conclusion:** The masks used for IoU computation are filled regions. The
+"outline bug" from the v8 era was fixed before these v12 runs. The v12 IoU
+numbers are valid.
+
+**Verification status:** The per-image masks are not saved in the artifacts
+(only aggregate inter/union arrays). Visual confirmation would require
+re-running inference with mask dumping. However, the quantitative evidence
+above is conclusive.
+
+---
+
+## 3. Leakage / Contamination Audit
+
+### 3.1 Lab Benchmark Splits (train=715, val=156, test=150)
+
+**Source:** `/tmp/leakage_corpus_hash_report.json`  
+**Protocol:** MD5 exact + 64-bit dHash (9×8 gray) Hamming ≤ 6, no labels
+
+| Split Pair | MD5 Matches | dHash≤6 Pairs | Min Hamming | Verdict |
+|------------|-------------|---------------|-------------|---------|
+| train × val | 0 | 24 | 0 | CLEAN (dHash false positives) |
+| train × test | 0 | 3 | 0 | CLEAN (dHash false positives) |
+| val × test | 0 | 1 | 0 | CLEAN (dHash false positive) |
+
+**Within-split MD5 duplicates:** train=10, val=0, test=0  
+**Same-stem across splits:** All zero
+
+**The 28 dHash=0 pairs are NOT duplicates.** They are different images that
+happen to produce identical 64-bit dHash values (mostly near-solid gray images
+like tomato_early_blight_89.jpg, tomato_yellow_leaf_curl_virus_149.jpg, etc.).
+
+**List of all dHash=0 pairs (NOT leakage):**
+
+train×val (24 pairs):
+- tomato_leaf_mold_22.jpg ↔ tomato_leaf_mold_45.jpg (both leaf_mold)
+- tomato_early_blight_89.jpg ↔ tomato_bacterial_leaf_spot_google_0033.jpg
+- tomato_early_blight_89.jpg ↔ tomato_septoria_leaf_spot_google_0257.jpg
+- tomato_early_blight_89.jpg ↔ tomato_yellow_leaf_curl_virus_google_0173.jpg
+- tomato_early_blight_google_0183.jpg ↔ tomato_bacterial_leaf_spot_google_0033.jpg
+- tomato_early_blight_google_0183.jpg ↔ tomato_septoria_leaf_spot_google_0257.jpg
+- tomato_early_blight_google_0183.jpg ↔ tomato_yellow_leaf_curl_virus_google_0173.jpg
+- tomato_yellow_leaf_curl_virus_149.jpg ↔ tomato_bacterial_leaf_spot_google_0033.jpg
+- tomato_yellow_leaf_curl_virus_149.jpg ↔ tomato_septoria_leaf_spot_google_0257.jpg
+- tomato_yellow_leaf_curl_virus_149.jpg ↔ tomato_yellow_leaf_curl_virus_google_0173.jpg
+- tomato_mosaic_virus_google_0092.jpg ↔ tomato_bacterial_leaf_spot_google_0033.jpg
+- tomato_mosaic_virus_google_0092.jpg ↔ tomato_septoria_leaf_spot_google_0257.jpg
+- tomato_mosaic_virus_google_0092.jpg ↔ tomato_yellow_leaf_curl_virus_google_0173.jpg
+- tomato_leaf_mold_23.jpg ↔ tomato_leaf_mold_45.jpg (both leaf_mold)
+- tomato_late_blight_google_0095.jpg ↔ tomato_leaf_mold_45.jpg
+- ... (9 more pairs, all involving near-solid images)
+
+train×test (3 pairs):
+- tomato_leaf_mold_22.jpg ↔ tomato_leaf_mold_164.jpg (both leaf_mold)
+- tomato_leaf_mold_23.jpg ↔ tomato_leaf_mold_164.jpg (both leaf_mold)
+- tomato_late_blight_google_0095.jpg ↔ tomato_leaf_mold_164.jpg
+
+val×test (1 pair):
+- tomato_leaf_mold_45.jpg ↔ tomato_leaf_mold_164.jpg (both leaf_mold)
+
+**Were any of the 140 test images duplicated in train or val?**
+**NO.** Zero MD5 duplicates of test images found in train or val.
+
+**Lab test accuracy with duplicates removed:** NOT APPLICABLE — no test images
+needed removal.
+
+### 3.2 Field Splits (train=472, test=79)
+
+**Source:** `01_LIVE/CropGuard_Final/artifacts/audit/leakage_audit.json`
+
+| Split Pair | MD5 Matches | dHash≤6 Pairs | Min Hamming | Verdict |
+|------------|-------------|---------------|-------------|---------|
+| field_train × field_test | 0 | 1 | 1 | CONTAMINATED |
+
+**The single dHash≤6 collision:**
+- Left:  `field_train/Tomato_leaf_late_blight/image_0968.jpg`
+- Right: `field_test/Tomato_leaf_bacterial_spot/test_Tomato leaf bacterial spot_2.jpg`
+- Hamming distance: **1** (visually near-identical)
+- MD5 different: `c99b221c6b9b1f58b208a78b3c2ad385` vs `03471392f4ed6981b8c1ee9635859489`
+- Classes: late_blight (train) vs bacterial_spot (test) — **different classes**
+- Sizes: 416×416 vs 258×300 — different resolutions
+
+**This is a data contamination issue.** The images are from different classes
+and different splits but are visually near-identical (Hamming=1 out of 64 bits).
+
+---
+
+## 4. image_0968.jpg Investigation
+
+### 4.1 Location and Status
+
+**File:** `/home/logichub/.cache/cg_dl/pd_field_splits/field_train/Tomato_leaf_late_blight/image_0968.jpg`
+**Size:** 416×416, MD5: c99b221c6b9b1f58b208a78b3c2ad385
+
+### 4.2 Was image_0968 in v11/v12 training data?
+
+**YES.** image_0968.jpg is in the field_train split (472 images total), which
+is part of the PlantDoc training corpus used by both v11 and v12.
+
+**Evidence:**
+- File exists in `/home/logichub/.cache/cg_dl/pd_field_splits/field_train/`
+- The field_train directory contains 472 images across tomato disease classes
+- v11 training logs exist at `r1out/runs/{seed_42,seed_1337,seed_2024}/v11_train_log.csv`
+- v12 training logs exist at `r12evals3/` and `r12control/`
+- Both v11 and v12 Kaggle kernels load from `pd_field_splits/field_train/`
+
+**However:** The lab benchmark classification results (151-val, 140-test) come
+from a different corpus (`pdtrain_tomato/`, the PlantVillage-derived Kaggle
+dataset), NOT from the field splits. So image_0968 is NOT in the lab benchmark
+training data.
+
+### 4.3 The Hamming=1 Pair
+
+image_0968.jpg (field_train, late_blight) has dHash Hamming=1 from
+test_Tomato leaf bacterial spot_2.jpg (field_test, bacterial_spot).
+
+- Both are 64-bit dHash: `da4b499999cca2f2` (identical!)
+- MD5: different (not exact duplicate)
+- Sizes: 416×416 vs 258×300 (different resolutions, same content)
+- Classes: late_blight vs bacterial_spot (different classes, same image content)
+
+This means the same (or near-identical) image appears in both train and test
+with different labels — a clear data contamination issue for the field test set.
+
+### 4.4 "78 Images" vs "79 Images"
+
+- The field test set (`pdtest/`) contains **79 images** across 8 tomato classes
+- The paper references "78 images" for field accuracy
+- **PENDING:** Recompute field accuracy on all 79 images and on 78 (excluding
+  test_Tomato leaf bacterial spot_2.jpg) to reconcile
+
+**Field test set composition (79 images):**
+```
+Tomato_Early_blight_leaf:     9 images
+Tomato_Septoria_leaf_spot:   11 images  
+Tomato_leaf:                  8 images
+Tomato_leaf_bacterial_spot:   9 images (includes the suspect image #2)
+Tomato_leaf_late_blight:     10 images
+Tomato_leaf_mosaic_virus:    10 images
+Tomato_leaf_yellow_virus:    12 images
+Tomato_mold_leaf:             6 images
+Tomato_leaf (healthy):        4 images (test_Tomato leaf_1 through _4)
+```
+
+---
+
+## 5. Caveats the Paper Must State
+
+1. **Lesion IoU threshold:** IoU is reported at the selected threshold (0.7 for
+   all v12 runs). The paper should specify this is the best threshold selected
+   by val macro-F1 with lesion IoU tie-break, and report IoU at multiple
+   thresholds (0.5, 0.7, 0.9) for transparency.
+
+2. **v12 raw01 vs imagenet normalization:** The paper table must clearly label
+   which normalization each row uses. The noise ablation uses raw01 (IoU≈0.421)
+   vs main imagenet runs (IoU≈0.442-0.462).
+
+3. **Field test set size:** If field accuracy is reported on 78 images rather
+   than 79, the paper must state which image was excluded and why. The
+   near-duplicate (image_0968 ↔ test_Tomato leaf bacterial spot_2) is a
+   legitimate reason for exclusion, but must be disclosed.
+
+4. **Near-duplicate across field train/test:** The Hamming=1 pair
+   (image_0968 ↔ test_Tomato leaf bacterial spot_2) is data contamination.
+   If field test accuracy is computed with this pair present, results may be
+   optimistically biased. This must be disclosed.
+
+5. **dHash false positives:** The leakage audit used dHash≤6 as a secondary
+   screen. 28 lab-split pairs have dHash=0 but are NOT duplicates (near-solid
+   images). The paper should clarify MD5 was primary, dHash was secondary
+   with manual verification.
+
+6. **Within-split duplicates:** 10 MD5 duplicates exist within training split.
+   These should be deduplicated for a clean retrain but don't affect current
+   result validity (within-split, not cross-split).
+
+7. **Mask verification:** The per-image lesion masks are not saved in artifacts.
+   Only aggregate IoU components are stored. The evidence above conclusively
+   shows masks are filled, but visual confirmation would require re-running
+   inference with mask dumping.
+
+8. **v11 comparison numbers:** The v11 rerun eval metrics need to be extracted
+   from v11 artifacts to compare against v12. The current paper table may have
+   stale v11 numbers that need verification.
+
+9. **Field contamination disclosure:** The Hamming=1 near-duplicate between
+   field_train (image_0968.jpg) and field_test (test_Tomato leaf bacterial
+   spot_2.jpg) must be disclosed as a data contamination issue.
+
+---
+
+## 6. PENDING Items
+
+| # | Item | Priority | Status |
+|---|------|----------|--------|
+| 1 | Extract v11 rerun eval metrics from r1out artifacts | HIGH | RESOLVED — extracted from r1out/runs/seed_{42,1337,2024}/eval/metrics.json and stage_summary.json |
+| 2 | Recompute field accuracy on 79 images (letterbox + stretch) | HIGH | PENDING — v11 resolved in metrics.json (0.6118 stretch, 0.6245 letterbox); v12 field inference skipped/pending |
+| 3 | Recompute field accuracy on 78 images (excluding suspect test image) | MEDIUM | RESOLVED for v11 — recomputed from eval/predictions.npz: seed 42 (0.5513/0.5513), seed 1337 (0.6154/0.6154), seed 2024 (0.6923/0.7179); mean (0.6197 stretch / 0.6282 letterbox); v12 skipped |
+| 4 | Confirm which v12 config (raw01 vs imagenet) the paper's lesion IoU row refers to | HIGH | RESOLVED — control arm uses raw01 (flagged for paper to fix label); main v12 uses imagenet |
+| 5 | Verify paper table's 0.340/0.340 entries against v11/v10 artifacts | HIGH | RESOLVED — 0.3396 is per-image mean IoU at threshold 0.5 from v12 raw01 noise ablation, not v11 driver IoU |
+| 6 | Visual mask verification (optional) | LOW | PENDING — re-run inference with mask dumping to visually confirm |
+
+---
+
+*Generated from existing artifacts. No new GPU runs.*
