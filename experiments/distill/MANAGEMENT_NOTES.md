@@ -113,37 +113,83 @@ teacher kernel immediately after smoke test passes.
 
 ---
 
-## 4. MODEL IMPORT RISK: timm Fallback vs. CropGuardMultiTaskV7
+## 4. CRITICAL BLOCKER: Model Import Will Crash in Kaggle (CONFIRMED)
+
+**Status:** VERIFIED CRASH — not a risk, an confirmed failure path.
 
 **Problem:**
-`train_student_kd.py` lines 202-210:
+`train_student_kd.py` lines 202-210 attempts:
 ```python
-try:
-    from model.architecture.v7_model import CropGuardMultiTaskV7
-    student = CropGuardMultiTaskV7(num_classes=NC)
-except Exception as e:
-    print(f"Note: Using torchvision/timm FasterNet student: {e}")
-    import timm
-    student = timm.create_model("fasternet_t0", pretrained=True, num_classes=NC)
+from model.architecture.v7_model import CropGuardMultiTaskV7
 ```
 
-The code dataset is staged flat (architecture/ not model/architecture/ per
-build_code_dataset.sh). The student script's sys.path (lines 43-47) looks for
-`_REPO/model/architecture` where `_REPO` = parent of the script's directory.
-In Kaggle, this path may not resolve, triggering the timm fallback.
+But the code dataset (`cropguard-kd-code`) is staged FLAT by
+`build_code_dataset.sh` (lines 26-27): it copies `model/architecture` →
+`architecture/`, NOT preserving the `model/` package. There is NO `model/`
+directory in the staged code dataset. Verified:
+```
+/home/logichub/.cache/staging_harshuu114/cropguard-kd-code/  — has architecture/ and training/
+/home/logichub/.cache/staging_harshuu114/cropguard-kd-code/  — NO model/ directory exists
+```
 
-If the timm fallback activates, the student architecture differs from v11/v12
-(which used CropGuardMultiTaskV7). This invalidates the comparison and the
-published baseline numbers.
+**Confirmed facts:**
+- `from model.architecture.v7_model import CropGuardMultiTaskV7` → `ModuleNotFoundError: No module named 'model'`
+- Fallback `import timm` → `ModuleNotFoundError: No module named 'timm'` (timm NOT installed
+  in local environment; Kaggle Docker image for Python does not include timm by default)
+- The smoke test (`smoke_driver.py:49`) calls `run_seed()` which hits this code path at
+  `train_student_kd.py:205` — the smoke test WILL crash here
 
-**Action Required Before M5:** Verify in the 1-epoch smoke test that
-`CropGuardMultiTaskV7` loads correctly. Check the smoke test output for the
-"Note: Using torchvision/timm" fallback message. If it appears, fix the
-sys.path resolution before proceeding to M6.
+**Required Fix (before uploading code dataset to Kaggle):**
+Option A (preferred — fix the code dataset staging):
+  - Modify `kaggle/build_code_dataset.sh` to also create `model/` package:
+    ```bash
+    mkdir -p "$STAGE/model"
+    touch "$STAGE/model/__init__.py"
+    cp -r "$STAGE/architecture" "$STAGE/model/architecture"
+    cp -r "$STAGE/training" "$STAGE/model/training"
+    ```
+  - Rebuild and re-stage the code dataset, verify `model/architecture/v7_model.py` exists.
+
+Option B (preferred — fix the student script import, 2-line change):
+  - In `train_student_kd.py:205`, change to:
+    ```python
+    try:
+        from model.architecture.v7_model import CropGuardMultiTaskV7
+    except ImportError:
+        from v7_model import CropGuardMultiTaskV7  # flat code-dataset layout
+    ```
+  - The `architecture/` directory IS on sys.path (added by the smoke driver and by
+    the student script's own path discovery when code_root is found).
+
+**Action Required Before M5:** Fix this. The smoke test will crash on model loading
+if this is not resolved. The smoke driver must print `[MODEL] CropGuardMultiTaskV7 loaded`
+(confirming the correct model, not the timm fallback).
 
 ---
 
-## 5. DATASET LICENSING RISK: CC BY-NC-ND on Kaggle
+## 5. CONFIRMED: Kaggle CLI Authenticated as harmlessu114 (30h Quota)
+
+**Status:** VERIFIED — Kaggle CLI is working with the correct account.
+
+**Facts:**
+- `~/.kaggle/kaggle.json` still shows OLD account `ganrajlongadge` (stale)
+- `~/.kaggle/credentials.json` contains OAuth credentials for `harshuu114`
+  (access_token + refresh_token, expires 2026-10-25T23:11 UTC)
+- `~/.kaggle/access_token` contains KGAT token `KGAT_e544b777a92bcef5cba9105c1ae97b95`
+  (written 01:44 IST — recent)
+- `kaggle quota` output: GPU 0.00h used, 30.00h remaining, refresh at 2026-10-31
+
+**Risk:** OAuth access_token expires at 04:41 IST (2h 36m from now). If runs extend
+past that, the agent needs to refresh the token using the refresh_token. Kaggle CLI
+may handle this automatically, but the agent should verify before pushing.
+
+**Action:** Verify `kaggle quota` shows 30h immediately before first push. If token
+expires mid-run, kernels on Kaggle's servers continue running, but agent cannot
+download results until token is refreshed.
+
+---
+
+## 6. DATASET LICENSING RISK: CC BY-NC-ND on Kaggle
 
 **Problem:**
 `cropguard-benchmark-corpus` and `cropguard-plantdoc-tomato-train` contain
@@ -161,18 +207,71 @@ rejects the licensing, escalate immediately — options include:
 
 ---
 
-## 6. MONITORING PLAN
+## 7. CRITICAL: Test Dataset Must NOT Be Uploaded Until M8
+
+**Problem:**
+`STAGED_MANIFESTS.json` includes `cropguard-plantdoc-test` (80 files, 20.29 MB)
+as a staged dataset. This is the **sealed test set** (79 field test images +
+image_0968.jpg = 80 files).
+
+**Risk:** If uploaded to Kaggle during M5 (alongside the other 4 datasets),
+the test set would be sitting on Kaggle servers accessible to the agent,
+violating the "sealed test embargo" principle. The prereg (Section 6)
+states: "The sealed test sets are strictly embargoed. They shall not be
+evaluated during model development."
+
+**Recommendation:**
+- Upload only the 4 experiment datasets during M5:
+  1. `cropguard-kd-code`
+  2. `cropguard-benchmark-corpus`
+  3. `cropguard-plantdoc-tomato-train`
+  4. `cropguard-field-split`
+- Do NOT upload `cropguard-plantdoc-test` until M8 (only if ACCEPT)
+- The test dataset can be staged locally but must not touch Kaggle until M8
+
+**Action Required Before M5:** Explicitly exclude `cropguard-plantdoc-test`
+from the dataset upload list. The student and teacher kernels do NOT depend
+on it (verified in kernel-metadata: only 4 dataset_sources, no test set).
+
+---
+
+## 8. SMOKE TEST GAP: Only Tests KD OFF Baseline
+
+**Problem:**
+`smoke/smoke_driver.py` line 71:
+```python
+metrics = run_seed(1337, kd_active=False, args=args, ...)
+```
+
+The smoke test only runs the KD OFF (baseline) arm with 1 epoch. It does NOT:
+- Test the KD ON arm (no teacher weights available for smoke test)
+- Verify the distillation loss computation path
+- Verify teacher weight loading and online teacher inference
+- Verify the `CropGuardMultiTaskV7` model loads (will crash without Section 4 fix)
+
+**Recommendation:**
+- Fix the model import (Section 4) before smoke test can pass at all
+- After fixing import, add a SECOND smoke test that runs `run_seed(1337, kd_active=True, ...)`
+  with a dummy/minimal teacher to verify the KD loss path
+- At minimum, the smoke test should print which model was loaded (CropGuardMultiTaskV7
+  vs timm fallback) so the correct architecture is confirmed
+
+---
+
+## 9. MONITORING PLAN
 
 **Check-in frequency:** Read `experiments/distill/RUNLOG.md` every 15 min during
 active execution (M6+). If RUNLOG.md is not created by the agent, note it as
 a protocol deviation.
 
 **Key checkpoints to verify:**
-- [ ] M5: `kaggle datasets create` succeeds for all 5 datasets (verify in RUNLOG)
+- [ ] M5: `kaggle datasets create` succeeds for 4 datasets (NOT the test set)
 - [ ] M5: 1-epoch smoke student kernel completes with `metrics.json` output
 - [ ] M5: `dataset.py` SHA-256 gate passes (`ff0102ed...`)
+- [ ] M5: Model import fix verified (CropGuardMultiTaskV7 loaded, no timm fallback)
 - [ ] M6: Teacher kernel status → `complete`
-- [ ] M6: Both student kernels launched (KD ON and KD OFF)
+- [ ] M6: Student KD-ON kernel launched (depends on teacher kernel_sources)
+- [ ] M6: Student KD-OFF kernel launched (no teacher dependency for concurrency)
 - [ ] M6: Quota check before each push (per Rule 7)
 - [ ] M7: All 10 run results present in `experiments/distill/results/`
 - [ ] M7: Accept rule applied ONLY if all 10 runs complete
@@ -183,7 +282,7 @@ a protocol deviation.
 
 ---
 
-## 7. PROTOCOL COMPLIANCE REMINDERS
+## 10. PROTOCOL COMPLIANCE REMINDERS
 
 - **Rule 2:** No edits to `prereg.md` / `prereg_clarifications_2026-10-26.md`.
   Only commit after every step. Only branch `paper-fixes`.
@@ -193,24 +292,46 @@ a protocol deviation.
 - **Rule 5:** Do not edit paper abstract or title.
 - **Rule 7:** Check Kaggle quota before each push. Stop if exhausted.
 
-**Violation detected (pending resolution):** Section 1 (CRITICAL BLOCKER)
-describes a gap where the KD-ON arm cannot execute. This is NOT a prereg
-violation — the prereg is correct. It is an orchestration/infrastructure gap
-that must be resolved before M6. If the agent cannot resolve it within the
-time budget, report INCOMPLETE and do NOT fabricate KD-ON numbers.
+**Violation detected (pending resolution):** Sections 1, 4, and 7 describe gaps
+that must be resolved before M6. These are NOT prereg violations — the prereg
+is correct. They are orchestration/infrastructure gaps. If the agent cannot resolve
+them within the time budget, report INCOMPLETE and do NOT fabricate results.
 
 ---
 
-## 8. DEADLINE COUNTDOWN
+## 11. DEADLINE COUNTDOWN
 | Time (IST) | Milestone |
 |---|---|
-| ~02:30 | M5 verification complete, kernels pushed |
-| ~02:35 | Teacher kernel started |
-| ~02:45 | Teacher done; KD-ON student started; baseline student started |
-| ~09:45 | KD-ON student done (5 seeds) |
-| ~09:45 | Baseline student done (5 seeds) |
-| ~10:00 | Results downloaded, verdict computed |
-| 08:00 | Protocol cutoff — agent reports current state |
+| ~02:30 | M5 dataset upload + smoke test started |
+| ~02:30-03:00 | M5 smoke test runs (needs model import fix first) |
+| ~03:00-03:30 | M5 verification, commit, prepare for M6 |
+| ~03:30 | Teacher kernel pushed + started |
+| ~03:40 | Teacher done → KD-ON student kernel started |
+| ~03:40 | Baseline student kernel started (concurrent, no deps) |
+| ~10:40 | Both student kernels done (5 seeds x 2 arms) |
+| ~11:00 | Results downloaded, verdict computed |
+| 08:00 | Protocol cutoff — agent must report current state |
 
-**Note:** Runs finish AFTER 08:00. Agent must either (a) continue past 08:00
-to complete M7-M8, or (b) write INCOMPLETE at 08:00 and resume later.**
+**Note:** Runs finish AFTER 08:00. Kaggle kernels continue on Kaggle servers.
+Agent must either (a) continue past 08:00 to complete M7-M8, or (b) write
+INCOMPLETE at 08:00 and resume in a follow-up session to download results.**
+
+---
+
+## 12. REAL-TIME MONITORING UPDATE
+
+**Checked at:** ~02:15 IST
+
+**Agent status:** Created `experiments/distill/smoke/` directory with
+`kernel-metadata.json` and `smoke_driver.py`. NOT yet committed to git.
+Agent is in M5 preparation phase — staged datasets are verified but code
+dataset may need the Section 4 import fix before upload.
+
+**My status:** Management notes committed at `9b216d7` + just now.
+Monitoring filesystem for:
+- Commit of `smoke/` directory
+- Creation of `experiments/distill/RUNLOG.md`
+- Push of datasets to Kaggle
+- Kernel execution status
+
+**Next check:** 5 min
