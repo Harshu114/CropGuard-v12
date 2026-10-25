@@ -1,0 +1,177 @@
+{
+  "v12_raw01_seed1337_rerun": {
+    "rep1": {
+      "n_val": 151,
+      "macro_f1": 0.675142,
+      "top1": 0.708609,
+      "lesion_iou_050": 0.400368,
+      "lesion_iou_070": 0.421428,
+      "lesion_iou_090": 0.449882
+    },
+    "rep2": {
+      "n_val": 151,
+      "macro_f1": 0.684024,
+      "top1": 0.754967,
+      "lesion_iou_050": 0.406515,
+      "lesion_iou_070": 0.421268,
+      "lesion_iou_090": 0.433879
+    },
+    "stage_summary_rep1": {
+      "acc": 0.7086092715231788,
+      "macro_f1": 0.6751418744839798,
+      "per_class": {
+        "0": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 20
+        },
+        "1": {
+          "precision": 0.5625,
+          "recall": 0.42857142857142855,
+          "f1": 0.4864864864864865,
+          "support": 21
+        },
+        "2": {
+          "precision": 0.7741935483870968,
+          "recall": 0.7272727272727273,
+          "f1": 0.75,
+          "support": 33
+        },
+        "3": {
+          "precision": 0.9230769230769231,
+          "recall": 0.631578947368421,
+          "f1": 0.75,
+          "support": 19
+        },
+        "4": {
+          "precision": 0.72,
+          "recall": 0.9,
+          "f1": 0.8,
+          "support": 20
+        },
+        "5": {
+          "precision": 0.6,
+          "recall": 0.375,
+          "f1": 0.46153846153846156,
+          "support": 8
+        },
+        "6": {
+          "precision": 0.3157894736842105,
+          "recall": 0.42857142857142855,
+          "f1": 0.36363636363636365,
+          "support": 14
+        },
+        "7": {
+          "precision": 0.6818181818181818,
+          "recall": 0.9375,
+          "f1": 0.7894736842105263,
+          "support": 16
+        }
+      },
+      "lesion_iou": 0.42142801879092534,
+      "lesion_dice": 0.5929642770787569,
+      "best_thr": 0.7,
+      "sev_mae_predmasks": 0.24636517465114594,
+      "sev_mae_trueleaf": 0.2521907389163971,
+      "mean_pred_lesion_area": 30986.80078125,
+      "mean_true_lesion_area": 15670.3642578125,
+      "over_pred_ratio": 1.9774141986394127,
+      "n_valid_cls": 151,
+      "n_sev": 151,
+      "tag": "selected:raw",
+      "checkpoint": "/kaggle/working/noise/rep1/seed_1337/best_v12_raw.pt",
+      "selected_epoch": 35,
+      "selected_by": "val macro-F1 (tie-break lesion IoU)",
+      "input_norm": "raw01",
+      "seed": 1337,
+      "constant_severity_baseline_mae": 0.2293,
+      "constant_severity_baseline_protocol": "val split mean, filled-mask corpus",
+      "sev_beats_baseline": false
+    },
+    "stage_summary_rep2": {
+      "acc": 0.7549668874172185,
+      "macro_f1": 0.6840239943763026,
+      "per_class": {
+        "0": {
+          "precision": 0.9090909090909091,
+          "recall": 1.0,
+          "f1": 0.9523809523809523,
+          "support": 20
+        },
+        "1": {
+          "precision": 0.6363636363636364,
+          "recall": 0.6666666666666666,
+          "f1": 0.6511627906976745,
+          "support": 21
+        },
+        "2": {
+          "precision": 0.7941176470588235,
+          "recall": 0.8181818181818182,
+          "f1": 0.8059701492537313,
+          "support": 33
+        },
+        "3": {
+          "precision": 0.8235294117647058,
+          "recall": 0.7368421052631579,
+          "f1": 0.7777777777777778,
+          "support": 19
+        },
+        "4": {
+          "precision": 0.8947368421052632,
+          "recall": 0.85,
+          "f1": 0.8717948717948718,
+          "support": 20
+        },
+        "5": {
+          "precision": 1.0,
+          "recall": 0.125,
+          "f1": 0.2222222222222222,
+          "support": 8
+        },
+        "6": {
+          "precision": 0.38461538461538464,
+          "recall": 0.35714285714285715,
+          "f1": 0.37037037037037035,
+          "support": 14
+        },
+        "7": {
+          "precision": 0.6956521739130435,
+          "recall": 1.0,
+          "f1": 0.8205128205128205,
+          "support": 16
+        }
+      },
+      "lesion_iou": 0.4212676731451676,
+      "lesion_dice": 0.5928055370638681,
+      "best_thr": 0.7,
+      "sev_mae_predmasks": 0.2319149523973465,
+      "sev_mae_trueleaf": 0.24076473712921143,
+      "mean_pred_lesion_area": 28372.904296875,
+      "mean_true_lesion_area": 15670.3642578125,
+      "over_pred_ratio": 1.8106091109356068,
+      "n_valid_cls": 151,
+      "n_sev": 151,
+      "tag": "selected:raw",
+      "checkpoint": "/kaggle/working/noise/rep2/seed_1337/best_v12_raw.pt",
+      "selected_epoch": 42,
+      "selected_by": "val macro-F1 (tie-break lesion IoU)",
+      "input_norm": "raw01",
+      "seed": 1337,
+      "constant_severity_baseline_mae": 0.2293,
+      "constant_severity_baseline_protocol": "val split mean, filled-mask corpus",
+      "sev_beats_baseline": false
+    },
+    "delta": {
+      "macro_f1": 0.008882,
+      "top1": 0.046358,
+      "lesion_iou_050": 0.006147,
+      "lesion_iou_070": 0.00016,
+      "lesion_iou_090": 0.016003
+    },
+    "note_stage_summary_lesion_iou": {
+      "rep1": 0.421428,
+      "rep2": 0.421268
+    }
+  }
+}
