@@ -1,8 +1,8 @@
 # PROGRESS.md: CropGuard Research & Paper Fixes
 
-**Last Updated:** 2026-10-26 01:25 IST  
+**Last Updated:** 2026-10-26 01:31 IST  
 **Current Git Branch:** `paper-fixes`  
-**Current HEAD:** `de27023`  
+**Current HEAD:** `e092f3c`  
 **Working Directory:** `01_LIVE/CropGuard_Final` (with top-level layout in `CropGuard/`)
 
 ---
@@ -16,7 +16,8 @@
 | **B2: Pre-registration (Track 1 KD)** | **DONE** | Commit `bdbc600`, `experiments/distill/prereg.md` | Primary: Field val macro-$F_1$ (letterbox). Seeds: 42, 1337, 2024, 777, 9999. Accept iff mean gain $\ge +0.020$, $\ge 4/5$ seeds improve, max loss $\le -0.020$. Noise floor caveat included. |
 | **B3–B5: Distillation Drivers & Kaggle Runbook** | **DONE** | Commit `e1e5e6e`, `experiments/distill/` | `train_teacher.py` (EfficientNetV2-S), `train_student_kd.py` (CropGuard KD ON vs OFF), `RUNBOOK.md` with exact Kaggle commands and 2-session run order. |
 | **Track 2 (C1–C4): Paper Draft Reconciliation** | **DONE** | Commit `8ca80fe`, `paper/main.tex`, `paper/CHANGELOG.md` | Applied all approved fixes from `results/PAPER_FIXES.md`. Added "Strengths and Limitations" section. Compiled with `latexmk -pdf`: 28 pages, 0 errors. |
-| **Step 0: Pre-Flight Verification Proofs** | **DONE** | Commit pending, `experiments/distill/PRECHECK.md` | (a) Teacher split isolation verified (`train_teacher.py:54-107, 203-237`); (b) Augmentation view mismatch documented & online mode implemented; (c) Runtime budget (85-90 min/seed, 2-session concurrent schedule) documented. |
+| **Step 0: Pre-Flight Verification Proofs** | **DONE** | Commit `e092f3c`, `experiments/distill/PRECHECK.md` | (a) Teacher split isolation verified (`train_teacher.py:54-107, 203-237`); (b) Augmentation view mismatch documented & online mode implemented; (c) Runtime budget (85-90 min/seed, 2-session concurrent schedule) documented. |
+| **Step 1: Quota Audit & Execution Gate** | **STOPPED** | `experiments/distill/RESULT.md`, `kaggle quota` | `kaggle quota`: 27.44h/30.00h used, **2.56h remaining** (refresh 2026-10-31). 10-run experiment requires 14.83h (12.27h deficit). Pushing stopped per Rule 7. Sealed test sets untouched. |
 
 ---
 
@@ -46,6 +47,7 @@
 
 ## 3. Active Status & Next Steps
 
-- **Active Session State:** Step 0 pre-checks completed and documented in `experiments/distill/PRECHECK.md`.
-- **In Progress:** Kaggle execution under overnight authority (Teacher training $\to$ Student distillation and baseline runs).
-- **Next Step:** Push `harshalnandeshwar/cropguard-kd-teacher`, poll status, and launch concurrent student sessions.
+- **Active Session State:** Kaggle execution stopped per Rule 7 due to insufficient weekly GPU quota (2.56h remaining vs 14.83h required). Full audit in `experiments/distill/RESULT.md`.
+- **Sealed Test Integrity:** Sealed test sets (140 lab, 79 field) remain completely UNTOUCHED per Rule 4.
+- **Paper State:** Draft `paper/main.tex` is fully reconciled, compiled (28 pages, 0 errors), and ready.
+- **Next Step:** Awaiting weekly GPU quota refresh (2026-10-31) or alternative GPU compute to execute the pre-registered 10-run distillation suite.

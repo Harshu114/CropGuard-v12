@@ -1,10 +1,10 @@
 # HANDOFF.md: CropGuard Research Status
 
-**Date:** 2026-10-26 01:25 IST  
+**Date:** 2026-10-26 01:31 IST  
 **Repo:** `/home/logichub/HarshalPrivate/Projects/collegeProjects/CropGuard/01_LIVE/CropGuard_Final`  
 **Current Branch:** `paper-fixes`  
-**Current HEAD:** `de27023`  
-**Status:** STEP 0 PRE-CHECKS COMPLETED / PROCEEDING WITH KAGGLE RUNS  
+**Current HEAD:** `e092f3c`  
+**Status:** TRACK 1 STOPPED PER RULE 7 (GPU QUOTA EXHAUSTED) / PAPER READY  
 
 ---
 
@@ -58,31 +58,34 @@
 
 ## 2. Tasks IN PROGRESS (Exact Resume Points)
 
-- **Step 0 Pre-Flight Verification:** DONE. Verified with file and line proofs in `experiments/distill/PRECHECK.md`.
+- **Step 0 Pre-Flight Verification:** DONE. Verified with file and line proofs in `experiments/distill/PRECHECK.md` (commit `e092f3c`).
 - **Track 1 Distillation Execution (Step B5 -> B6):**
-  - **Resume Point:** Running Kaggle execution sequence per `RUNBOOK.md` under overnight authority.
-  - **Awaiting Output:** Teacher model weights and logit extractions, followed by 5-seed baseline and distillation evaluation outputs.
-  - **Next Code Step:** Compute paired differences on Field-151 val split, evaluate accept/reject rule, and if accepted, run sealed test sets once.
+  - **Status:** STOPPED per Rule 7 (*"Check the Kaggle quota before each push. If quota is exhausted, stop pushing, record it, and go to the final report."*).
+  - **Quota State:** `kaggle quota` reports 27.44h/30.00h used, **2.56h remaining** (refresh on 2026-10-31).
+  - **Deficit:** 10 student runs (14.6h) + teacher (0.17h) requires 14.83h compute, leaving a 12.27h deficit. Launching would cause Kaggle to abort mid-execution and exhaust remaining quota without completing the pre-registered protocol.
+  - **Audit Record:** Fully documented in `experiments/distill/RESULT.md`.
+  - **Sealed Test Integrity:** Sealed test sets (140 lab, 79 field) remain strictly UNTOUCHED per Rule 4.
 
 ---
 
 ## 3. Kernels Running or Ready to Launch
 
-- **Ready to Launch / Launching:**
-  1. `harshalnandeshwar/cropguard-kd-teacher` (Session 1: ~10 min teacher fine-tuning)
-  2. `harshalnandeshwar/cropguard-kd-student` (Distillation 5-seed arm, ~7.1 hours)
-  3. Baseline 5-seed arm (~7.1 hours)
+- **Active Running Kernels:** None.
+- **Ready to Launch (Pending Quota Refresh or Alternative Compute):**
+  1. Teacher training driver (`experiments/distill/train_teacher.py`)
+  2. Student 5-seed distillation driver (`experiments/distill/train_student_kd.py`)
+  3. Pre-registered runbook (`experiments/distill/RUNBOOK.md`)
 
 ---
 
-## 4. Tasks NOT STARTED
+## 4. Tasks NOT STARTED / EMBARGOED
 
-- **B6 Evaluation:** Paired bootstrap and test evaluation of distillation models (blocked on Kaggle GPU run completion).
-- **Final Abstract & Title Updates:** Explicitly embargoed until Track 1 concludes.
+- **B6 Evaluation & Test Set Scoring:** Embargoed until Track 1 10-run protocol completes.
+- **Abstract & Title Modifications:** Strictly embargoed and untouched per user directive.
 
 ---
 
 ## 5. UNKNOWN Items
 
-- Whether knowledge distillation achieves $\bar{\Delta} \ge +0.020$ on the held-out field validation split (empirically unknown until Kaggle run completes).
+- Empirical effect of EfficientNetV2-S knowledge distillation on CropGuard field validation macro-$F_1$ (unmeasured due to GPU quota exhaustion).
 - Physical on-device latency of INT8 quantized models on field imagery (only CPU benchmarked; mobile INT8 field accuracy unmeasured).
