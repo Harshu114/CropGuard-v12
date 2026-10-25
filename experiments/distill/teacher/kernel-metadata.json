@@ -1,5 +1,5 @@
 {
-  "id": "ganrajlongadge/cropguard-kd-teacher",
+  "id": "harshuu114/cropguard-kd-teacher",
   "title": "CropGuard KD Teacher",
   "code_file": "train_teacher.py",
   "language": "python",
@@ -12,8 +12,10 @@
     "gpu"
   ],
   "dataset_sources": [
-    "ganrajlongadge/cropguard-v7-diagnostics-input",
-    "ganrajlongadge/cropguard-plantdoc-tomato-train"
+    "harshuu114/cropguard-kd-code",
+    "harshuu114/cropguard-benchmark-corpus",
+    "harshuu114/cropguard-plantdoc-tomato-train",
+    "harshuu114/cropguard-field-split"
   ],
   "kernel_sources": [],
   "competition_sources": [],

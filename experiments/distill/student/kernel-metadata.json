@@ -1,0 +1,25 @@
+{
+  "id": "harshuu114/cropguard-kd-student",
+  "title": "CropGuard KD Student",
+  "code_file": "train_student_kd.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_tpu": false,
+  "enable_internet": true,
+  "keywords": [
+    "gpu"
+  ],
+  "dataset_sources": [
+    "harshuu114/cropguard-kd-code",
+    "harshuu114/cropguard-benchmark-corpus",
+    "harshuu114/cropguard-plantdoc-tomato-train",
+    "harshuu114/cropguard-field-split"
+  ],
+  "kernel_sources": [
+    "harshuu114/cropguard-kd-teacher"
+  ],
+  "competition_sources": [],
+  "model_sources": []
+}
