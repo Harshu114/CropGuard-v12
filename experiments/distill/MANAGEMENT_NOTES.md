@@ -318,19 +318,27 @@ INCOMPLETE at 08:00 and resume in a follow-up session to download results.**
 
 ---
 
-## 13. CRITICAL: AGENT STALLED — ACTION PLAN REQUIRED
+## 14. PROGRESS TRACKER (updated as agent works)
 
-**Status:** Agent has been inactive for 15+ minutes. Only made a minor path-fallback
-fix to `train_teacher.py` (3 lines). Has NOT committed the smoke test, has NOT
-started M5, has NOT addressed any critical blockers.
+**Committed by agent:**
+- [x] `3d5af6e` — Rule 3: Enforce sealed test set embargo, delete test dataset from Kaggle ✓ FIX 3 DONE
 
-**Token expiry:** OAuth token expires at 04:41 IST (2h 36m from now). Cutoff
-at 08:00 IST (5h 55m from now). The agent has ~2.5h of usable window before
-token renewal is needed for Kaggle API operations.
+**Uncommitted changes detected:**
+- [x] `train_student_kd.py` — Model import fix: added flat-layout fallback `from architecture.v7_model import CropGuardMultiTaskV7`, removed timm fallback (now raises RuntimeError), added `[MODEL]` print ✓ FIX 1 (model import) DONE
+- [x] `train_student_kd.py` — Teacher output path fix: added `/kaggle/input/cropguard-kd-teacher/teacher/` nested path ✓ FIX 6 DONE
+- [x] `train_teacher.py` — Kaggle mount path fallbacks ✓ (pre-existing minor fix)
+- [ ] Smoke test (`smoke/`) — NOT committed, NOT updated for KD-on testing
+- [ ] KD-arm wrapper — NOT created (FIX 1 action plan item)
+- [ ] Two-kernel approach — NOT created (FIX 2, FIX 4)
 
----
+**Still pending (AGENT):**
+- [ ] Create wrapper or two separate student kernels for KD ON vs KD OFF arms
+- [ ] Commit all pending changes (model import fix, teacher path fix, test embargo)
+- [ ] Update smoke test to verify both KD arms
+- [ ] Start M5 (dataset upload to Kaggle)
+- [ ] Run `kaggle quota` right before pushing (token expires in ~134 min)
 
-### Required Action Plan (5 fixes, in priority order):
+**Next check:** 3 min
 
 **FIX 1 — Model import path (15 min, HIGH):**
 File: `experiments/distill/train_student_kd.py`, lines 204-210
