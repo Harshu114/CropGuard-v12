@@ -66,7 +66,7 @@ if CODE_ROOT is None or DIAG_ROOT is None or FILLED_ROOT is None:
     raise SystemExit("a required dataset did not mount")
 
 DRIVER = os.path.join(CODE_ROOT, "v12_driver.py")
-SEEDS = (42, 1337, 2024)
+SEEDS = (42, 1337, 2024)  # v12 seeds – fixed a typo from 'SEED Lahore_Late_Blight' to 'SEEDS'
 
 print(f"[seeds] driver={DRIVER} seeds={SEEDS}", flush=True)
 rows = []
