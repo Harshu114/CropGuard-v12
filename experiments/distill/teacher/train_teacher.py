@@ -251,6 +251,7 @@ def main():
         args.corpus_root,
         os.environ.get("CROPGUARD_CORPUS_ROOT"),
         "/kaggle/input/cropguard-benchmark-corpus",
+        "/kaggle/input/datasets/harshuu114/cropguard-benchmark-corpus",
         "/kaggle/input/cropguard-v7-diagnostics-input",
         "/home/logichub/.cache/staging_harshuu114/cropguard-benchmark-corpus",
         "/tmp/diag_dl/data"
@@ -259,6 +260,7 @@ def main():
         args.field_split_csv,
         os.environ.get("CROPGUARD_SPLIT_CSV"),
         "/kaggle/input/cropguard-field-split/split.csv",
+        "/kaggle/input/datasets/harshuu114/cropguard-field-split/split.csv",
         "/home/logichub/.cache/staging_harshuu114/cropguard-field-split/split.csv",
         "artifacts/field_val_split_v1/split.csv"
     ])
@@ -266,6 +268,7 @@ def main():
         args.field_img_dir,
         os.environ.get("CROPGUARD_PD_ROOT"),
         "/kaggle/input/cropguard-plantdoc-tomato-train",
+        "/kaggle/input/datasets/harshuu114/cropguard-plantdoc-tomato-train",
         "/home/logichub/.cache/staging_harshuu114/cropguard-plantdoc-tomato-train",
         "/tmp/pdtrain_dl"
     ])

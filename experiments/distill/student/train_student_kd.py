@@ -39,10 +39,21 @@ from torch.utils.data import Dataset, DataLoader
 from torchvision import transforms, models
 from PIL import Image
 
-# Add repo root to sys.path
+# Add repo root and code dataset mounts to sys.path
 _HERE = os.path.dirname(os.path.abspath(__file__))
 _REPO = os.path.dirname(os.path.dirname(_HERE))
-for p in [_REPO, _HERE, os.path.join(_REPO, "model/architecture"), os.path.join(_REPO, "model/training")]:
+for p in [
+    _REPO,
+    _HERE,
+    os.path.join(_REPO, "model/architecture"),
+    os.path.join(_REPO, "model/training"),
+    os.path.join(_HERE, "architecture"),
+    os.path.join(_HERE, "training"),
+    "/kaggle/input/cropguard-kd-code",
+    "/kaggle/input/datasets/harshuu114/cropguard-kd-code",
+    "/kaggle/input/cropguard-kd-code/architecture",
+    "/kaggle/input/datasets/harshuu114/cropguard-kd-code/architecture",
+]:
     if os.path.exists(p) and p not in sys.path:
         sys.path.insert(0, p)
 
@@ -199,15 +210,25 @@ def run_seed(seed, kd_active, args, corpus_root, field_split_csv, field_img_dir,
     train_loader = DataLoader(ImageDataset(train_items, transform=train_tf), batch_size=args.batch_size, shuffle=True, num_workers=2)
     field_val_loader = DataLoader(ImageDataset(field_val_items, transform=letterbox_tf), batch_size=args.batch_size, shuffle=False, num_workers=2)
 
-    # Try building full CropGuardMultiTask model or fallback to timm FasterNet-T0
+    # Try building full CropGuardMultiTask model (supporting flat and nested layouts)
     student = None
     try:
-        from model.architecture.v7_model import CropGuardMultiTaskV7
-        student = CropGuardMultiTaskV7(num_classes=NC)
+        from architecture.v7_model import CropGuardMultiTaskV7
+        student = CropGuardMultiTaskV7(nc=NC, pretrained=True)
+        print("[MODEL] CropGuardMultiTaskV7 loaded (architecture.v7_model)")
+    except (ImportError, ModuleNotFoundError):
+        try:
+            from model.architecture.v7_model import CropGuardMultiTaskV7
+            student = CropGuardMultiTaskV7(nc=NC, pretrained=True)
+            print("[MODEL] CropGuardMultiTaskV7 loaded (model.architecture)")
+        except (ImportError, ModuleNotFoundError):
+            from v7_model import CropGuardMultiTaskV7
+            student = CropGuardMultiTaskV7(nc=NC, pretrained=True)
+            print("[MODEL] CropGuardMultiTaskV7 loaded (flat v7_model)")
     except Exception as e:
-        print(f"Note: Using torchvision/timm FasterNet student: {e}")
-        import timm
-        student = timm.create_model("fasternet_t0", pretrained=True, num_classes=NC)
+        raise RuntimeError(
+            f"Cannot load student model: {e}. Fix import path before Kaggle run."
+        )
 
     student = student.to(device)
 
@@ -334,6 +355,7 @@ def main():
         args.corpus_root,
         os.environ.get("CROPGUARD_CORPUS_ROOT"),
         "/kaggle/input/cropguard-benchmark-corpus",
+        "/kaggle/input/datasets/harshuu114/cropguard-benchmark-corpus",
         "/kaggle/input/cropguard-v7-diagnostics-input",
         "/home/logichub/.cache/staging_harshuu114/cropguard-benchmark-corpus",
         "/tmp/diag_dl/data"
@@ -342,6 +364,7 @@ def main():
         args.field_split_csv,
         os.environ.get("CROPGUARD_SPLIT_CSV"),
         "/kaggle/input/cropguard-field-split/split.csv",
+        "/kaggle/input/datasets/harshuu114/cropguard-field-split/split.csv",
         "/home/logichub/.cache/staging_harshuu114/cropguard-field-split/split.csv",
         "artifacts/field_val_split_v1/split.csv"
     ])
@@ -349,27 +372,64 @@ def main():
         args.field_img_dir,
         os.environ.get("CROPGUARD_PD_ROOT"),
         "/kaggle/input/cropguard-plantdoc-tomato-train",
+        "/kaggle/input/datasets/harshuu114/cropguard-plantdoc-tomato-train",
         "/home/logichub/.cache/staging_harshuu114/cropguard-plantdoc-tomato-train",
         "/tmp/pdtrain_dl"
     ])
     teacher_weights = find_first_existing([
         args.teacher_weights,
+        os.environ.get("CROPGUARD_TEACHER_WEIGHTS"),
+        "/kaggle/input/cropguard-kd-teacher/teacher/teacher_best.pt",
         "/kaggle/input/cropguard-kd-teacher/teacher_best.pt",
+        "/kaggle/input/datasets/harshuu114/cropguard-kd-teacher/teacher/teacher_best.pt",
+        "/kaggle/input/datasets/harshuu114/cropguard-kd-teacher/teacher_best.pt",
         "/kaggle/working/teacher/teacher_best.pt",
+        "/kaggle/working/teacher_best.pt",
+        "/tmp/teacher_out/teacher/teacher_best.pt",
         "/tmp/teacher_out/teacher_best.pt"
     ])
     teacher_logits = find_first_existing([
         args.teacher_logits,
+        os.environ.get("CROPGUARD_TEACHER_LOGITS"),
+        "/kaggle/input/cropguard-kd-teacher/teacher/teacher_logits.pt",
         "/kaggle/input/cropguard-kd-teacher/teacher_logits.pt",
+        "/kaggle/input/datasets/harshuu114/cropguard-kd-teacher/teacher/teacher_logits.pt",
+        "/kaggle/input/datasets/harshuu114/cropguard-kd-teacher/teacher_logits.pt",
         "/kaggle/working/teacher/teacher_logits.pt",
+        "/kaggle/working/teacher_logits.pt",
+        "/tmp/teacher_out/teacher/teacher_logits.pt",
         "/tmp/teacher_out/teacher_logits.pt"
     ])
     args.teacher_weights = teacher_weights
     args.teacher_logits = teacher_logits
 
-    print(f"Distillation active: {args.kd}")
+    # Resolve KD active from env or CLI
+    kd_env = os.environ.get("CROPGUARD_KD_MODE", "").upper()
+    if kd_env == "ON":
+        kd_active = True
+    elif kd_env == "OFF":
+        kd_active = False
+    else:
+        kd_active = args.kd
+
+    if kd_active:
+        assert args.teacher_weights is not None or args.teacher_logits is not None, (
+            "Distillation requested (KD ON) but neither teacher_weights nor teacher_logits could be found!"
+        )
+
+    # Resolve out_dir and seeds from env or args
+    out_dir = os.environ.get("CROPGUARD_WORK_DIR", args.out_dir)
+    args.out_dir = out_dir
+
+    if "CROPGUARD_SEED" in os.environ:
+        seeds = [int(os.environ["CROPGUARD_SEED"])]
+    else:
+        seeds = args.seeds
+
+    print(f"Distillation active: {kd_active}")
     print(f"Alpha: {args.alpha}, Temperature: {args.temperature}")
-    print(f"Seeds: {args.seeds}")
+    print(f"Seeds: {seeds}")
+    print(f"Out dir: {args.out_dir}")
     print(f"Teacher weights: {args.teacher_weights}")
     print(f"Teacher logits: {args.teacher_logits}")
     print(f"Corpus root: {corpus_root}")
@@ -380,8 +440,8 @@ def main():
     print(f"Device: {device}")
 
     all_seed_metrics = []
-    for s in args.seeds:
-        m = run_seed(s, args.kd, args, corpus_root, field_split_csv, field_img_dir, device)
+    for s in seeds:
+        m = run_seed(s, kd_active, args, corpus_root, field_split_csv, field_img_dir, device)
         all_seed_metrics.append(m)
 
     summary_path = os.path.join(args.out_dir, "summary.json")
