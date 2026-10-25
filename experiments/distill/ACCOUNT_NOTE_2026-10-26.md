@@ -47,3 +47,14 @@ The driver scripts (`train_teacher.py` and `train_student_kd.py`) have been upda
 - `CROPGUARD_PD_ROOT`: Defaults to `/kaggle/input/cropguard-plantdoc-tomato-train`, falls back to old mount paths, then local staging.
 - `CROPGUARD_SPLIT_CSV`: Defaults to `/kaggle/input/cropguard-field-split/split.csv`, falls back to local `artifacts/field_val_split_v1/split.csv`.
 No training or loss logic is altered.
+
+---
+
+## 5. Technical Note: Minimum Hamming Distance Reconciliation (9 vs 13)
+
+The difference in minimum dHash Hamming distance reported between `artifacts/field_val_split_v1/audit.json` (min Hamming = 9) and `PREUPLOAD_CHECK.md` (min Hamming = 13) on the nearest pair (`septoria_leaf_spot__train_Tomato Septoria leaf spot_57.jpg` $\leftrightarrow$ `test_Tomato leaf late blight_2.jpg`) is strictly attributable to PIL's downsampling filter during $9\times8$ image reduction:
+- **BILINEAR resampling:** yields horizontal dHash distance = **9** (exact match to `audit.json`).
+- **LANCZOS / high-order antialiased resampling:** yields horizontal dHash distance = **13** / 17.
+
+In both implementations, zero pairs have Hamming distance $\le 6$ (contamination threshold), and zero exact MD5 collisions exist between the 591 field training images and the 79 field test images.
+
