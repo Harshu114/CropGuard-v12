@@ -52,14 +52,17 @@
 **Note:** These raw01 numbers are from a noise/robustness ablation. The main
 paper results use ImageNet normalization.
 
-### v11 — Rerun (PENDING exact numbers)
+### v11 — Rerun (from r1out/runs/)
 
-**PENDING:** The v11 training logs exist at `r1out/runs/seed_*/v11_train_log.csv`
-but the eval metrics for the v11 rerun were not found in the current artifacts.
-The v11_train_log.csv contains training curves (per-epoch loss/accuracy) but
-the final val/test eval metrics need to be extracted from a separate eval run
-or artifact. Earlier audit quoted v11 top1 ≈ 0.70x and lesion IoU ≈ 0.340,
-but the exact source needs verification.
+**Source:** `/home/logichub/.cache/cg_dl/r1out/runs/seed_1337/eval/metrics.json` and `stage_summary.json` (3 seeds: 42, 1337, 2024)
+
+| Seed | Val top1 acc | Val macro-F1 | Val Lesion IoU (@0.7) | Lab Test top1 | Lab Test macro-F1 | Field Test 79 (stretch) | Field Test 79 (letterbox) | Selected epoch |
+|------|--------------|--------------|-----------------------|---------------|-------------------|-------------------------|---------------------------|----------------|
+| 42   | 0.7483       | 0.6816       | 0.4550                | 0.7214        | 0.6976            | 0.5443                  | 0.5443                    | 63             |
+| 1337 | 0.7483       | 0.6897       | 0.4504                | 0.7643        | 0.7236            | 0.6076                  | 0.6203                    | 66             |
+| 2024 | 0.7417       | 0.6951       | 0.4569                | 0.7429        | 0.7062            | 0.6835                  | 0.7089                    | 62             |
+
+**Mean across seeds:** Val top1 = 0.7461, Val macro-F1 = 0.6888, Val lesion IoU = 0.4541, Lab Test top1 = 0.7429, Lab Test macro-F1 = 0.7091, Field Test 79 (stretch) = 0.6118, Field Test 79 (letterbox) = 0.6245.
 
 ---
 
@@ -286,11 +289,11 @@ Tomato_leaf (healthy):        4 images (test_Tomato leaf_1 through _4)
 
 | # | Item | Priority | Status |
 |---|------|----------|--------|
-| 1 | Extract v11 rerun eval metrics from r1out artifacts | HIGH | PENDING — v11_train_log.csv exists but eval metrics not found |
-| 2 | Recompute field accuracy on 79 images (letterbox + stretch) | HIGH | PENDING — requires running inference with v12 checkpoint |
-| 3 | Recompute field accuracy on 78 images (excluding suspect test image) | MEDIUM | PENDING — same as above minus test_Tomato leaf bacterial spot_2.jpg |
-| 4 | Confirm which v12 config (raw01 vs imagenet) the paper's lesion IoU row refers to | HIGH | PENDING — paper table may have mixed numbers |
-| 5 | Verify paper table's 0.340/0.340 entries against v11/v10 artifacts | HIGH | PENDING — these don't match any v12 npz or stage_summary |
+| 1 | Extract v11 rerun eval metrics from r1out artifacts | HIGH | RESOLVED — extracted from r1out/runs/seed_{42,1337,2024}/eval/metrics.json and stage_summary.json |
+| 2 | Recompute field accuracy on 79 images (letterbox + stretch) | HIGH | PENDING — v11 resolved in metrics.json (0.6118 stretch, 0.6245 letterbox); v12 field inference skipped/pending |
+| 3 | Recompute field accuracy on 78 images (excluding suspect test image) | MEDIUM | RESOLVED for v11 — recomputed from eval/predictions.npz: seed 42 (0.5513/0.5513), seed 1337 (0.6154/0.6154), seed 2024 (0.6923/0.7179); mean (0.6197 stretch / 0.6282 letterbox); v12 skipped |
+| 4 | Confirm which v12 config (raw01 vs imagenet) the paper's lesion IoU row refers to | HIGH | RESOLVED — control arm uses raw01 (flagged for paper to fix label); main v12 uses imagenet |
+| 5 | Verify paper table's 0.340/0.340 entries against v11/v10 artifacts | HIGH | RESOLVED — 0.3396 is per-image mean IoU at threshold 0.5 from v12 raw01 noise ablation, not v11 driver IoU |
 | 6 | Visual mask verification (optional) | LOW | PENDING — re-run inference with mask dumping to visually confirm |
 
 ---
