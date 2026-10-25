@@ -25,6 +25,17 @@ mobile/.packages
 tmp/
 .DS_Store
 
+# ---- LaTeX build junk ----
+paper/*.aux
+paper/*.bbl
+paper/*.blg
+paper/*.fdb_latexmk
+paper/*.fls
+paper/*.out
+paper/*.toc
+paper/*.synctex.gz
+
+
 # ---- model checkpoint blobs (1 GB; tracked via WEIGHTS_MANIFEST.json) ----
 # Cover every depth: the per-version subdirs (v7/, v9/, v10/, reference/...) hold
 # the same kind of blobs, so without the `**` rules a `git add -A` sweeps in

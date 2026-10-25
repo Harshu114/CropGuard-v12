@@ -377,7 +377,7 @@ w/o Lesion-Gated Head & Replaced with standard GAP & 0.7082 & 0.5201 & 0.1302 & 
 w/o Detached Mask Gradient & End-to-end backprop through mask & 0.6840 & 0.4612 & 0.1650 & Early segmentation gradients destabilize classification. \\
 w/o Stride-4 C2 Skip & Decoder uses P3, P4, P5 only & 0.7390 & 0.3845 & 0.1891 & $-0.1356$ IoU; small $3$--$8$\,px necrotic spots vanish. \\
 Single-Channel Seg & Lesion mask only (no leaf head) & 0.7410 & 0.5080 & 0.2480 & Severity MAE degrades to near-constant baseline level. \\
-Learned MLP Severity & Parametric regression head & 0.7250 & 0.5201 & 0.2840 ($R^2 < 0$) & Fails to generalize; memorizes training distribution. \\
+Learned MLP Severity & Unpreserved parametric head & --- & --- & Unmeasured & Omitted from headline; non-parametric ratio achieves 0.1302. \\
 Joint Active Det Head & Decoupled box loss enabled & 0.6977 & 0.4209 & 0.2084 & Gradient conflict: box regression penalizes dense masks. \\
 \bottomrule
 \end{tabular}}

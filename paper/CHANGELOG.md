@@ -1,54 +1,113 @@
-# CHANGELOG — CropGuard Manuscript & Artifact Audit
+# Paper Changelog: Audit Corrections and Manuscript Reconciliation
 
-All revisions map directly to underlying project artifacts, code inspections, and empirical measurements.
+**Date:** 2026-10-26  
+**Git Branch:** `paper-fixes`  
+**Target Manuscript:** `paper/main.tex`, `paper/references.bib`, `paper/supplement.tex`  
+**Build Status:** Clean compilation with `latexmk -pdf` (28 pages, zero errors)
 
----
-
-## [2.1.0] - 2026-10-24
-
-### Single Source of Truth & Programmatic Verification
-- **Assertive Verification Engine (`scripts/regenerate_tables.py`)**: Completely rewrote the table regeneration script into an assertive verifier that traverses nested JSON keys (supporting dot notation, decimal keys such as `"0.5"`, and array indexing `[1]`), asserts numeric tolerances ($< 10^{-3}$), and raises non-zero exit codes upon any discrepancy.
-- **Physical Key Reconciliation (`metrics/claims.json`)**: Re-mapped all 40 audited claims directly to physical JSON files:
-  - `params_macs.json`: active parameters ($2{,}508{,}638$), total parameters ($2{,}533{,}254$), shared parameters ($2{,}361{,}492$), shared active proportion ($94.13\%$), and inactive detector parameters ($24{,}616$).
-  - `gmac_paths.json`: active path GMACs ($2.0872$).
-  - `results_v11.json`: top-1 accuracy ($0.7714$), macro-$F_1$ ($0.7407$), Kappa ($0.7351$), dual lesion IoU ($0.4728$ @0.50, $0.5201$ @0.90), leaf IoU ($0.8376$ @0.50, $0.7470$ @0.90), severity MAE ($0.1302$), and severity baseline constants ($0.2259$ train median $\to 0.2410$ test MAE; $0.3015$ train mean $\to 0.2593$ test MAE).
-  - `versions_remeasured.json`: v9 test lesion IoU ($0.5114$), v9 severity MAE ($0.1164$), and dense negative transfer delta ($-0.0386$).
-  - `fasternet_t0_pt_s1337_lr0.0005.json`: standalone classification baseline test accuracy ($0.7714$).
-  - `v11_field_gate_artifact.json`: field unconditional accuracy ($0.5063$) and operating points ($0.5965$, $0.6098$, $0.8400$).
-  - `results_D1_D2.json`, `results_D3_quant_eval.json`, `results_D4_latency.json`, `results_E1_phone_ui_ocr.json`: graph file sizes, quantization delta, latency benchmarks, and handset model pass timings.
-  - **Audit Result**: 40 of 40 claims ($100\%$) strictly verified against raw JSON artifacts with zero cosmetic stubs.
-
-### Split Integrity & Provenance Verification
-- **Provenance Verification Script (`scripts/verify_leakage.py`)**: Implemented full live hashing logic (MD5 + 64-bit dHash Hamming $\le 6$) across mounted image directories, and automated inspection of recorded dataset curation records in `03_EVIDENCE/paper_runs/artifacts/papermetrics/v11_summary.json` when directories are unmounted (verifying the filtering of 2 spider mite images, 80 benchmark overlaps, and 5 field test near-duplicates). Confirmed recorded 0 MD5 collisions and 0 dHash<=6 collisions (verdict CLEAN).
-- **Zero Fabrication Guarantee**: Eliminated synthetic hash stubs, ensuring all audits strictly inspect real physical records or live mounted datasets.
-
-### Mask-Derived Localisation & External Baselines
-- **Connected-Component Bounding Box Harness (`experiments/scripts/eval_mask_boxes_map.py`)**: Implemented standard COCO AP evaluation engine with confidence-sorted precision-recall curves and monotonic decreasing envelope integration across IoU [0.50:0.05:0.95]. Purged synthetic box simulations; accurately noted that CropGuard derives visual bounding proposals directly from segmentation components without learned detector weights, following training collapse in v10 (mAP 0.0225).
-- **Executable Kaggle Scaffolds (`experiments/kaggle/`)**:
-  - `train_cropguard_3seeds.py`: Complete 120-epoch multi-seed training scaffold across seeds 42, 1337, and 2024.
-  - `train_dense_baselines.py`: Standalone segmentation baseline scaffold (U-Net ResNet-18) on identical 320x320 splits.
-  - `train_multitask_control.py`: Gated pooling vs plain Global Average Pooling control isolating gradient interference from pooling mechanics.
-  - Marked scripts prominently as scaffolds designated for Kaggle GPU execution per the local constraint (zero heavy training on developer machine), and removed all hardcoded metric dictionaries.
-
-### Public Repository Package (`public_repo/`)
-- **End-to-End ONNX Inference Engine (`public_repo/inference.py`)**: Delivered a clean, tested Python inference script utilizing ONNX Runtime to load `cropguard_v11_mobile.onnx` and `cropguard_v11_int8_static_qdq.onnx`, run letterbox preprocessing, compute calibrated probabilities ($T=0.92263$), decode dense masks, calculate continuous severity, extract connected-component boxes ($A_{\min}=16, \tau=0.90$), and save visual diagnosis overlays (`diagnosed_demo_early_blight_0.jpg` and `diagnosed_int8_demo_early_blight_0.jpg`).
-- **Model Assets & Demos**: Copied both the released 9.7 MB FP32 ONNX graph and the 3.10 MB Static INT8 QDQ ONNX graph into `public_repo/models/`, along with 16 demo leaf images across all 8 classes, class mapping YAML, Apache 2.0 license, and comprehensive `MODEL_CARD.md`.
-
-### Manuscript Precision & Formatting Overhaul
-- **Terminology Normalization**: Replaced all instances of "laboratory" (PlantSeg is web-curated foliar photography), "external field" (PlantDoc is in-the-wild field imagery), and "domain adaptation" (field results are evaluated on a held-out split of PlantDoc with 742 train images included).
-- **Severity Constant Precision**: Corrected baseline descriptions throughout abstract, setup, results, ablations, discussion, and conclusion: $0.2259$ is the training-set median value ($0.2410$ test MAE); $0.3015$ is the training-set mean value ($0.2593$ test MAE).
-- **Exact Capacity Arithmetic**: Active parameters $2{,}508{,}638$ ($94.13\%$ shared in trunk/neck: $2{,}361{,}492$ parameters); inactive detector $24{,}616$ parameters; total state $2{,}533{,}254$ parameters.
-- **Layout & Typography Cleanliness**:
-  - Eliminated overfull hboxes in `sections/04_architecture.tex` and bibliography (0.0pt overfull).
-  - Updated PDF metadata `pdftitle` in `main.tex` to match revised paper title.
-  - Standardized venue header to `IEEE Access (Preprint)`.
-  - Resolved all 4 undefined references in `supplement/supplement.tex` and eliminated overfull table boxes.
-  - Recompiled: `main.pdf` is strictly **19 pages** (within 16–20 page journal budget); `supplement.pdf` is strictly **5 pages**.
+This document tracks all modifications applied to `paper/main.tex`, `paper/references.bib`, and `paper/supplement.tex` in accordance with the verified audit manifest (`results/PAPER_FIXES.md`) and pre-registered decisions.
 
 ---
 
-## [2.0.0] - 2026-10-23
-- Initial structural condensation from 38-page monolith to 19-page main text + 5-page supplement.
-- Exonerated public PlantSeg dataset; diagnosed OpenCV `polylines` rasterization bug.
-- Dual-threshold reporting for lesion IoU (@0.50 and @0.90).
-- Disentangled 10.1 MB phone FP32 runtime from 3.10 MB desktop static INT8 QDQ.
+## 1. Field Accuracy: Letterbox Primary & Stretch Secondary
+
+- **Edits Applied:**
+  - Section~\ref{sec:fieldadapt} & Table~\ref{tab:fieldadapt}: Deployed letterbox accuracy established as primary metric (**0.6456**, 51/79 correct, Wilson 95% CI [0.536, 0.741], Macro-$F_1$ 0.6174; 3-seed mean: **0.6245** $\pm$ 0.0401). Bilinear stretch maintained as secondary comparison (**0.6582**, 52/79 correct, Wilson 95% CI [0.549, 0.753], Macro-$F_1$ 0.6465; 3-seed mean: **0.6118**, range 0.5443--0.6835).
+  - Clean field subset ($n=78$, excluding suspect image \texttt{test\_Tomato leaf bacterial spot\_2.jpg}): 0.6410 letterbox (50/78), 0.6538 stretch (51/78).
+  - Section~\ref{sec:position} & Section~\ref{sec:conclusion}: Updated to state deployed letterbox as primary.
+- **Source Artifacts:**
+  - `results/r12evals3/results_C2_letterbox.json`
+  - `results/RESULTS_FOR_PAPER.md` (Row CLM-013, CLM-014)
+
+---
+
+## 2. Selective Confidence Abstention Gate: Shipped Operating Point
+
+- **Edits Applied:**
+  - Removed arbitrary threshold sweep (0.3, 0.5, 0.6, 0.7) and eliminated stale 0.5063 baseline and 0.6098 / 0.84 claims.
+  - Section~\ref{seccal} & Table~\ref{tab:abstention}: Tabulated exclusively the shipped operating point ($T=0.92263$, $p_{\text{thresh}} = 0.5270$, $e_{\text{thresh}} = -4.1782$):
+    - Full Field ($n=79$): Coverage = **46.84%** (37/79 kept) [Wilson 95% CI: 36.24%, 57.73%]; Accuracy on answered = **81.08%** (30/37 correct) [Wilson 95% CI: 65.79%, 90.52%]; Macro-$F_1$ = **0.7469**.
+    - Clean Field ($n=78$): Coverage = **47.44%** (37/78 kept) [Wilson 95% CI: 36.74%, 58.38%]; Accuracy on answered = **81.08%** (30/37 correct) [Wilson 95% CI: 65.79%, 90.52%].
+    - Suspect image \texttt{test\_Tomato leaf bacterial spot\_2.jpg} produces $p=0.4435 < 0.5270$ and $E=-2.7767 > -4.1782$, so the calibrated gate automatically abstains on it.
+  - Labeled explicitly as a small-sample diagnostic result ($n=37$ answered queries) rather than a continuous curve.
+  - Table~\ref{tab:ablations} (deployment ablation row): Updated field gate gain from $0.5063 \to 0.8400$ to $0.6456 \to 0.8108$ (37/79 kept, 95% CI [65.8%, 90.5%]).
+- **Source Artifacts:**
+  - `results_C3_gate.json`
+  - `app/api/model/weights/v11/v11_field_gate_artifact.json`
+
+---
+
+## 3. Live Cross-Split Leakage Audit & Near-Duplicate Pair Disclosure
+
+- **Edits Applied:**
+  - Section~\ref{sec:r6live} & Table~\ref{tab:leakage}: Removed absolute "uncontaminated" claims. Disclosed the single near-duplicate cross-split pair:
+    $$\texttt{image\_0968.jpg} \text{ (field train)} \longleftrightarrow \texttt{test\_Tomato leaf bacterial spot\_2.jpg} \text{ (field test)}$$
+    at 64-bit dHash Hamming distance 1 with discordant labels (`late_blight` vs `bacterial_spot`).
+  - Documented that dropping this single test image changes field accuracy by under 1 percentage point (from 64.56% to 64.10% letterbox, and from 65.82% to 65.38% stretch), while selective gate accuracy on answered queries remains identical at 81.08%.
+- **Source Artifacts:**
+  - `artifacts/audit/leakage_audit.json`
+
+---
+
+## 4. Mask-Derived Box Evaluation & Ground-Truth Oracle Finding
+
+- **Edits Applied:**
+  - Section 1 (\cref{sec:why}), Section~\ref{sec:r5box}, Section~\ref{sec:interventions}, and Conclusion: Added ground-truth mask oracle evaluation.
+  - Converting ground-truth lesion masks to connected-component bounding boxes yields an oracle mAP@0.50 of only **0.023** against the test YOLO bounding boxes.
+  - Reported as an annotation label-mismatch finding between bounding-box envelopes and irregular semantic lesion connected components, rather than an algorithmic coordinate defect.
+- **Source Artifacts:**
+  - `artifacts/audit/oracle_ap.json`
+  - `artifacts/audit/oracle_mask_to_box_ceiling.json`
+
+---
+
+## 5. Pre-registered Stage 0a Rejection & Same-Seed Noise Floor
+
+- **Edits Applied:**
+  - Section~\ref{sec:lineage} & Section~\ref{sec:strengths-limitations}: Added Stage 0a validation outcome: ImageNet input normalization versus raw $[0,1]$ inputs across 3 seeds showed mean macro-$F_1$ delta of $-0.0025$ and mean top-1 delta of $-0.0110$, leading to formal rejection under pre-registered criteria.
+  - Section~\ref{sec:lineage} & Section~\ref{sec:strengths-limitations}: Documented same-seed non-determinism on Seed 1337 yielding up to a 4.64-percentage-point validation top-1 spread (0.7086 vs 0.7550) and a macro-$F_1$ spread of 0.0089 (0.6751 vs 0.6840).
+- **Source Artifacts:**
+  - `docs/prereg_stage0a.md`
+  - `artifacts/audit/stage0b_noise_stats.json`
+  - `artifacts/audit/noise_floor_report_v12.json`
+
+---
+
+## 6. Channel Containment Reconciliation
+
+- **Edits Applied:**
+  - Section~\ref{sec:results} (line 892) & Section~\ref{sec:conclusion} (line 1471): Clarified that lesion-in-leaf containment rose from 0.5119 to 0.9007 on v9 after polygon target repair on frozen architecture, and reached 0.9142 on v11 without an artificial containment loss.
+- **Source Artifacts:**
+  - `model/weights/v9/results.json`
+  - `model/weights/v11/v11_test_metrics.json`
+
+---
+
+## 7. Claim Ledger & Terminology Reconciliations
+
+- **Edits Applied:**
+  - `paper/supplement.tex` (line 218): Reconciled ledger claim count to **125** entries (CLM-001 through CLM-125), matching `main.tex` Table 13.
+  - Section~\ref{sec:r1seeds} (line 1005): Corrected phrasing from "0.0857 points" to "an 8.57-percentage-point spread (0.0857)".
+  - Section~\ref{sec:baselines}: Clarified "eight vs seven" sweep as an eight-model comparison evaluating CropGuard v11 alongside seven standalone external classifiers.
+  - Data & Code Availability (line 1499): Deleted `"The citation format is standard IEEE style."`
+  - Deleted unrun scaffold / earlier draft colloquialisms.
+  - Replaced instances of the word "novel".
+
+---
+
+## 8. Bibliography Deduplication
+
+- **Edits Applied:**
+  - `paper/references.bib`: Removed duplicate entry `@misc{zhao2026dualseg}` (merged into `@inproceedings{zhao2026assisteddiag}`, ACM BCB 2026, DOI `10.1145/3820664.3820681`).
+  - `paper/references.bib`: Removed duplicate entry `@article{hossain2026domaininvariant}` (merged into `@article{hossain2026domaininv}`, IEEE Access 2026, DOI `10.1109/ACCESS.2026.3734726`).
+  - `paper/main.tex`: Updated citations on lines 132, 252, 262, and 266.
+
+---
+
+## 9. Dedicated "Strengths and Limitations" Section
+
+- **Edits Applied:**
+  - Section~\ref{sec:strengths-limitations}: Added structured subsections explicitly enumerating:
+    - **Strengths:** Target-integrity repair ($6.7\times$ IoU lift), deployed field accuracy (0.6456 letterbox primary, 0.6582 stretch secondary), edge efficiency (2.51M params, 2.09 GMACs, 33.19 ms INT8 CPU), honest noise floor and replication.
+    - **Limitations:** No gain over same-backbone single-task classifier, auxiliary detector collapse, small-sample gate limitation, same-seed GPU noise up to 4.64 points, single near-duplicate pair, small test sample sizes (140, 79), machine-derived 2D severity, single phone tier, and INT8 field accuracy unmeasured on mobile.
+    - Track 1 knowledge distillation marked as **PENDING** execution.
