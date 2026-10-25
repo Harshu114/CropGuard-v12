@@ -417,3 +417,27 @@ This allows the baseline kernel to start immediately, concurrently with the teac
 Before pushing any kernel, verify `kaggle quota` returns 30h for harshuu114.
 If token expires, run `kaggle auth` or use the refresh_token in
 `~/.kaggle/credentials.json` to obtain a new access_token before pushing.
+
+**FIX 6 (NEW) — Teacher output path mismatch in student script (10 min, HIGH):**
+`train_teacher.py` saves outputs to `/kaggle/working/teacher/` (default `--out-dir`).
+When Kaggle mounts the teacher kernel's output to the student, files appear at
+`/kaggle/input/cropguard-kd-teacher/teacher/teacher_best.pt` — with the `teacher/`
+subdirectory preserved.
+
+But `train_student_kd.py:355-366` looks for the FLAT path:
+```python
+"/kaggle/input/cropguard-kd-teacher/teacher_best.pt"  # WRONG — missing /teacher/ subdir
+```
+
+**Fix:** Add the nested paths to `find_first_existing` calls in `train_student_kd.py`:
+```python
+teacher_weights = find_first_existing([
+    args.teacher_weights,
+    "/kaggle/input/cropguard-kd-teacher/teacher/teacher_best.pt",  # ADD THIS
+    "/kaggle/input/cropguard-kd-teacher/teacher_best.pt",
+    "/kaggle/working/teacher/teacher_best.pt",
+    "/tmp/teacher_out/teacher_best.pt"
+])
+```
+Same fix for `teacher_logits` path. Without this, the KD-ON arm cannot load
+teacher outputs and will silently fall back to no teacher (defeating distillation).
