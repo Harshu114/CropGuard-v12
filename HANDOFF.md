@@ -1,10 +1,10 @@
 # HANDOFF.md: CropGuard Research Status
 
-**Date:** 2026-10-26 01:31 IST  
+**Date:** 2026-10-26 01:53 IST  
 **Repo:** `/home/logichub/HarshalPrivate/Projects/collegeProjects/CropGuard/01_LIVE/CropGuard_Final`  
 **Current Branch:** `paper-fixes`  
-**Current HEAD:** `e092f3c`  
-**Status:** TRACK 1 STOPPED PER RULE 7 (GPU QUOTA EXHAUSTED) / PAPER READY  
+**Current HEAD:** `b57c946`  
+**Status:** M1–M4 COMPLETED (LOCAL CHECKS PASSED) / AWAITING "ACCOUNT READY" FOR M5  
 
 ---
 
@@ -58,30 +58,27 @@
 
 ## 2. Tasks IN PROGRESS (Exact Resume Points)
 
-- **Step 0 Pre-Flight Verification:** DONE. Verified with file and line proofs in `experiments/distill/PRECHECK.md` (commit `e092f3c`).
-- **Track 1 Distillation Execution (Step B5 -> B6):**
-  - **Status:** STOPPED per Rule 7 (*"Check the Kaggle quota before each push. If quota is exhausted, stop pushing, record it, and go to the final report."*).
-  - **Quota State:** `kaggle quota` reports 27.44h/30.00h used, **2.56h remaining** (refresh on 2026-10-31).
-  - **Deficit:** 10 student runs (14.6h) + teacher (0.17h) requires 14.83h compute, leaving a 12.27h deficit. Launching would cause Kaggle to abort mid-execution and exhaust remaining quota without completing the pre-registered protocol.
-  - **Audit Record:** Fully documented in `experiments/distill/RESULT.md`.
-  - **Sealed Test Integrity:** Sealed test sets (140 lab, 79 field) remain strictly UNTOUCHED per Rule 4.
+- **M1–M4 Migration & Pre-Upload Verification:** DONE.
+  - M1: `MOVE_PLAN.md` committed (`bd0baf3`).
+  - M2: Staged 5 datasets locally (~345 MB), MD5 manifest in `STAGED_MANIFESTS.json` (`211558e`).
+  - M3: `ACCOUNT_NOTE_2026-10-26.md` committed, teacher/student kernel metadata & scripts updated (`b57c946`).
+  - M4: `PREUPLOAD_CHECK.md` committed. `dataset.py` SHA-256 verified (`ff0102ed...96db`), split audit passed (0 MD5, 0 dHash<=6, min Ham 13), 1-batch CPU smoke tests passed for teacher and student.
+- **Resume Point:** STOPPED locally at M4(c). Ready to execute M5 (Upload & Verify) immediately upon receiving user message **"ACCOUNT READY"**.
 
 ---
 
-## 3. Kernels Running or Ready to Launch
+## 3. Account & Quota State
 
-- **Active Running Kernels:** None.
-- **Ready to Launch (Pending Quota Refresh or Alternative Compute):**
-  1. Teacher training driver (`experiments/distill/train_teacher.py`)
-  2. Student 5-seed distillation driver (`experiments/distill/train_student_kd.py`)
-  3. Pre-registered runbook (`experiments/distill/RUNBOOK.md`)
+- **Account:** `harshuu114` (authenticated via API access token)
+- **Available Quota:** **30.00h / 30.00h GPU remaining** (verified via `kaggle quota`)
+- **Sealed Test Integrity:** Sealed test sets (140 lab, 79 field) remain strictly UNTOUCHED per Rule R4.
 
 ---
 
-## 4. Tasks NOT STARTED / EMBARGOED
+## 4. Kernels Ready to Launch (Post M5 Upload)
 
-- **B6 Evaluation & Test Set Scoring:** Embargoed until Track 1 10-run protocol completes.
-- **Abstract & Title Modifications:** Strictly embargoed and untouched per user directive.
+- `harshuu114/cropguard-kd-teacher` (Session 1: ~10 min teacher fine-tuning)
+- `harshuu114/cropguard-kd-student` (Session 1: KD arm 5 seeds; Session 2: Baseline arm 5 seeds)
 
 ---
 

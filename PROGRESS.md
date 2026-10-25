@@ -18,6 +18,10 @@
 | **Track 2 (C1–C4): Paper Draft Reconciliation** | **DONE** | Commit `8ca80fe`, `paper/main.tex`, `paper/CHANGELOG.md` | Applied all approved fixes from `results/PAPER_FIXES.md`. Added "Strengths and Limitations" section. Compiled with `latexmk -pdf`: 28 pages, 0 errors. |
 | **Step 0: Pre-Flight Verification Proofs** | **DONE** | Commit `e092f3c`, `experiments/distill/PRECHECK.md` | (a) Teacher split isolation verified (`train_teacher.py:54-107, 203-237`); (b) Augmentation view mismatch documented & online mode implemented; (c) Runtime budget (85-90 min/seed, 2-session concurrent schedule) documented. |
 | **Step 1: Quota Audit & Execution Gate** | **STOPPED** | `experiments/distill/RESULT.md`, `kaggle quota` | `kaggle quota`: 27.44h/30.00h used, **2.56h remaining** (refresh 2026-10-31). 10-run experiment requires 14.83h (12.27h deficit). Pushing stopped per Rule 7. Sealed test sets untouched. |
+| **M1: Dependency Inventory** | **DONE** | Commit `bd0baf3`, `experiments/distill/MOVE_PLAN.md` | Documented all dataset slugs, local sources, private licensing status, and mount paths for `harshuu114`. |
+| **M2: Build Dataset Staging Folders** | **DONE** | Commit `211558e`, `experiments/distill/STAGED_MANIFESTS.json` | Staged 5 datasets locally (~345 MB total). Generated cryptographic MD5 checksum manifest for all files. |
+| **M3: Account Note & Kernel Metadata** | **DONE** | Commit `b57c946`, `experiments/distill/ACCOUNT_NOTE_2026-10-26.md` | Recorded account change (`harshuu114`), updated teacher/student `kernel-metadata.json`, updated drivers with dynamic path discovery. |
+| **M4: Pre-Upload Checks & CPU Smoke** | **DONE** | Commit pending, `experiments/distill/PREUPLOAD_CHECK.md` | `dataset.py` SHA-256 verified (`ff0102ed...96db`); split audit passed (0 MD5, 0 dHash<=6, min Ham 13); 1-batch CPU smoke tests passed for both teacher & student. |
 
 ---
 
@@ -47,7 +51,6 @@
 
 ## 3. Active Status & Next Steps
 
-- **Active Session State:** Kaggle execution stopped per Rule 7 due to insufficient weekly GPU quota (2.56h remaining vs 14.83h required). Full audit in `experiments/distill/RESULT.md`.
-- **Sealed Test Integrity:** Sealed test sets (140 lab, 79 field) remain completely UNTOUCHED per Rule 4.
-- **Paper State:** Draft `paper/main.tex` is fully reconciled, compiled (28 pages, 0 errors), and ready.
-- **Next Step:** Awaiting weekly GPU quota refresh (2026-10-31) or alternative GPU compute to execute the pre-registered 10-run distillation suite.
+- **Active Session State:** Tasks M1–M4 completed locally. Account `harshuu114` logged in (30.00h GPU quota available). Local staging and smoke tests passed.
+- **Current Barrier / Gate:** STOPPED per user instruction at M4(c).
+- **Awaiting:** User signal **"ACCOUNT READY"** before proceeding to **M5 (Upload and Verify)**.
