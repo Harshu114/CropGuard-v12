@@ -1,0 +1,242 @@
+diff -ru /tmp/codecmp/v8/architecture/backbone.py /tmp/v12code/architecture/backbone.py
+--- /tmp/codecmp/v8/architecture/backbone.py	2026-10-25 17:16:17.447082142 +0530
++++ /tmp/v12code/architecture/backbone.py	2026-10-25 17:20:56.437247739 +0530
+@@ -8,6 +8,77 @@
+ _LEVEL_INDICES = (1, 2, 3)
+ _STRIDES = (8, 16, 32)
+ 
++# --------------------------------------------------------------- input norm --
++# timm's fasternet_t0 was pretrained on ImageNet-normalised inputs. Until v12 the
++# datasets fed raw [0,1] pixels (TF.to_tensor only), so every pretrained weight
++# was evaluated on an input with the wrong offset and ~4x too small a scale.
++# These are the constants from timm's fasternet_t0 pretrained_cfg; the v12
++# pre-flight gate asserts they match timm at runtime rather than trusting this
++# comment.
++IMAGENET_MEAN = (0.485, 0.456, 0.406)
++IMAGENET_STD = (0.229, 0.224, 0.225)
++
++# Input contracts a checkpoint can be trained under. "raw01" is EVERY checkpoint
++# produced before v12 (raw [0,1] in, no mean/std); "imagenet" is v12 onwards.
++INPUT_NORM_RAW = "raw01"
++INPUT_NORM_IMAGENET = "imagenet"
++
++
++class ImageNetNorm(nn.Module):
++    """Fixed (non-learnable) per-channel ImageNet normalisation.
++
++    Applied INSIDE the model, at the backbone input, for one reason: the input
++    contract then travels with the weights. Training, validation, ONNX export,
++    the server and the phone all feed the same [0,1] uint8-derived tensor they
++    always did, and the four call sites cannot drift apart (the failure mode
++    that made MobileNetV4-S read 0.5286 in the v10 sweep).
++
++    The buffers are non-persistent, so state_dicts are byte-identical to the
++    pre-v12 ones: an old checkpoint still loads with strict=True, and it is the
++    checkpoint's `input_norm` marker -- not the code -- that decides whether
++    this module is active (see model_input_norm).
++
++    No parameters, and the Sub/Div are constant-folded at export; measured
++    cost is <0.001 GMACs at 320x320 and 0 params, so it does not move the
++    deployability budget.
++    """
++
++    def __init__(self, mean=IMAGENET_MEAN, std=IMAGENET_STD):
++        super().__init__()
++        self.register_buffer("mean", torch.tensor(mean).view(1, 3, 1, 1),
++                             persistent=False)
++        self.register_buffer("std", torch.tensor(std).view(1, 3, 1, 1),
++                             persistent=False)
++
++    def forward(self, x):
++        # Match the incoming dtype so AMP autocast does not silently promote the
++        # first activation to fp32 (that would double the stem's memory traffic
++        # for no accuracy reason).
++        return (x - self.mean.to(x.dtype)) / self.std.to(x.dtype)
++
++    def extra_repr(self):
++        return (f"mean={tuple(round(float(v), 3) for v in self.mean.flatten())}, "
++                f"std={tuple(round(float(v), 3) for v in self.std.flatten())}")
++
++
++def model_input_norm(ckpt):
++    """Read the input-preprocessing contract recorded in a checkpoint.
++
++    Checkpoints written before v12 carry no marker: they were trained on raw
++    [0,1] and MUST keep being evaluated that way, otherwise every archived
++    number becomes irreproducible (and every OLD-vs-NEW comparison silently
++    compares two different preprocessings). New training scripts write
++    `input_norm` into the checkpoint dict; absent/unknown means raw01.
++    """
++    if isinstance(ckpt, dict):
++        tag = ckpt.get("input_norm")
++        if tag is None and isinstance(ckpt.get("args"), dict):
++            tag = ckpt["args"].get("input_norm")
++        if tag == INPUT_NORM_IMAGENET:
++            return INPUT_NORM_IMAGENET
++    return INPUT_NORM_RAW
++
++
+ # v7: an extra stride-4 level for the segmentation skip connection.
+ # out_indices (0, 1, 2, 3) on fasternet_t0 yields [40, 80, 160, 320];
+ # v7 takes the extra C2 (stride 4, 40ch) and feeds it to BilinearDecoder.skip
+@@ -35,8 +106,14 @@
+     """
+ 
+     def __init__(self, pretrained: bool = True, levels=_LEVEL_INDICES,
+-                 allow_random: bool = False):
++                 allow_random: bool = False, imagenet_norm: bool = False):
+         super().__init__()
++        # Default OFF so every pre-v12 checkpoint keeps its exact semantics; the
++        # v12 drivers pass imagenet_norm=True and record the contract in the
++        # checkpoint (see model_input_norm).
++        self.input_norm = (INPUT_NORM_IMAGENET if imagenet_norm
++                           else INPUT_NORM_RAW)
++        self.norm = ImageNetNorm() if imagenet_norm else nn.Identity()
+         try:
+             self.net = timm.create_model(
+                 "fasternet_t0", pretrained=pretrained, features_only=True,
+@@ -59,4 +136,4 @@
+         self.channels = self.net.feature_info.channels()  # v5 [80,160,320]
+ 
+     def forward(self, x):
+-        return self.net(x)  # v5: [C3, C4, C5];  v7: [C2, C3, C4, C5]
++        return self.net(self.norm(x))  # v5: [C3,C4,C5];  v7: [C2,C3,C4,C5]
+diff -ru /tmp/codecmp/v8/architecture/model.py /tmp/v12code/architecture/model.py
+--- /tmp/codecmp/v8/architecture/model.py	2026-10-25 17:16:17.447186730 +0530
++++ /tmp/v12code/architecture/model.py	2026-10-25 17:20:56.437286414 +0530
+@@ -43,12 +43,14 @@
+ 
+ 
+ class CropGuardMultiTask(nn.Module):
+-    def __init__(self, nc=11, width=96, pretrained=True, reg_max=8):
++    def __init__(self, nc=11, width=96, pretrained=True, reg_max=8,
++                 imagenet_norm=False):
+         super().__init__()
+         self.nc = nc
+         self.reg_max = reg_max
+         self.width = width
+-        self.backbone = Backbone(pretrained)
++        self.backbone = Backbone(pretrained, imagenet_norm=imagenet_norm)
++        self.input_norm = self.backbone.input_norm
+         self.neck = BiFPNLite(self.backbone.channels, width)
+         self.det_head = DecoupledDetHead(width, nc, reg_max)
+         self.cls_head = ClassificationHead(width, nc)
+diff -ru /tmp/codecmp/v8/architecture/v7_model.py /tmp/v12code/architecture/v7_model.py
+--- /tmp/codecmp/v8/architecture/v7_model.py	2026-10-25 17:16:17.447327150 +0530
++++ /tmp/v12code/architecture/v7_model.py	2026-10-25 17:20:56.437345120 +0530
+@@ -41,12 +41,17 @@
+     SEV_EPS = 1e-3
+     arch_name = "v7"   # train.py reads this to switch loss paths
+ 
+-    def __init__(self, nc=11, width=96, pretrained=True, reg_max=8):
++    def __init__(self, nc=11, width=96, pretrained=True, reg_max=8,
++                 imagenet_norm=False):
+         super().__init__()
+         self.nc = nc
+         self.reg_max = reg_max
+         self.width = width
+-        self.backbone = Backbone(pretrained, levels=_LEVEL_INDICES_V7)
++        self.backbone = Backbone(pretrained, levels=_LEVEL_INDICES_V7,
++                                 imagenet_norm=imagenet_norm)
++        # Contract of THIS model, mirrored into every checkpoint it writes and
++        # read back by the evaluators (backbone.model_input_norm).
++        self.input_norm = self.backbone.input_norm
+         self.neck = BiFPNLite(self.backbone.channels[1:], width)  # C3,C4,C5 -> 96
+         self.det_head = DecoupledDetHead(width, nc, reg_max)
+         self.cls_head = LesionGatedClassificationHead(width, nc)
+@@ -69,9 +74,16 @@
+         eps = eps or self.SEV_EPS
+         p = torch.sigmoid(seg_logits.float())
+         lesion, leaf = self._seg_channels(p)
+-        return (lesion.sum(dim=(2, 3)) /
+-                (leaf.sum(dim=(2, 3)) + eps)).squeeze(1).clamp(0, 1), \
+-            ( lesion.sum(dim=(2, 3)) / (leaf.sum(dim=(2, 3)) + eps)).squeeze(1)
++        # Restrict the numerator to the leaf by the soft product. The model does
++        # paint lesion pixels OUTSIDE the leaf (measured on val: mean 1672 px,
++        # raw ratio > 1 on 11/156 images), and the old clamped ratio hid that by
++        # pinning those predictions at exactly 1.000. Soft intersection keeps the
++        # ratio <= 1, stays differentiable for the consistency loss, and measured
++        # better than a thresholded AND: val severity MAE 0.1508 -> 0.1296 with r
++        # 0.7539 -> 0.7733 on v9 best_v8_raw.pt (2026-10-13).
++        num = (lesion * leaf).sum(dim=(2, 3))
++        den = leaf.sum(dim=(2, 3)) + eps
++        return (num / den).squeeze(1).clamp(0, 1), (num / den).squeeze(1)
+ 
+     # ------------------------------------------------------------ forward --
+     def forward(self, x, with_analysis=False, active_tasks=None,
+Only in /tmp/v12code: data_pipeline
+Only in /tmp/v12code: dataset-metadata.json
+diff -ru /tmp/codecmp/v8/__init__.py /tmp/v12code/__init__.py
+--- /tmp/codecmp/v8/__init__.py	2026-10-25 17:16:17.446914689 +0530
++++ /tmp/v12code/__init__.py	2026-10-25 17:20:56.447306744 +0530
+@@ -1 +1 @@
+-"""CropGuard core package."""
++# CropGuard v7 code dataset (flat layout: architecture/, training/).
+Only in /tmp/v12code: kernel_plantseg_driver.py
+diff -ru /tmp/codecmp/v8/training/calibrate_abstention.py /tmp/v12code/training/calibrate_abstention.py
+--- /tmp/codecmp/v8/training/calibrate_abstention.py	2026-10-25 17:16:17.447416310 +0530
++++ /tmp/v12code/training/calibrate_abstention.py	2026-10-25 17:20:56.440746193 +0530
+@@ -85,9 +85,13 @@
+     from torch.utils.data import DataLoader
+ 
+     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
++    from model.architecture.backbone import (INPUT_NORM_IMAGENET,
++                                            model_input_norm)
+     ck = torch.load(args.ckpt, map_location=device, weights_only=False)
+     sd = ck.get("model", ck)
+-    model = CropGuardMultiTaskV7(nc=11, pretrained=False).to(device)
++    model = CropGuardMultiTaskV7(
++        nc=11, pretrained=False,
++        imagenet_norm=model_input_norm(ck) == INPUT_NORM_IMAGENET).to(device)
+     model.load_state_dict(sd, strict=True)
+     model.eval()
+ 
+diff -ru /tmp/codecmp/v8/training/eval_plantdoc.py /tmp/v12code/training/eval_plantdoc.py
+--- /tmp/codecmp/v8/training/eval_plantdoc.py	2026-10-25 17:16:17.447597111 +0530
++++ /tmp/v12code/training/eval_plantdoc.py	2026-10-25 17:20:56.440809442 +0530
+@@ -86,12 +86,17 @@
+     ap.add_argument("--out", default="plantdoc_metrics.json")
+     args = ap.parse_args()
+ 
++    from model.architecture.backbone import (INPUT_NORM_IMAGENET,
++                                            model_input_norm)
+     from model.architecture.v7_model import CropGuardMultiTaskV7
+ 
+     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+     ck = torch.load(args.ckpt, map_location=device, weights_only=False)
+     sd = ck.get("model", ck)
+-    model = CropGuardMultiTaskV7(nc=args.nc, pretrained=False).to(device)
++    model = CropGuardMultiTaskV7(
++        nc=args.nc, pretrained=False,
++        imagenet_norm=model_input_norm(ck) == INPUT_NORM_IMAGENET).to(device)
++    print(f"input_norm = {model.input_norm} (from checkpoint marker)", flush=True)
+     model.load_state_dict(sd, strict=True)
+     model.eval()
+     T = float(model.abstain.temperature.item())
+diff -ru /tmp/codecmp/v8/training/eval_tta.py /tmp/v12code/training/eval_tta.py
+--- /tmp/codecmp/v8/training/eval_tta.py	2026-10-25 17:16:17.447663656 +0530
++++ /tmp/v12code/training/eval_tta.py	2026-10-25 17:20:56.440832292 +0530
+@@ -165,12 +165,18 @@
+     two_ch = args.arch == "v7"
+ 
+     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
++    from model.architecture.backbone import (INPUT_NORM_IMAGENET,
++                                            model_input_norm)
+     if two_ch:
+         from model.architecture.v7_model import CropGuardMultiTaskV7 as _M
+     else:
+         _M = CropGuardMultiTask
+-    model = _M(nc=args.nc, pretrained=False, reg_max=args.reg_max).to(device)
++    # v12: the checkpoint declares its input contract. Pre-v12 checkpoints say
++    # "raw01" (no marker) and must keep being scored exactly as published.
+     ck = torch.load(args.ckpt, map_location=device, weights_only=False)
++    model = _M(nc=args.nc, pretrained=False, reg_max=args.reg_max,
++               imagenet_norm=model_input_norm(ck) == INPUT_NORM_IMAGENET).to(device)
++    print(f"input_norm = {model.input_norm} (from checkpoint marker)")
+     # accept both a bare state_dict and a full training checkpoint
+     # ({model, opt, scaler, stage, epoch, best, args}) -- the stage checkpoints
+     # saved by train.py are the latter, and loading them directly failed with
+Only in /tmp/v12code/training: export_v11_mobile.py
+Only in /tmp/v12code/training: layercam_v7.py
+Only in /tmp/v12code/training: leaf_exclusion_list.txt
+Only in /tmp/v12code: v12_driver.py
