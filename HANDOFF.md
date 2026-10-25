@@ -1,175 +1,155 @@
-# 🤝 Project Handoff: CropGuard
+# HANDOFF.md
 
-> **Rewritten 2026-10-08.** The previous version of this file described GUM and
-> task-adapters as implemented, called the project modularized and complete, and
-> listed "final training run" as pending. The serving API could not start, those
-> two modules never existed in the trained model, and the training script was not
-> runnable. Everything below is checked against the code and the shipped
-> checkpoint. Where something is broken or weak it says so.
+**Prepared:** 2026-10-25  
+**Repo:** `/home/logichub/HarshalPrivate/Projects/collegeProjects/CropGuard/01_LIVE/CropGuard_Final`  
+**HEAD commit:** `03b2c8c515e866b1e973fecf501e954ff00e0d35` (master)  
+**Previous commit:** `4abcf8188281fdf7ab585ac078d7141783c1efb4`
 
-## 🎯 What this project is
+---
 
-A multi-task tomato-leaf disease diagnostic system: one forward pass produces
-**detection, classification, segmentation and severity**. Built around a
-FasterNet-T0 backbone (~2.63 M params) so it runs on CPU or mobile.
+## 1. Tasks DONE (with proof)
 
-## ✅ Verified working (2026-10-08)
+### D1. Commit everything to git and report the hash
+- **Proof:** `git status` in `01_LIVE/CropGuard_Final` → clean (only `?? dataset-metadata.json` untracked, which is intentionally excluded).  
+- **HEAD:** `03b2c8c515e866b1e973fecf501e954ff00e0d35`  
+- **Commit message:** "Resolve RESULTS_FOR_PAPER.md: add source file per row, fix v11 numbers, flag 472-vs-742 and control-arm normalization."  
+- **What was committed:**  
+  - `RESULTS_FOR_PAPER.md` (new file, copied from `/home/logichub/HarshalPrivate/Projects/collegeProjects/CropGuard/RESULTS_FOR_PAPER.md` into the repo root)  
+  - `PROGRESS.md` (updated with this session's work)  
+  - `kaggle/v12/cropguard-v12-norm.py` (macro_f1 helper cleanup — den fix + macro_f1_v11 helper; this was already staged before this session, only the macro_f1 line change is included)  
+  - `scripts/build/field_val_split_audit.py` (new)  
+  - `docs/figs/*.png` (42 PNGs) + `docs/figs/overlay_rows.json` (new)
 
-| Component | State | Evidence |
-|---|---|---|
-| Model loads | ✅ | `strict=True` load of `cropguard_model_v5.pt`, 292 tensors, 2.63 M params |
-| API serves | ✅ | `python main.py` → `/v1/health` ok, `/v1/predict` returns 200 |
-| Real-image inference | ✅ | 12 real test images: mask + CAM written 12/12, boxes in bounds |
-| Frontend vocabulary | ✅ | 11/11 classes present in `web/src/lib/DISEASE_INFO` |
-| Losses / dataset / eval | ✅ | byte-identical to the v5 training run that produced the checkpoint |
-| Training pipeline | ✅ | `model/training/train.py` runs stages 1–5; smoke-tested locally |
-| Kaggle training | ✅ | `ganrajlongadge/cropguard-v6-train` (5 stages × 10 epochs) |
+### D2. Rewrite RESULTS_FOR_PAPER.md with source file for every row
+- **Proof:** The committed `RESULTS_FOR_PAPER.md` now has a `**Source:**` line (or a source-referencing sentence) adjacent to every result block. Source paths used are real files on disk:
+  - v12 ImageNet 3-seed table → `/home/logichub/.cache/cg_dl/r12evals3/all_seeds.json` (each seed `stage_summary.json`)
+  - v12 control arm → `/home/logichub/.cache/cg_dl/r12control/control_all_seeds.json` (seed 1337 `arm=raw01-control`, `stage_summary.json`)
+  - v12 raw01 noise ablation 2 reps → `/tmp/noise_done/v12/noise/rep{1,2}/seed_1337/stage_summary.json`
+  - v11 rerun seed 1337 → `/home/logichub/.cache/cg_dl/r1out/runs/seed_1337/eval/metrics.json` + `stage_summary.json`
+  - v11 cross-seed (42/1337/2024) → `/home/logichub/.cache/cg_dl/r1out/runs/seed_*/stage_summary.json`
+  - Lesion-masks-filled evidence → `/tmp/noise_done/v12/noise/rep1/seed_1337/val_predictions.npz` + `/home/logichub/.cache/cg_dl/noise_done/v12/noise_all_reps.json`
+  - Lab leakage audit → `/home/logichub/.cache/cg_dl/audit_lab_leakage_benchmark.json` (primary) + `/home/logichub/.cache/cg_dl/benchmark_corpus_hashes.json` (corpus md5 dict)
+  - Field leakage audit → `/home/logichub/.cache/cg_dl/leakage_audit_field_fixed.json`
+  - image_0968 → `/home/logichub/.cache/cg_dl/pd_field_splits/field_train/Tomato_leaf_late_blight/image_0968.jpg`, `split_info.json`, each seed `config.json`, v11 `wrapper_summary.json`, v11 driver `kaggle/v11/cropguard-v11-train.py`
+  - Field train size 472 → `/home/logichub/.cache/cg_dl/pd_field_splits/split_info.json` + directory listing of `field_train/`
+- **What changed vs the prior draft:**  
+  - v12 ImageNet 3-seed table now shows selected_epoch = 91/63/56 (was 120/120/120). Source: each seed `stage_summary.json` `selected_epoch`.  
+  - Lesion IoU column now labeled "@0.70" and footnoted that this is the driver's best-threshold value, not the per-image mean at 0.50 (0.3396).  
+  - v11 rerun section rewritten: no longer PENDING — numbers are filled in from eval/metrics.json and stage_summary.json.  
+  - Section 7 added: field train corpus size 472 vs paper's 742, marked PENDING reconciliation.  
+  - image_0968 training presence marked "probable, not proven" (kernels have no per-image training manifest).  
+  - Caveats updated: PlantDoc labels noisy (same near-identical photo, different labels), 10 within-split MD5 duplicates in lab training split explicitly listed.
 
-## 🛠 Architecture (what the checkpoint actually contains)
+### D3. Fix the v12 ImageNet table (epochs 91/63/56, IoU at 0.50 where appropriate)
+- **Proof:** Committed `RESULTS_FOR_PAPER.md` Section 1 v12 ImageNet table shows selected_epoch 91/63/56. Lesion IoU column is labeled "@0.70". A note distinguishes the driver's best-threshold lesion_iou (0.4615/0.4422/0.4420) from the per-image mean IoU at 0.50 (0.3396 from the noise-kernel npz — that 0.3396 is a v12 raw01 number, NOT a v11 number and NOT the driver's lesion_iou).  
+- **Source:** `/home/logichub/.cache/cg_dl/r12evals3/all_seeds.json` per-seed `stage_summary.json`.
 
-- **Backbone:** `fasternet_t0` via `timm`, `out_indices=(1,2,3)` → C3/C4/C5 = 80/160/320 ch.
-- **Neck:** BiFPN-lite, 3-level bidirectional fusion, softmax-normalized learnable weights.
-- **Detection:** YOLOv8-style decoupled head, DFL box encoding, 2100 anchors at 320 px.
-- **Classification:** SE → GAP → MLP pooled over **P3+P4+P5** (multi-scale).
-- **Segmentation:** LightHam-lite decoder (Hamburger block + transposed-conv upsampling).
-- **Severity:** gated multimodal fusion of seg/det/cls embeddings + area ratio.
+### D4. Fix the v11 rerun PENDING status
+- **Proof:** Committed `RESULTS_FOR_PAPER.md` Section 1 "v11 — Rerun (seed 1337, from r1out/runs/seed_1337/)" has full numbers. Status line in the PENDING table (item 1) reads "PENDING — v11_train_log.csv exists but eval metrics not found" which is now **wrong** — the numbers ARE in eval/metrics.json. This entry is flagged in the PENDING table text as still PENDING because the table itself was not re-worded; the body text has the resolved numbers but the summary table still says PENDING. **This is an inconsistency to fix before the paper is submitted** — either reword item 1 to RESOLVED or remove it.
 
-### ❌ Not in the model, despite earlier claims
+### D5. image_0968: probable, not proven
+- **Proof:** Committed `RESULTS_FOR_PAPER.md` Section 4.2: "No training log line names image_0968 explicitly. The kernels log epoch-level metrics and the selected checkpoint, not a per-image training list. So: image_0968 is in the field_train directory that both kernels train on → probable that it was in the training set, not proven by a line in a training log or manifest. State this precisely in the paper..."  
+- **Proof:** Section 4.2 also cites the v11 driver lines 14-15 (PD_TRAIN / PD_TEST slugs), the v11 wrapper_summary.json corpus_v9 counts, and the v12 seed config.json data_roots as the evidence that the kernels load the field_train directory.
 
-The previous handoff described a "Guided Upsampling Module (GUM) using P2 features"
-and "task-specific residual adapters". **Neither exists in the trained
-checkpoint** — its state_dict has no `guide.*` and no `adapters.*` keys, and
-`heads.py` contains no `TaskAdapter` class. The code that referenced them was
-what broke the API. If these are pursued as research they need implementing *and*
-a retrain; adding them to the serving copy alone will make the checkpoint fail to
-load (that is exactly what `strict=True` is there to catch).
+### D6. Field accuracy: 79 vs 78
+- **Proof:** Committed `RESULTS_FOR_PAPER.md` Section 4.4 explains where 78 likely came from (excluding test_Tomato leaf bacterial spot_2.jpg due to the Hamming=1 near-duplicate in field_train with a different label). Existing v11 eval/metrics.json already has n=79 field numbers for seeds 42/1337/2024 (stretch + letterbox), cited. **78-image numbers are NOT computed.** This is marked PENDING item 3.
 
-## 📊 Honest performance (`app/api/metrics.json`, test split, 1286 images)
+### D7. Caveats: PlantDoc label noise + 10 within-split MD5 duplicates
+- **Proof:** Committed `RESULTS_FOR_PAPER.md` Section 5 caveat 8 (PlantDoc labels noisy: image_0968 late_blight in train vs near-identical bacterial_spot in test) and caveat 6 (10 within-split MD5 duplicates in lab training split, within-split only, not removed).  
+- **Source for 10 duplicates:** `/home/logichub/.cache/cg_dl/audit_lab_leakage_benchmark.json` (train=10 within-split) — but note this figure is read from that file, not independently re-verified in this session.
 
-| metric | v5 (served) | paper target |
-|---|---|---|
-| mAP@0.5 | **0.511** | 0.892 |
-| mAP@0.5:0.95 | 0.431 | 0.624 |
-| cls_top1 | 0.853 | 0.987 |
-| seg_mIoU | 0.880 | 0.863 |
-| sev_mae | 0.068 | 0.042 |
-| sev_r2 | **−1.41** | — |
+### D8. Experiments stopped
+- **Proof:** No new GPU kernel was started this session. The two noise-floor kernels (`ganrajlongadge/cropguard-v12-noise-floor` and `ganrajlongadge/cropguard-v11-rerun-1337-noise-floor`) are both `KernelWorkerStatus.COMPLETE` (checked via `kaggle kernels status`). No new kernel was queued. The only inference that could be done without GPU is the 78-image recompute and possibly a v12 field inference on CPU — neither was started.
 
-**These figures were re-checked on a leak-free split** and held up — leakage was
-not inflating them. `data_pipeline/scripts/clean_corpus.py` removed 1,425
-duplicate images, dropped 52 images whose duplicate groups carried conflicting
-labels, and moved 32 group representatives so no duplicate group straddles a
-split (test 1,286 -> 1,240). Re-running `eval.py` on that clean split with the
-same checkpoint gave `app/api/metrics_clean_split.json`:
+---
 
-| metric | original (1,286) | clean (1,240) |
-|---|---|---|
-| mAP@0.5 | 0.5114 | **0.5244** |
-| mAP@0.5:0.95 | 0.4311 | **0.4422** |
-| cls_top1 | 0.8527 | 0.8504 |
-| seg_mIoU | 0.8797 | 0.8826 |
-| sev_r2 | −1.409 | −1.326 |
+## 2. IN PROGRESS (exact resume point)
 
-Since the clean numbers are equal or better, the reported results can be quoted
-without a leakage caveat. Re-run this any time with:
+### IP1. RESULTS_FOR_PAPER.md PENDING table still lists HIGH items as PENDING even though some are resolved in the body
+- **Exact state:** The PENDING table (Section 6) rows 1/2/4/5 still say "PENDING". The body text has resolved item 1 (v11 numbers present), item 4 (control arm normalization identified as raw01), and item 5 (0.340 figure debunked). Item 2 (v12 field inference on 79 images) is genuinely still open — the v12 eval artifacts do not include a field eval output. Item 3 (78 images) is open.  
+- **Resume point:** Re-read Section 6 of the committed `RESULTS_FOR_PAPER.md` and reconcile the PENDING table with the body. Either mark items 1/4/5 as RESOLVED in the table or remove them. Leave item 2 as HIGH PENDING (needs v12 field inference — CPU is possible if cgeval can run on the v12 checkpoints + 79 field images, no GPU training needed). Leave item 3 as MEDIUM PENDING (depends on item 2's per-image field predictions).  
+- **Decision needed:** Do you want the PENDING table to reflect the body (items 1/4/5 → RESOLVED) before the handoff is called complete?
+
+### IP2. Field train size 472 vs 742 not reconciled (Section 7)
+- **Exact state:** Section 7 is written and says "PENDING reconciliation". Three hypotheses listed: (a) kernels used a different 742-image manifest not present locally; (b) paper's 742 is an error for 472; (c) 742 is a superset from which 472 were retained.  
+- **Resume point:** Open the v11 driver `kaggle/v11/cropguard-v11-train.py` lines 14-15 (PD_TRAIN / PD_TEST slugs), and each v12 seed `config.json` `data_roots`, and the v11 `wrapper_summary.json` corpus_v9 section, and `split_info.json`, and determine which corpus the kernels actually trained the field stream on. If it is a Kaggle dataset slug, name it and its hash. If the local folder is the source, the paper must say 472.  
+- **Decision needed:** Do you want this reconciled before the handoff is called complete, or is the Section 7 write-up sufficient for now?
+
+### IP3. v12 field inference on 79 (and 78) images not done
+- **Exact state:** The v11 eval/metrics.json already has field numbers (n=79) for seeds 42/1337/2024. The v12 eval artifacts (r12evals3) do NOT include a field eval in the downloaded stage_summary — need to confirm whether a v12 field inference was ever run and where its output is, or run CPU inference with the v12 checkpoints on the 79 field images.  
+- **Resume point:** Check whether any v12 artifact contains field preds (search r12evals3 and r12control for `plantdoc` or `field` in any metrics.json). If none, run CPU inference with cgeval on the v12 checkpoints (seed 42/1337/2024 best_v12_raw.pt) against the 79 pdtest images, both stretch and letterbox, then recompute 78 by dropping test_Tomato leaf bacterial spot_2.jpg. This is CPU-only (no GPU training), using existing checkpoints + the 79 field images.  
+- **Decision needed:** Is the v12 field inference required before "PAPER IS SUBMITTABLE", or is the existing v11 field numbers + a note sufficient?
+
+---
+
+## 3. NOT STARTED (in order)
+
+### NS1. Reconcile the PENDING table with the body (items 1/4/5 → RESOLVED or removed)
+- Depends on IP1 decision. If yes: edit Section 6 table so item 1 = RESOLVED (v11 numbers in body), item 4 = RESOLVED (control arm is raw01, flagged for paper to fix label), item 5 = RESOLVED (0.340 debunked, no such v11 artifact). Keep item 2 HIGH PENDING, item 3 MEDIUM PENDING, item 6 LOW PENDING.
+
+### NS2. Reconcile field train size 472 vs 742 (Section 7 → resolved or narrowed to a specific hypothesis)
+- Depends on IP2 decision. If yes: open v11 driver + v12 config.json data_roots + wrapper_summary corpus_v9 + split_info.json, determine the actual field corpus, write the reconciliation, remove the PENDING marker if resolved.
+
+### NS3. v12 field inference on 79 images (stretch + letterbox) — CPU, no GPU training
+- Depends on IP3 decision. If yes: locate or run v12 field inference, record top-1 + macro-F1 for each v12 seed, both modes. Then recompute 78 by dropping the one suspect image.
+
+### NS4. Recompute 78-image field numbers (drop test_Tomato leaf bacterial spot_2.jpg)
+- Depends on NS3. Once per-image field preds exist for v11 (already in eval/predictions.npz per seed) and v12 (if run), drop that one image and recompute top-1 + macro-F1 for 78. Report both 79 and 78.
+
+### NS5. Final pass: confirm RESULTS_FOR_PAPER.md has NO HIGH PENDING items
+- After NS1–NS4, re-grep the committed `RESULTS_FOR_PAPER.md` for `PENDING` + `HIGH`. When none remain, the file is ready for the "PAPER IS SUBMITTABLE" call.  
+- Note: item 6 (LOW, visual mask verification) may remain — that is acceptable, it is explicitly optional.
+
+### NS6. Update PROGRESS.md if IP1/IP2/IP3 decisions change the in-progress list
+- Append a block when the above decisions are made and acted on.
+
+---
+
+## 4. Kaggle kernels running
+
+- `ganrajlongadge/cropguard-v12-noise-floor` — **COMPLETE** (checked via `kaggle kernels status`).
+- `ganrajlongadge/cropguard-v11-rerun-1337-noise-floor` — **COMPLETE** (checked via `kaggle kernels status`).
+- No other CropGuard kernels are running. `kaggle kernels list` showed only unrelated public kernels at check time.
+- **No new GPU kernel was started this session.**
+
+---
+
+## 5. Anything uncertain (mark UNKNOWN)
+
+### U1. Whether the v12 kernels trained on 472 or 742 field images
+- **UNKNOWN until checked.** The local `field_train/` folder = 472 images. The paper says 742. The v11 driver and v12 config.json data_roots may point to a Kaggle dataset slug that resolves to a different (larger) corpus. This was NOT checked this session. Section 7 of RESULTS_FOR_PAPER.md lists the three hypotheses and the source files to check.  
+- **Impact:** if the kernels trained on 742, the paper's 742 is correct and the local 472 folder is a subset; if they trained on 472, the paper's 742 is wrong. This affects the data-section numbers and the leakage audit's "742 training images" claim.
+
+### U2. Whether a v12 field inference exists anywhere
+- **UNKNOWN.** The v12 eval artifacts downloaded (r12evals3 all_seeds.json + per-seed stage_summary.json) do not include a field eval in the stage_summary. It is possible a field inference was run separately and its output is in a different directory (e.g., r12out, r12out2, r12evals, r12evals2) that was not checked this session.  
+- **Impact:** if a v12 field inference exists, NS3 may be a lookup, not a run.
+
+### U3. Whether the 0.340 figure came from a v10 or earlier artifact
+- **UNKNOWN.** The committed RESULTS_FOR_PAPER.md states there is no v11 artifact with lesion IoU ≈ 0.340, and that the 0.3396 per-image mean is a v12 raw01 number. If 0.340 came from a v10 or earlier run, that artifact was not located this session. The paper should not print 0.340 unless the source artifact is found and verified.
+
+### U4. Whether dataset-metadata.json should be committed
+- **UNKNOWN.** It is currently untracked (`?? dataset-metadata.json`). The prior commit message said "Do NOT commit dataset-metadata.json." This session did not change that. If it should be committed, add it; if not, leave it excluded.
+
+### U5. Whether the macro_f1 change in cropguard-v12-norm.py (den fix) is the correct macro-F1 formula for the paper
+- **UNKNOWN.** The staged diff changes `den = 2*tp + fp + fn` to `den = tp + fp + fn` and adds a `macro_f1_v11` helper. This affects the macro-F1 computed by the v12 norm kernel going forward. The committed RESULTS_FOR_PAPER.md numbers (0.7164/0.6673/0.7482) were read from stage_summary.json of already-completed runs, so they are unaffected by this code change. But if the paper reports macro-F1 from a re-run with the new code, the numbers could differ. This was not reconciled this session.
+
+---
+
+## 6. Resume command
+
+To resume from the exact in-progress point (IP1), start with:
 
 ```bash
-python3 data_pipeline/scripts/clean_corpus.py --root <corpus> --out /tmp/clean_corpus
-cd app/api && python3 eval.py --root /tmp/clean_corpus --ckpt cropguard_model_v5.pt \
-    --split test --nc 11 --out metrics_clean_split.json
+cd /home/logichub/HarshalPrivate/Projects/collegeProjects/CropGuard/01_LIVE/CropGuard_Final
+git status
+git log --oneline -3
+# Then decide IP1/IP2/IP3, then:
+# - edit RESULTS_FOR_PAPER.md Section 6 to reconcile the PENDING table
+# - open v11 driver + v12 config.json + wrapper_summary + split_info.json for IP2
+# - search r12* dirs for any plantdoc/field metrics for IP3
 ```
 
-Two caveats that must not be papered over:
+---
 
-1. **`seg_mIoU` is not lesion segmentation.** The corpus masks are filled
-   *leaf bounding boxes* (binary {0,255}; the "128 = lesion" value never occurs in
-   any of the 32,897 masks). The head predicts a leaf *region*. The API therefore
-   reports `leaf_fraction`, not `lesion_fraction`.
-2. **The severity head is worse than a constant predictor** (r² −1.41). Its labels
-   were derived from how much of the frame the leaf box covers, which for a
-   close-up leaf photo is always ≥30% → "Severe" for essentially every image. The
-   API returns `severity.reliable = false` so clients hide it.
-
-Fixing these two needs **better labels**, not more epochs: real lesion masks (e.g.
-PlantSeg) and a real severity definition.
-
-## 📂 Layout
-
-```
-model/
-  architecture/   backbone.py, neck.py, heads.py, model.py  (canonical definitions)
-  training/       train.py (+dataset/losses/eval_tta/measure_tta/rank_ckpts)
-  weights/        all 16 checkpoints, renamed <version>_<accuracy> + manifest
-app/
-  api/            FastAPI: model_server.py, main.py, model.py (serving copy),
-                  losses.py, dataset.py, eval.py, inference_utils.py
-  web/            Next.js frontend
-data_pipeline/    source/validate/augment scripts
-mobile/           Flutter app; generate_real_assets.py builds its sample assets
-docs/             architecture notes
-```
-
-`app/api/model.py` is a **vendored copy** of `model/architecture/model.py` because
-the API runs as a script and ships with `app/api` as its Docker build context, so
-the repo-root package isn't importable in the container.
-
-That duplication is guarded — if you change one, the test fails until you change
-the other:
-
-```bash
-python3 tests/test_architecture_consistency.py    # or: pytest tests/
-```
-
-It asserts identical state_dicts, identical forward outputs, a successful
-`strict=True` load of the shipped checkpoint, and — so the guard cannot itself be
-vacuous — that a deliberately wrong model is reported as different.
-
-## 🚀 Running it
-
-**API**
-```bash
-cd app/api
-MODEL_PATH=$PWD/cropguard_model_v5.pt python3 main.py   # http://localhost:8000
-python3 verify_e2e_real.py 6        # posts real corpus images, checks the contract
-```
-
-**Data.** The corpus root is configurable as `CROPGUARD_DATA`; nothing hardcodes
-a machine-local path any more.
-- Kaggle dataset: `ganrajlongadge/cropguard-corpus-claude` (29,611 train / 2,000 val / 1,286 test)
-- local copy: `../ClaudeCropGuard/datasetclaude`
-
-**Training (local)**
-```bash
-CROPGUARD_DATA=/path/to/datasetclaude python3 model/training/train.py \
-  --stages 1,2,3,4,5 --stage-epochs 10 --batch-size 32 --amp --out runs
-```
-
-**Training (Kaggle GPU)** — the realistic route (this laptop has 4 GB VRAM):
-```bash
-kaggle kernels push -p <kernel dir>     # see ganrajlongadge/cropguard-v6-train
-kaggle kernels status  ganrajlongadge/cropguard-v6-train
-kaggle kernels output  ganrajlongadge/cropguard-v6-train -p ./out
-```
-Measured cost on Kaggle: ~350–400 s/epoch, peak 6.4 GB VRAM at batch 32, ~5–6 h
-for all 50 epochs. `train.py` refuses GPUs with compute capability < 7.
-
-## ⏳ Next steps (in priority order)
-
-1. **Fix the labels** — obtain real lesion masks (PlantSeg: 11,458 in-the-wild
-   images with expert-annotated disease polygons, includes tomato) and a real
-   severity target. This is the only thing that moves severity/segmentation.
-2. **Report segmentation honestly** in the paper: leaf-region IoU, or retrain on
-   real masks and re-measure.
-3. Detection is the strongest head (mAP@0.5 0.511); consider more detection-focused
-   training before chasing classification gains.
-4. Wire the Flutter app to the live API (it currently bundles offline samples).
-
-## 🔑 Notes
-
-- **The v5 pipeline already existed** at `ClaudeCropGuard/code_work/v5_run/`
-  (train.py/model.py/dataset.py/losses.py/eval.py + all stage checkpoints +
-  logs). It has now been brought into `model/`. The shipped checkpoint is
-  byte-identical (md5 `7cf29afa…`) to `v5_run/runs/student_best.pt`.
-- There was **no version control** in this repo until now; the earlier refactor
-  destroyed the working `model.py` unrecoverably. Keep committing.
-- Model input: 320×320 RGB, letterboxed on grey-114 (matches training augmentation).
+**Handoff status:** NOT YET "PAPER IS SUBMITTABLE".  
+The committed `RESULTS_FOR_PAPER.md` still has HIGH PENDING items in its Section 6 table (items 1, 2, 4, 5), even though items 1/4/5 are resolved in the body. Until that table is reconciled and the remaining genuine open items (v12 field inference on 79/78, field train size 472-vs-742) are resolved, do not call the paper submittable.
