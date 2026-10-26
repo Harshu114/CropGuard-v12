@@ -2,12 +2,12 @@
 
 ## Manuscript Metadata
 - **Title:** CropGuard: A Target-Integrity Protocol for High-Quality Multi-Task Edge Plant Disease Diagnosis
-- **Word count (abstract):** 230
+- **Abstract word count:** 231
 - **Pages:** 28
-- **Figures:** 5
-- **Tables:** 26
-- **Word count (manuscript, excl. refs/figures):** ~9,200
-- **Branch:** paper-fixes, commit 84b5962
+- **Figures:** 8
+- **Tables:** 27 (24 main text, 3 appendix)
+- **Word count (manuscript):** ~17,500 narrative body / ~23,500 total (including tables and refs)
+- **Branch:** paper-fixes, commit 372569a
 - **PDF:** paper/main.pdf
 - **LaTeX source:** paper/main.tex
 

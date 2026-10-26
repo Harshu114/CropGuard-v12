@@ -62,7 +62,7 @@ pdfkeywords={multi-task learning, plant disease diagnosis, semantic segmentation
 \thanks{S.~Kolpe, H.~Nandeshwar (corresponding author, e-mail: nandeshwarharshal21@gmail.com), D.~Yadav, and G.~Longadge are with the Department of Artificial Intelligence, G.~H.~Raisoni College of Engineering and Management, Pune 412207, India.}%
 }
 
-\markboth{IEEE Access (Preprint)}
+\markboth{Preprint submitted to Expert Systems with Applications}
 {Kolpe \MakeLowercase{\textit{et al.}}: CropGuard --- Target-Integrity Protocol for Edge Plant Disease Diagnosis}
 
 % \path is fragile inside longtable cells; \detokenize keeps underscores safe.
@@ -171,7 +171,7 @@ remained steady. The bottleneck was an internal preprocessing defect, and the pr
 This paper makes the following contributions:
 
 \begin{enumerate}[label=(\roman*),leftmargin=2.1em]
-  \item \textbf{A target-integrity protocol for semantic segmentation ground truth} (\cref{sec:data}): five CPU-cheap geometric checks---erosion survival, majority-class baseline IoU, connected-component geometry, target histograms, and cross-channel containment---that expose degenerate annotation targets before GPU training begins. Applied to Corpus B, the protocol diagnosed a silent outline-rasterization bug; correcting it with an even-odd scanline rasterizer lifted test lesion IoU from 0.0761 to 0.5114 (6.7$\times$) without altering a single network weight.
+  \item \textbf{A target-integrity protocol for semantic segmentation ground truth} (\cref{sec:data}): five CPU-cheap geometric checks---erosion survival, majority-class baseline IoU, connected-component geometry, target histograms, and cross-channel containment---that expose degenerate annotation targets before GPU training begins. Applied to Corpus B, the protocol diagnosed a silent outline-rasterization bug; correcting it with an even-odd scanline rasterizer lifted test lesion IoU from 0.0761 to 0.5114 (6.7$\times$) after retraining on repaired targets, while a frozen-checkpoint diagnostic separately verified a 2.7$\times$ lift (0.0448 to 0.1241 on validation) with zero weight changes.
   \item \textbf{Application to edge agricultural diagnosis}: the protocol is demonstrated on CropGuard, a 2{,}508{,}638-parameter multi-task model (FasterNet-T0 + BiFPN-Lite) achieving joint classification, dual-mask segmentation, analytic severity, and selective confidence filtering at 3.10~MB INT8 on-device, 33.19~ms CPU inference.
   \item \textbf{Analytic severity} (\cref{sec:severity}): non-parametric severity computed as the
         ratio of predicted lesion and leaf masks, eliminating unidentifiable regression parameters
