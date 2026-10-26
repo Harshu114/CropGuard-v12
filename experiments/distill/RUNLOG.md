@@ -34,9 +34,9 @@ All 4 required training and validation datasets confirmed `ready` with `"isPriva
 | Kernel Slug | Role | Accelerator | Status | Notes |
 |---|---|---|---|---|
 | `harshalnandeshwar/cropguard-kd-smoke` | 1-Epoch GPU Validation | NvidiaTeslaT4 | COMPLETE | **GPU PASSED:** `Device: cuda`, `GPU Device Name: Tesla T4`, SHA gate PASS, Field Val Acc 0.3444, Macro-F1 0.2710 |
-| `harshalnandeshwar/cropguard-kd-teacher` | Session 1: Teacher Fine-tuning (GPU) | NvidiaTeslaT4 | RUNNING | Started 17:40 IST on GPU (`Tesla T4`). Steady pace: **31.7s / epoch** (vs 655s on CPU). Projected completion: ~17:56 IST |
-| `harshalnandeshwar/cropguard-kd-student-baseline` | Session 2: Student Baseline | NvidiaTeslaT4 | READY TO PUSH | 5 seeds `[42, 1337, 2024, 777, 9999]`, KD OFF (`CROPGUARD_KD_MODE=OFF`, `CROPGUARD_REQUIRE_GPU=1`) |
-| `harshalnandeshwar/cropguard-kd-student` | Session 1: Student Distillation | NvidiaTeslaT4 | PENDING | Pushes upon completion of teacher kernel with teacher outputs attached |
+| `harshalnandeshwar/cropguard-kd-teacher` | Session 1: Teacher Fine-tuning (GPU) | NvidiaTeslaT4 | COMPLETE | **COMPLETE:** 30 epochs in ~19.5 min. Best Lab Val Macro-F1: **0.7703**, Field Val Acc: **0.6556**, Field Val Macro-F1: **0.5976**. Exported 1,274 unaugmented logits. |
+| `harshalnandeshwar/cropguard-kd-student-baseline` | Session 1: Student Baseline | NvidiaTeslaT4 | RUNNING | **RUNNING ON GPU:** `Tesla T4`. Real pace: **17.57s / epoch** (~35.1 min / seed). Seed 42 at Epoch 20+. Projected arm completion: **~20:55 IST**. |
+| `harshalnandeshwar/cropguard-kd-student` | Session 2: Student Distillation | NvidiaTeslaT4 | RUNNING | **RUNNING ON GPU:** `Tesla T4` with teacher outputs attached. Real pace: **20.27s / epoch** (~40.5 min / seed). Seed 42 at Epoch 22+. Projected arm completion: **~21:23 IST**. |
 
 ---
 
