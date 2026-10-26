@@ -39,9 +39,9 @@ All 4 required training and validation datasets staged and confirmed `ready` wit
 
 | Kernel Slug | Role | Accelerator | Status | Notes |
 |---|---|---|---|---|
-| `harshuu114/cropguard-kd-smoke` | 1-Epoch Validation | NvidiaTeslaT4 | RUNNING | Initial smoke run verifying SHA gate, paths, data counts |
+| `harshuu114/cropguard-kd-smoke` | 1-Epoch Validation | NvidiaTeslaT4 | COMPLETE | PASSED: 0 missing keys, SHA gate PASS, 2,533,254 params, Field Val Acc 0.2980, Macro-F1 0.2427 |
 | `harshuu114/cropguard-kd-teacher` | Session 1: Teacher Fine-tuning | NvidiaTeslaT4 | RUNNING | 15 epochs on 1,274 images (683 lab + 591 field train); checkpoint selection on Lab Val (151) |
-| `harshuu114/cropguard-kd-student-baseline` | Session 2: Student Baseline | NvidiaTeslaT4 | PUSHED | 5 seeds `[42, 1337, 2024, 777, 9999]`, KD OFF (`CROPGUARD_KD_MODE=OFF`) |
+| `harshuu114/cropguard-kd-student-baseline` | Session 2: Student Baseline | NvidiaTeslaT4 | READY TO PUSH | 5 seeds `[42, 1337, 2024, 777, 9999]`, KD OFF (`CROPGUARD_KD_MODE=OFF`) |
 | `harshuu114/cropguard-kd-student` | Session 1: Student Distillation | NvidiaTeslaT4 | PENDING | Pushes upon completion of teacher kernel with teacher outputs attached |
 
 ---
@@ -52,12 +52,22 @@ All 4 required training and validation datasets staged and confirmed `ready` wit
   - Expected: `ff0102ed509d595abe08b79b8e1902fd6756cb7404f5efd102d1a507b90696db`
   - Observed: `ff0102ed509d595abe08b79b8e1902fd6756cb7404f5efd102d1a507b90696db`
   - Result: **PASS**
-- **Model Architecture Verification:**
-  - `CropGuardMultiTaskV7(nc=8)` initialized: 2,533,254 parameters.
-  - Matches the v11/v12 CropGuard multi-task architecture exactly.
-- **Dataset Partition Counts (Verified):**
+- **Model Architecture & Offline Pretrained Loading:**
+  - `CropGuardMultiTaskV7(nc=8)` initialized: **2,533,254 parameters**.
+  - Key Remapping: `stages.{i}.` -> `stages_{i}.` resolves timm's `features_only=True` wrapper naming.
+  - Missing keys: **0** (100% of all 4 backbone stages loaded from pretrained safetensors).
+  - Unexpected keys: 3 (`classifier.bias`, `classifier.weight`, `conv_head.weight` — discarded 1000-class head).
+  - First-conv L1 difference vs random init: **0.237894** (>> 0.01 threshold, proving active pretrained weights).
+- **1-Epoch Smoke Run Result (Seed 1337, Kaggle execution):**
+  - Status: **COMPLETE**
+  - Train Loss: `1.6845`
+  - Field Val Accuracy (151 images, letterbox): `0.2980`
+  - Field Val Macro-F1 (151 images, letterbox): `0.2427`
+  - Per-class F1: bacterial_spot: 0.359, healthy: 0.250, late_blight: 0.267, leaf_mold: 0.241, septoria: 0.419, yellow_curl: 0.406
+  - Output artifacts verified: `best_student.pt`, `predictions.npz`, `metrics.json`, `config.json`
+- **Dataset Partition Counts (Verified on Kaggle):**
   - Lab Train: 683 images
   - Lab Val: 151 images
   - Field Train: 591 images
   - Field Val (held out): 151 images
-  - Field Test (sealed): 79 images (strictly excluded and deleted)
+  - Field Test (sealed): 79 images (strictly excluded and deleted from account)

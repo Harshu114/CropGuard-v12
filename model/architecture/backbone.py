@@ -1,3 +1,4 @@
+import os
 import torch
 import torch.nn as nn
 import timm
@@ -133,9 +134,19 @@ class Backbone(nn.Module):
                     "fasternet_t0", pretrained=False, features_only=True,
                     out_indices=levels,
                 )
-                state_dict = load_file(local_weights)
-                self.net.load_state_dict(state_dict, strict=False)
-                print(f"[Backbone] Successfully loaded pretrained fasternet_t0 weights offline from {local_weights}")
+                raw_sd = load_file(local_weights)
+                # Remap classifier checkpoint keys (stages.<idx> -> stages_<idx>) for features_only wrapper
+                remapped = {}
+                for k, v in raw_sd.items():
+                    new_k = k
+                    for i in range(4):
+                        if k.startswith(f"stages.{i}."):
+                            new_k = f"stages_{i}." + k[len(f"stages.{i}."): ]
+                            break
+                    remapped[new_k] = v
+                incomp = self.net.load_state_dict(remapped, strict=False)
+                assert len(incomp.missing_keys) == 0, f"Unexpected missing keys: {incomp.missing_keys}"
+                print(f"[Backbone] Successfully loaded 100% pretrained fasternet_t0 weights offline from {local_weights} (0 missing keys)")
             except Exception as e_off:
                 print(f"[Backbone] Offline load failed ({e_off}), falling back to timm...")
                 self.net = None
