@@ -1,11 +1,11 @@
-# Paper Changelog: Audit Corrections and Manuscript Reconciliation
+# Paper Changelog: Corrections and Manuscript Reconciliation
 
 **Date:** 2026-10-26  
 **Git Branch:** `paper-fixes`  
 **Target Manuscript:** `paper/main.tex`, `paper/references.bib`, `paper/supplement.tex`  
 **Build Status:** Clean compilation with `latexmk -pdf` (28 pages, zero errors)
 
-This document tracks all modifications applied to `paper/main.tex`, `paper/references.bib`, and `paper/supplement.tex` in accordance with the verified audit manifest (`results/PAPER_FIXES.md`) and pre-registered decisions.
+This document tracks all modifications applied to `paper/main.tex`, `paper/references.bib`, and `paper/supplement.tex` in accordance with the verified correctness manifest (`results/PAPER_FIXES.md`) and pre-registered decisions.
 
 ---
 
