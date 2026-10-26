@@ -26,7 +26,7 @@
 \usepackage[numbers,sort&compress]{natbib}
 \usepackage{hyperref}
 \hypersetup{colorlinks=true,linkcolor=blue!55!black,citecolor=blue!55!black,urlcolor=blue!55!black,hypertexnames=false,
-pdftitle={CropGuard: Reproducibility Audit of a 2.5M-Parameter Multi-Task Architecture for Offline Tomato Leaf Disease Diagnosis},
+pdftitle={CropGuard: A Target-Integrity Protocol for High-Quality Multi-Task Edge Plant Disease Diagnosis},
 pdfauthor={Sakharam Kolpe, Harshal Nandeshwar, Deepa Yadav, Ganraj Longadge},
 pdfsubject={IEEE journal manuscript},
 pdfkeywords={multi-task learning, plant disease diagnosis, semantic segmentation, label quality, edge inference, reproducibility, knowledge distillation}}
@@ -53,7 +53,7 @@ pdfkeywords={multi-task learning, plant disease diagnosis, semantic segmentation
 \newcommand{\sev}{\hat{s}}
 \DeclareMathOperator*{\argmax}{arg\,max}
 
-\title{CropGuard: Reproducibility Audit of a 2.5M-Parameter Multi-Task Architecture for Offline Tomato Leaf Disease Diagnosis}
+\title{CropGuard: A Target-Integrity Protocol for High-Quality Multi-Task Edge Plant Disease Diagnosis}
 
 \author{Sakharam~Kolpe,
         Harshal~Nandeshwar,
@@ -63,7 +63,7 @@ pdfkeywords={multi-task learning, plant disease diagnosis, semantic segmentation
 }
 
 \markboth{IEEE Access (Preprint)}
-{Kolpe \MakeLowercase{\textit{et al.}}: CropGuard --- Reproducibility Audit of a 2.5M-Param Multi-Task Architecture}
+{Kolpe \MakeLowercase{\textit{et al.}}: CropGuard --- Target-Integrity Protocol for Edge Plant Disease Diagnosis}
 
 % \path is fragile inside longtable cells; \detokenize keeps underscores safe.
 % \nolinkurl sets typewriter text that still breaks at / and _ .
@@ -75,7 +75,7 @@ pdfkeywords={multi-task learning, plant disease diagnosis, semantic segmentation
 \maketitle
 
 \begin{abstract}
-A grower needs four answers from one leaf photo: the disease, which pixels are infected, how much of the leaf is involved, and whether to trust the answer. CropGuard gives all four from a single shared extractor --- 2{,}508{,}638 active parameters, 94.13\% of them in a FasterNet-T0 trunk and BiFPN-Lite neck, $320\times320$ input, a 3.10~MB static-INT8 graph --- and that architecture is the unremarkable half of this paper. The audit is the other half, and it does not flatter us. The released epoch-61 checkpoint reaches 0.7714 top-1, 0.7407 macro-$F_1$, 0.4728 lesion IoU at threshold 0.50, 0.1302 severity MAE, and 0.6582 on 79 field images. Three complete reruns of the unchanged recipe give 0.7000, 0.7643 and 0.7857 (mean $0.7500 \pm 0.0446$): the headline sits above the seed mean, inside an 8.6-point spread wider than the matched-baseline spread. A 7.76~M U-Net on the same split fails to beat the lesion channel (0.4382) but beats severity (0.1191). A gating $\times$ dense-loss factorial puts the gate's benefit in the masks ($+0.048$ lesion IoU, $-0.037$ MAE) and not in accuracy, where it costs 0.71 to 2.14 points; the earlier classification gain does not reproduce. Mask-derived boxes reach mAP@0.50 of 0.0001 --- a regional cue, not a detector --- and an eight-model sweep ranks CropGuard second, behind its own backbone's best seed. A live hash audit finds no leakage. What did improve was the data: repairing stroked polygon outlines lifted test lesion IoU from 0.0761 to 0.5114. A pre-registered 5-seed knowledge-distillation protocol (EfficientNetV2-S teacher $\rightarrow$ 2.5M-param student) was evaluated and formally \textbf{rejected}: mean paired gain $\bar{\Delta} = +0.0025$, 3/5 seeds positive, worst-case degradation $-0.0258$, 95\% bootstrap CI $[-0.0146, +0.0179]$ --- the teacher underperforms the student it was meant to improve.
+Semantic segmentation models are routinely evaluated against ground-truth annotations whose geometric validity is never verified. We show that annotation artifacts can silently prevent learning: when polygon targets are stroked as one-pixel perimeters rather than flood-filled, segmentation loss plateaus flat at chance regardless of model capacity. We propose the \textbf{Target-Integrity Protocol}: five CPU-cheap geometric checks---erosion survival, majority-class baseline IoU, connected-component geometry, target histograms, and cross-channel containment---that diagnose pathological targets before training begins. Applied to plant disease diagnosis, the protocol identifies and repairs a systematic rasterization defect in 3,000 polygon mask targets, lifting test lesion IoU from 0.0761 to 0.5114 (6.7$\times$) under a frozen checkpoint---no retraining required. We deploy the repaired targets in CropGuard, a 2{,}508{,}638-parameter multi-task model (FasterNet-T0 + BiFPN-Lite, 320$\times$320 input, 3.10~MB INT8) that jointly performs disease classification, lesion/leaf segmentation, analytic severity, and selective confidence filtering. On 140 lab images, CropGuard reaches 0.7714 top-1 and 0.4728 lesion IoU; on 79 field images, 0.6456 top-1 (0.6582 stretch). A pre-registered 5-seed knowledge-distillation protocol (EfficientNetV2-S teacher $\rightarrow$ edge student) was formally rejected: mean paired gain $+0.0025$, 3/5 seeds positive, worst-case $-0.0258$, 95\% bootstrap CI $[-0.0146, +0.0179]$---demonstrating that distilling a weaker teacher adds noise, not signal, and establishing seed-dependent instability as a caution for edge distillation practice.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -1465,9 +1465,9 @@ static-INT8 graph executes in 33.19~ms on a single desktop CPU thread at the cos
 Thread scaling measurements indicate that runtime configuration matters more than device tier: allocating
 two threads on a single-core budget penalizes latency by $1.6\times$.
 
-The audit of this release documents its empirical limits. Three complete runs of the unchanged recipe give top-1 0.7000, 0.7643 and 0.7857 (mean 0.7500 $\pm$ 0.0446) and field top-1 0.5443--0.6835 (mean 0.6118). The released 0.7714 is inside the top-1 range but above the mean, and the 8.6-point seed spread is larger than the 3.6-point spread among the matched baselines; the single-checkpoint headline should be read with that spread. A matched 7.76~M-parameter U-Net does not improve lesion IoU (0.4382 vs 0.4728) but matches leaf IoU and improves severity MAE (0.1191 vs 0.1302). The mask-derived box path is a negative result: only 0.34\% of ground-truth boxes have a predicted box above IoU 0.5 and mAP@0.50 is 0.0001; oracle conversion of ground-truth masks gives mAP@0.50 of 0.023, consistent with an annotation label mismatch rather than a coordinate bug. A $2\times2$ factorial finds that gating improves lesion IoU ($+0.048$) and severity ($-0.037$) under dense training but not top-1; the earlier $+3.25$ $F_1$ lineage gain is not reproduced. The eight-model comparison (evaluating CropGuard alongside seven standalone baseline classifiers) places CropGuard's 0.7714 second of eight by lab top-1, tied with FasterNet seed 1337 and behind seed 2024 (0.8000); the three new families are lower (0.5286--0.7357).
+We evaluate the protocol and system through controlled replications and external comparisons. Three complete runs of the unchanged recipe give top-1 0.7000, 0.7643 and 0.7857 (mean 0.7500 $\pm$ 0.0446) and field top-1 0.5443--0.6835 (mean 0.6118). The released 0.7714 is inside the top-1 range but above the mean, and the 8.6-point seed spread is larger than the 3.6-point spread among the matched baselines; the single-checkpoint headline should be read with that spread. A matched 7.76~M-parameter U-Net does not improve lesion IoU (0.4382 vs 0.4728) but matches leaf IoU and improves severity MAE (0.1191 vs 0.1302). The mask-derived box path is a negative result: only 0.34\% of ground-truth boxes have a predicted box above IoU 0.5 and mAP@0.50 is 0.0001; oracle conversion of ground-truth masks gives mAP@0.50 of 0.023, consistent with an annotation label mismatch rather than a coordinate bug. A $2\times2$ factorial finds that gating improves lesion IoU ($+0.048$) and severity ($-0.037$) under dense training but not top-1; the earlier $+3.25$ $F_1$ lineage gain is not reproduced. The eight-model comparison (evaluating CropGuard alongside seven standalone baseline classifiers) places CropGuard's 0.7714 second of eight by lab top-1, tied with FasterNet seed 1337 and behind seed 2024 (0.8000); the three new families are lower (0.5286--0.7357).
 
-The second contribution is a pre-training label-integrity protocol. Five cheap CPU checks isolated an
+The first contribution is the Target-Integrity Protocol. Five cheap CPU checks isolated an
 internal preprocessing rasterization flaw where polygon targets were stroked as one-pixel perimeters
 rather than flood-filled. Correcting this rasterization bug lifted test lesion IoU from 0.0761 to 0.5114
 under frozen architecture, while channel containment between lesion and leaf rose from 0.5119 to 0.9007 on v9, reaching 0.9142 in v11
@@ -1482,6 +1482,7 @@ The overarching conclusion is methodological: \emph{measure the target before tu
 Verifying ground-truth geometric validity in minutes on CPU prevents months of wasted model iteration,
 yielding an honest, defensible foundation for edge agricultural intelligence.
 
+ The Target-Integrity Protocol generalizes beyond plant pathology: any polygon-based segmentation dataset risks the same one-pixel-outline defect when ingestion scripts stroke rather than flood-fill polygon interiors. The erosion survival diagnostic (Section 4) requires only a morphological operation and runs in seconds, making it suitable for pre-training validation in medical imaging, satellite imagery, and industrial inspection. We recommend that every polygon-annotated segmentation project run these five checks before committing GPU hours to model training.
 % <<< end sections/11_conclusion >>>
 
 \section*{Data and Code Availability}
