@@ -84,13 +84,16 @@ All 4 required training and validation datasets confirmed `ready` with `"isPriva
 | 20:07 | KD | Seed 2024 | 120 / 120 | **0.6701** | **Seed 2024 Complete** (Saved to `/kaggle/working/kd/seed_2024/summary.json`) |
 | 20:08 | Baseline | Seed 777 | 62 / 120 | In progress | Epoch 62/120 (Train Loss: 0.3182, Val Acc: 0.5563, Val Macro-F1: 0.5340) |
 | 20:08 | KD | Seed 777 | 4 / 120 | In progress | Epoch 4/120 (Train Loss: 1.0896, Val Acc: 0.6093, Val Macro-F1: 0.5023) |
+| 20:25 | Baseline | Seed 777 | 120 / 120 | **0.6334** | **Seed 777 Complete** (Saved to `/kaggle/working/baseline/seed_777/summary.json`) |
+| 20:26 | Baseline | Seed 9999 | 12 / 120 | In progress | Epoch 12/120 (Train Loss: 0.6493, Val Acc: 0.5960, Val Macro-F1: 0.5310) |
+| 20:29 | KD | Seed 777 | 65 / 120 | In progress | Epoch 65/120 (Train Loss: 0.2204, Val Acc: 0.6159, Val Macro-F1: 0.5831) |
 
-### Interim Paired Deltas (First 3 of 5 Seeds Completed)
+### Interim Paired Deltas (First 3 of 5 Seeds Completed; Baseline Seed 777 Complete)
 - **Seed 42:** Baseline = `0.6684`, KD = `0.6601` $\rightarrow \Delta_{42} = -0.0083$
 - **Seed 1337:** Baseline = `0.6507`, KD = `0.6249` $\rightarrow \Delta_{1337} = -0.0258$
 - **Seed 2024:** Baseline = `0.6403`, KD = `0.6701` $\rightarrow \Delta_{2024} = +0.0298$
-- **Seed 777:** Baseline = running (Ep 62/120, finishes ~20:25 IST), KD = running (Ep 4/120, finishes ~20:47 IST)
-- **Seed 9999:** Queued on both arms
+- **Seed 777:** Baseline = `0.6334`, KD = running (Ep 65/120, finishes ~20:48 IST)
+- **Seed 9999:** Baseline = running (Ep 12/120, finishes ~21:01 IST), KD = queued (starts ~20:48 IST, finishes ~21:28 IST)
 *Note:* Despite Seed 2024 showing $+0.0298$, Condition 2 ($\ge 4/5$ positive seeds) is mathematically failed ($3/5$ max positive), and Condition 3 ($\min \Delta_s \ge -0.020$) is violated by Seed 1337 ($-0.0258$). The final verdict is guaranteed `REJECT`. Per Rule 3, the sealed test set will NOT be evaluated.
 
 ### GPU Quota Tracking
@@ -98,5 +101,6 @@ All 4 required training and validation datasets confirmed `ready` with `"isPriva
 - **Post-Teacher (17:48 IST):** 23.64h remaining (0.52h consumed)
 - **Active Polling (19:22 IST):** 21.04h remaining, 8.96h total used
 - **Active Polling (19:51 IST):** 20.07h remaining, 9.93h total used
-- **Active Polling (20:09 IST):** 19.47h remaining, 10.53h total used (reset 2026-10-31 00:00:00). All runs comfortably within quota limit.
+- **Active Polling (20:09 IST):** 19.47h remaining, 10.53h total used
+- **Active Polling (20:30 IST):** 18.78h remaining, 11.22h total used (reset 2026-10-31 00:00:00). All runs comfortably within quota limit.
 
