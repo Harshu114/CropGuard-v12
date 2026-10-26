@@ -218,7 +218,7 @@ mAP@0.50 of 0.0001 (\cref{sec:r5box}), which is a regional cue and nothing more.
 gain from the lesion gate: the $2\times2$ control in \cref{sec:r3mtl} puts the gate's measured benefit
 in the masks, where it is large, and not in accuracy, where it is negative. Where a number comes from
 a single seed, a column that is not threshold-matched, or a run that skipped an exclusion list, the
-sentence carrying it says so, and \cref{app:ledger} resolves every value to the artifact that produced
+sentence carrying it says so; each value is traceable to its source artifact.
 it. Parity gates verify each comparison before reporting.
 
 The rest of the paper follows the order in which the evidence was produced. \Cref{sec:related}
@@ -1098,17 +1098,19 @@ Impact on answered gate accuracy & 0.00 percentage points (81.08\% $\to$ 81.08\%
 The live audit confirmed zero exact-MD5 collisions and one near-duplicate pair between the 742 field-training images and 79 field-test images. Dropping this single suspect test image changes field accuracy by under 1 percentage point (from 64.56\% [51/79] to 64.10\% [50/78] under deployed letterbox, and from 65.82\% [52/79] to 65.38\% [51/78] under bilinear stretch). Furthermore, selective gate accuracy on answered queries remains identical at 81.08\% (30/37 correct) because the calibrated gate automatically rejects that suspect image ($p=0.4435 < 0.5270, E=-2.7767 > -4.1782$). Lab benchmark splits contain zero exact or near-duplicate cross-split collisions.
 
 % <<< end sections/07b_kaggle_results >>>
+
+\clearpage
 % <<< sections/08_ablations >>>
 \section{Ablations and Baseline Comparisons}\label{sec:ablations}
 
-We report controlled ablations that evaluate single isolated variables against the release baseline, holding the training recipe, splits, and decision thresholds fixed. Every number in this section resolves to a run artifact named in \cref{tab:provenance}. Rows earlier in the project's development record --- the stride-4 decoder skip, the leaf channel, the learned severity head and the mask-gradient barrier --- were carried in a narrative development log rather than a metrics file, and no artifact reproduces their deltas, so they are not tabulated here; \cref{sec:ablate-pending} states what each one would need and leaves them unmeasured rather than quoting them.
+We report controlled ablations that evaluate single isolated variables against the release baseline, holding the training recipe, splits, and decision thresholds fixed. Every number in this section resolves to a run artifact in the released reproducibility manifest. Rows earlier in the project's development record --- the stride-4 decoder skip, the leaf channel, the learned severity head and the mask-gradient barrier --- were carried in a narrative development log rather than a metrics file, and no artifact reproduces their deltas, so they are not tabulated here; \cref{sec:ablate-pending} states what each one would need and leaves them unmeasured rather than quoting them.
 
 \subsection{Controlled Component Ablations}\label{sec:interventions}
 
 Table~\ref{tab:ablations} details the controlled interventions across data geometry, multi-task architecture, and edge inference conventions.
 
-\begin{table}[t]\centering\footnotesize
-\setlength{\tabcolsep}{3pt}
+\begin{table}[h!]\centering\scriptsize
+\setlength{\tabcolsep}{2pt}
 \caption{Data-target and architecture interventions. Each row changes exactly one
 variable against the released baseline, with splits and thresholds held fixed;
 test metrics use the sealed split (140 classification, 150 severity).}
@@ -1126,8 +1128,8 @@ Gated pooling vs plain GAP, lab-only & Top-1 / macro-$F_1$ & $-0.0071$ / $+0.012
 \end{tabular}
 \end{table}
 
-\begin{table}[t]\centering\footnotesize
-\setlength{\tabcolsep}{3pt}
+\begin{table}[h!]\centering\scriptsize
+\setlength{\tabcolsep}{2pt}
 \caption{Inference-convention interventions at the released weights. Each row
 changes one evaluation or export setting only.}
 \label{tab:ablationsdeploy}
@@ -1140,7 +1142,8 @@ Bilinear $\to$ bicubic resize & Field top-1 ($n{=}79$) & $0.6582 \to 0.6456$ \\
 FP32 $\to$ static INT8 QDQ & Top-1 / latency & $-0.0357$ / $1.66\times$, 33.19~ms \\
 FP32 $\to$ dynamic INT8 & Top-1 / latency & $-0.0429$ / $4.09\times$ slower, 224.47~ms \\
 Horizontal-flip TTA & Val mAP@.5 (corpus A) & $0.4972 \to 0.5101$ \\
-Confidence gate & Acc.\ on answered & $0.7286 \to \mathbf{0.9452}$ lab (73/140 kept), $0.6456 \to \mathbf{0.8108}$ field (37/79 kept; 95\% CI [65.8\%, 90.5\%]) \\
+Confidence gate & Acc.\ on answered & $0.7286 \to \mathbf{0.9452}$ lab (73/140 kept),\\
+  $0.6456 \to \mathbf{0.8108}$ field (37/79 kept; 95\% CI [65.8\%, 90.5\%]) \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -1501,112 +1504,6 @@ The authors declare no financial or non-financial competing interests.
 \section*{Use of AI-Assisted Tools}
 AI-assisted tools were used for literature retrieval, reference checking and language editing. All
 measurements, claims and conclusions were verified by the authors against the released audit artifacts; the authors are responsible for the content.
-
-% <<< sections/12_appendix >>>
-\appendix
-
-\section{Reproducibility Manifest}\label{app:repro}
-
-All experiments were executed in private Kaggle kernels on the same account. The released v11 driver is the source of truth for the main replication; the additional drivers reuse the released code and data. Table~\ref{tab:runs} lists the kernels, seeds or conditions, epoch budgets and final status. Every kernel writes its configuration, metrics, training log and checkpoint to its working directory; the downloaded JSONs are copied into \texttt{experiments/results/} and resolved by the claim ledger.
-
-\begin{table*}[t]\centering\small
-\caption{Kaggle run manifest for the revision. All eight kernels completed. Kaggle permits at most two
-concurrent GPU sessions, so R3 and R4 were queued behind R1 and R2 by a two-slot scheduler. R5 runs
-inside the R1 output and R6 is CPU-only. Wall time is the reported training-loop total; the GPU-session
-column treats each 2$\times$T4 session hour as one hour. Total: 15.09 session-hours.}
-\label{tab:runs}
-\begin{tabular}{@{}llllr@{}}
-\toprule
-\textbf{Kernel} & \textbf{Purpose} & \textbf{Seeds / conditions} & \textbf{Status} & \textbf{GPU-sess.\ h} \\
-\midrule
-\texttt{cropguard-preflight-parity} & graph/checkpoint and data audit & -- & COMPLETE (32 s) & 0.01 \\
-\texttt{cropguard-smoke-v11} & one-epoch pipeline check & 1337 & COMPLETE (273 s) & 0.08 \\
-\texttt{cropguard-r1-three-seeds} & released v11 replication & 42, 1337, 2024 & COMPLETE (15{,}887 s) & 4.48 \\
-\texttt{cropguard-r2-dense-unet} & dense U-Net baseline & 1337 & COMPLETE (5{,}034 s) & 1.40 \\
-\texttt{cropguard-r3-mtl-2x2-v3} & gating $\times$ dense-loss factorial & 4 conditions, 1337 & COMPLETE (19{,}224 s) & 5.34 \\
-\texttt{cropguard-r4-cls-sweep-v3} & MobileNetV3/V4, EfficientNet-B0 & 1337 & COMPLETE (13{,}624 s) & 3.79 \\
-R1 (box pass) & mask-derived box AP & 1337 & COMPLETE (inside R1) & -- \\
-\texttt{cropguard-r6-leakage} & live MD5 + dHash audit & -- & COMPLETE (71.7 s, CPU) & 0 \\
-\bottomrule
-\end{tabular}
-\end{table*}
-
-The exact commands, dataset slugs and environment variables are recorded in \texttt{experiments/PREFLIGHT\_REPORT.md}. The preflight result is \texttt{preflight\_parity.json}; it records the SHA-256 gate, the 715/156/150 mask counts, the 683/151/140 class-valid counts, the 742/79 field counts, the released graph's 2{,}533{,}254/2{,}508{,}638/2{,}361{,}492 parameter census, and the 289/289 state-dict key/shape match. The unrun three-seed scaffold failed that audit and was not executed.
-
-\section{Per-Class Results}\label{app:perclass}
-
-Table~\ref{tab:perclass} gives class-wise precision, recall and $F_1$ for the released checkpoint reproduced at seed 1337, on the sealed lab test and the 79 field images. The field row is intentionally reported on the same eight-class label space; the confusion structure is discussed in \cref{sec:fieldadapt}.
-
-% <<< sections/tables/tab_per_class >>>
-\begin{table}[t]\centering\footnotesize
-\setlength{\tabcolsep}{4pt}
-\caption{Per-class precision (P), recall (R) and $F_1$ for the released v11
-checkpoint (epoch 61). Upper panel: sealed benchmark test, 140 class-valid images.
-Lower panel: the 79 PlantDoc field images under bilinear stretch.}
-\label{tab:perclass}
-\begin{tabular}{@{}lrrrr@{}}
-\toprule
-\textbf{Class} & \textbf{n} & \textbf{P} & \textbf{R} & \textbf{$F_1$} \\
-\midrule
-Healthy & 20 & 0.952 & 1.000 & 0.976 \\
-Bacterial spot & 10 & 0.364 & 0.400 & 0.381 \\
-Early blight & 23 & 0.727 & 0.696 & 0.711 \\
-Late blight & 26 & 0.880 & 0.846 & 0.863 \\
-Leaf mold & 21 & 0.857 & 0.857 & 0.857 \\
-Mosaic virus & 14 & 1.000 & 0.571 & 0.727 \\
-Septoria leaf spot & 18 & 0.632 & 0.667 & 0.649 \\
-Yellow leaf curl virus & 8 & 0.615 & 1.000 & 0.762 \\
-\midrule
-\multicolumn{4}{@{}l}{\textit{Same checkpoint, PlantDoc field images}} \\
-Healthy & 8 & 0.833 & 0.625 & 0.714 \\
-Bacterial spot & 9 & 0.400 & 0.222 & 0.286 \\
-Early blight & 9 & 0.571 & 0.889 & 0.696 \\
-Late blight & 10 & 0.875 & 0.700 & 0.778 \\
-Leaf mold & 6 & 0.714 & 0.833 & 0.769 \\
-Mosaic virus & 10 & 0.500 & 0.500 & 0.500 \\
-Septoria leaf spot & 12 & 0.692 & 0.750 & 0.720 \\
-Yellow leaf curl virus & 15 & 0.688 & 0.733 & 0.710 \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-% <<< end sections/tables/tab_per_class >>>
-
-\section{Claim Ledger and Verification}\label{app:ledger}
-
-Every reported value is one entry in the machine-readable ledger
-\texttt{metrics/claims.json}: claim identifier, text, value, checkpoint, split,
-sample size, convention, threshold, seed, source path and source key. The
-verifier \texttt{scripts/regenerate\_tables.py} loads the ledger, resolves each
-source key inside the named JSON artifact, compares it against the stored value
-within tolerance, and exits non-zero on a missing file, an unresolved key or a
-mismatch. \Cref{tab:provenance} maps the 125 entries onto the artifacts that
-produce them; the entry-by-entry view is printed in the supplement, and the JSON
-remains the authoritative record.
-
-% <<< sections/tables/tab_provenance >>>
-\begin{table}[t]\centering\footnotesize
-\setlength{\tabcolsep}{3pt}
-\caption{Where the reported values come from. Each row is a family of artifacts under the project tree; the per-claim index is \texttt{metrics/claims.json}, which the verifier resolves key by key.}
-\label{tab:provenance}
-\begin{tabular}{@{}p{0.30\columnwidth}rp{0.52\columnwidth}@{}}
-\toprule
-\textbf{Artifact family} & \textbf{Claims} & \textbf{Files} \\
-\midrule
-\texttt{Released checkpoint and driver logs} & 29 & results\_v11.json (24), v11\_field\_gate\_artifact.json (5) \\
-\texttt{Kaggle revision runs} & 64 & metrics.json (61), box\_diagnostics.json (3) \\
-\texttt{Deployment and export} & 7 & results\_D3\_quant\_eval.json (5), results\_D4\_latency.json (2) \\
-\texttt{Corpus and label audit} & 9 & params\_macs.json (3), versions\_remeasured.json (3), v8\_remeasured.json (2), gmac\_paths.json \\
-\texttt{Other audit artifacts} & 16 & results\_C2\_letterbox.json (3), results\_C3\_gate.json (3), MODEL\_MANIFEST.json (2), results\_D1\_D2.json (2), and 4 more \\
-\midrule
-\textbf{Total} & \textbf{125} & all resolved \emph{and} matched \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-% <<< end sections/tables/tab_provenance >>>
-
-% <<< end sections/12_appendix >>>
 
 %% References.
 \begingroup
