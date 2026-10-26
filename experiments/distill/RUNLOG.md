@@ -40,8 +40,8 @@ All 4 required training and validation datasets staged and confirmed `ready` wit
 | Kernel Slug | Role | Accelerator | Status | Notes |
 |---|---|---|---|---|
 | `harshuu114/cropguard-kd-smoke` | 1-Epoch Validation | NvidiaTeslaT4 | COMPLETE | PASSED: 0 missing keys, SHA gate PASS, 2,533,254 params, Field Val Acc 0.2980, Macro-F1 0.2427 |
-| `harshuu114/cropguard-kd-teacher` | Session 1: Teacher Fine-tuning | NvidiaTeslaT4 | RUNNING | 15 epochs on 1,274 images (683 lab + 591 field train); checkpoint selection on Lab Val (151) |
-| `harshuu114/cropguard-kd-student-baseline` | Session 2: Student Baseline | NvidiaTeslaT4 | READY TO PUSH | 5 seeds `[42, 1337, 2024, 777, 9999]`, KD OFF (`CROPGUARD_KD_MODE=OFF`) |
+| `harshuu114/cropguard-kd-teacher` | Session 1: Teacher Fine-tuning | NvidiaTeslaT4 | RUNNING | 30 epochs on 1,274 images (683 lab + 591 field train); checkpoint selection on Lab Val (151) |
+| `harshuu114/cropguard-kd-student-baseline` | Session 2: Student Baseline | NvidiaTeslaT4 | RUNNING | 5 seeds `[42, 1337, 2024, 777, 9999]`, 120 epochs each, KD OFF (`CROPGUARD_KD_MODE=OFF`) |
 | `harshuu114/cropguard-kd-student` | Session 1: Student Distillation | NvidiaTeslaT4 | PENDING | Pushes upon completion of teacher kernel with teacher outputs attached |
 
 ---

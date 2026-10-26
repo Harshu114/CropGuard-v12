@@ -17,9 +17,9 @@ os.makedirs(WORK_ROOT, exist_ok=True)
 
 driver = None
 for p in [
+    os.path.join(os.path.dirname(__file__), "train_student_kd.py"),
     "/kaggle/input/cropguard-kd-code/train_student_kd.py",
     "/kaggle/input/datasets/harshuu114/cropguard-kd-code/train_student_kd.py",
-    os.path.join(os.path.dirname(__file__), "train_student_kd.py"),
     "/kaggle/working/train_student_kd.py",
     "experiments/distill/train_student_kd.py",
 ]:

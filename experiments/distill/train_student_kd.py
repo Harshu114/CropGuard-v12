@@ -388,6 +388,11 @@ def main():
         "/tmp/teacher_out/teacher/teacher_best.pt",
         "/tmp/teacher_out/teacher_best.pt"
     ])
+    if teacher_weights is None and os.path.exists("/kaggle/input"):
+        for root, dirs, files in os.walk("/kaggle/input"):
+            if "teacher_best.pt" in files:
+                teacher_weights = os.path.join(root, "teacher_best.pt")
+                break
     teacher_logits = find_first_existing([
         args.teacher_logits,
         os.environ.get("CROPGUARD_TEACHER_LOGITS"),
@@ -400,6 +405,11 @@ def main():
         "/tmp/teacher_out/teacher/teacher_logits.pt",
         "/tmp/teacher_out/teacher_logits.pt"
     ])
+    if teacher_logits is None and os.path.exists("/kaggle/input"):
+        for root, dirs, files in os.walk("/kaggle/input"):
+            if "teacher_logits.pt" in files:
+                teacher_logits = os.path.join(root, "teacher_logits.pt")
+                break
     args.teacher_weights = teacher_weights
     args.teacher_logits = teacher_logits
 
