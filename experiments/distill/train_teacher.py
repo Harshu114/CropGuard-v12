@@ -286,8 +286,25 @@ def main():
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print(f"Device: {device}")
 
-    # Build model (EfficientNetV2-S, ImageNet-1k pretrained)
-    model = models.efficientnet_v2_s(weights=models.EfficientNet_V2_S_Weights.DEFAULT)
+    # Build model (EfficientNetV2-S, ImageNet-1k pretrained, offline-first)
+    local_teacher_weights = find_first_existing([
+        "/kaggle/input/cropguard-kd-code/weights/efficientnet_v2_s-dd5fe13b.pth",
+        "/kaggle/input/datasets/harshuu114/cropguard-kd-code/weights/efficientnet_v2_s-dd5fe13b.pth",
+        os.path.join(os.path.dirname(os.path.abspath(__file__)), "weights/efficientnet_v2_s-dd5fe13b.pth"),
+        os.path.join(os.path.dirname(os.path.abspath(__file__)), "../weights/efficientnet_v2_s-dd5fe13b.pth"),
+        "/home/logichub/.cache/staging_harshuu114/cropguard-kd-code/weights/efficientnet_v2_s-dd5fe13b.pth"
+    ])
+    if local_teacher_weights and os.path.exists(local_teacher_weights):
+        print(f"[TEACHER] Loading pretrained EfficientNetV2-S offline from {local_teacher_weights}...")
+        model = models.efficientnet_v2_s(weights=None)
+        state_dict = torch.load(local_teacher_weights, map_location="cpu")
+        model.load_state_dict(state_dict)
+    else:
+        try:
+            model = models.efficientnet_v2_s(weights=models.EfficientNet_V2_S_Weights.DEFAULT)
+        except Exception as e:
+            print(f"[TEACHER] Online weights download failed ({e}); falling back to uninitialized weights")
+            model = models.efficientnet_v2_s(weights=None)
     in_features = model.classifier[1].in_features
     model.classifier[1] = nn.Linear(in_features, NC)
     model = model.to(device)

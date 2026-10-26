@@ -114,25 +114,54 @@ class Backbone(nn.Module):
         self.input_norm = (INPUT_NORM_IMAGENET if imagenet_norm
                            else INPUT_NORM_RAW)
         self.norm = ImageNetNorm() if imagenet_norm else nn.Identity()
-        try:
-            self.net = timm.create_model(
-                "fasternet_t0", pretrained=pretrained, features_only=True,
-                out_indices=levels,
-            )
-        except Exception as e:  # HF Hub unreachable (e.g. Kaggle with Internet off)
-            if not pretrained or not allow_random:
-                raise RuntimeError(
-                    f"fasternet_t0 pretrained weights unavailable ({e}). "
-                    "Pre-download them and attach as a Kaggle dataset, or pass "
-                    "allow_random=True to train from random init (not advised)."
-                ) from e
-            print(f"[Backbone] pretrained download failed ({e}); "
-                  "falling back to random init (allow_random=True)")
-            # Same out_indices as the primary path -- only the weights change.
-            self.net = timm.create_model(
-                "fasternet_t0", pretrained=False, features_only=True,
-                out_indices=levels,
-            )
+        # Check for local offline pretrained weights
+        local_weights = None
+        for p in [
+            "/kaggle/input/cropguard-kd-code/weights/fasternet_t0.safetensors",
+            "/kaggle/input/datasets/harshuu114/cropguard-kd-code/weights/fasternet_t0.safetensors",
+            os.path.join(os.path.dirname(os.path.abspath(__file__)), "../weights/fasternet_t0.safetensors"),
+            os.path.join(os.path.dirname(os.path.abspath(__file__)), "weights/fasternet_t0.safetensors"),
+        ]:
+            if os.path.exists(p):
+                local_weights = p
+                break
+
+        if pretrained and local_weights:
+            try:
+                from safetensors.torch import load_file
+                self.net = timm.create_model(
+                    "fasternet_t0", pretrained=False, features_only=True,
+                    out_indices=levels,
+                )
+                state_dict = load_file(local_weights)
+                self.net.load_state_dict(state_dict, strict=False)
+                print(f"[Backbone] Successfully loaded pretrained fasternet_t0 weights offline from {local_weights}")
+            except Exception as e_off:
+                print(f"[Backbone] Offline load failed ({e_off}), falling back to timm...")
+                self.net = None
+        else:
+            self.net = None
+
+        if self.net is None:
+            try:
+                self.net = timm.create_model(
+                    "fasternet_t0", pretrained=pretrained, features_only=True,
+                    out_indices=levels,
+                )
+            except Exception as e:  # HF Hub unreachable (e.g. Kaggle with Internet off)
+                if not pretrained or not allow_random:
+                    raise RuntimeError(
+                        f"fasternet_t0 pretrained weights unavailable ({e}). "
+                        "Pre-download them and attach as a Kaggle dataset, or pass "
+                        "allow_random=True to train from random init (not advised)."
+                    ) from e
+                print(f"[Backbone] pretrained download failed ({e}); "
+                      "falling back to random init (allow_random=True)")
+                # Same out_indices as the primary path -- only the weights change.
+                self.net = timm.create_model(
+                    "fasternet_t0", pretrained=False, features_only=True,
+                    out_indices=levels,
+                )
         self.channels = self.net.feature_info.channels()  # v5 [80,160,320]
 
     def forward(self, x):
