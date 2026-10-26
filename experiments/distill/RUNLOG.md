@@ -87,14 +87,17 @@ All 4 required training and validation datasets confirmed `ready` with `"isPriva
 | 20:25 | Baseline | Seed 777 | 120 / 120 | **0.6334** | **Seed 777 Complete** (Saved to `/kaggle/working/baseline/seed_777/summary.json`) |
 | 20:26 | Baseline | Seed 9999 | 12 / 120 | In progress | Epoch 12/120 (Train Loss: 0.6493, Val Acc: 0.5960, Val Macro-F1: 0.5310) |
 | 20:29 | KD | Seed 777 | 65 / 120 | In progress | Epoch 65/120 (Train Loss: 0.2204, Val Acc: 0.6159, Val Macro-F1: 0.5831) |
+| 20:47 | KD | Seed 777 | 120 / 120 | **0.6378** | **Seed 777 Complete** (Saved to `/kaggle/working/kd/seed_777/summary.json`) |
+| 20:48 | KD | Seed 9999 | 7 / 120 | In progress | Epoch 7/120 (Train Loss: 0.8726, Val Acc: 0.6424, Val Macro-F1: 0.5477) |
+| 20:50 | Baseline | Seed 9999 | 85 / 120 | In progress | Epoch 85/120 (Train Loss: 0.3361, Val Acc: 0.6093, Val Macro-F1: 0.5754) |
 
-### Interim Paired Deltas (First 3 of 5 Seeds Completed; Baseline Seed 777 Complete)
+### Interim Paired Deltas (4 of 5 Seeds Completed)
 - **Seed 42:** Baseline = `0.6684`, KD = `0.6601` $\rightarrow \Delta_{42} = -0.0083$
 - **Seed 1337:** Baseline = `0.6507`, KD = `0.6249` $\rightarrow \Delta_{1337} = -0.0258$
 - **Seed 2024:** Baseline = `0.6403`, KD = `0.6701` $\rightarrow \Delta_{2024} = +0.0298$
-- **Seed 777:** Baseline = `0.6334`, KD = running (Ep 65/120, finishes ~20:48 IST)
-- **Seed 9999:** Baseline = running (Ep 12/120, finishes ~21:01 IST), KD = queued (starts ~20:48 IST, finishes ~21:28 IST)
-*Note:* Despite Seed 2024 showing $+0.0298$, Condition 2 ($\ge 4/5$ positive seeds) is mathematically failed ($3/5$ max positive), and Condition 3 ($\min \Delta_s \ge -0.020$) is violated by Seed 1337 ($-0.0258$). The final verdict is guaranteed `REJECT`. Per Rule 3, the sealed test set will NOT be evaluated.
+- **Seed 777:** Baseline = `0.6334`, KD = `0.6378` $\rightarrow \Delta_{777} = +0.0044$
+- **Seed 9999:** Baseline = running (Ep 85/120, finishes ~21:01 IST), KD = running (Ep 7/120, finishes ~21:28 IST)
+*Note:* 2 of 4 completed seeds are positive, meaning at most 3/5 seeds can be positive. Condition 2 ($\ge 4/5$ positive seeds) is officially failed, and Condition 3 ($\min \Delta_s \ge -0.020$) is violated by Seed 1337 ($-0.0258$). The final verdict is guaranteed `REJECT`. Per Rule 3, the sealed test set will NOT be evaluated.
 
 ### GPU Quota Tracking
 - **At Launch (17:15 IST):** 24.16h remaining
@@ -102,5 +105,6 @@ All 4 required training and validation datasets confirmed `ready` with `"isPriva
 - **Active Polling (19:22 IST):** 21.04h remaining, 8.96h total used
 - **Active Polling (19:51 IST):** 20.07h remaining, 9.93h total used
 - **Active Polling (20:09 IST):** 19.47h remaining, 10.53h total used
-- **Active Polling (20:30 IST):** 18.78h remaining, 11.22h total used (reset 2026-10-31 00:00:00). All runs comfortably within quota limit.
+- **Active Polling (20:30 IST):** 18.78h remaining, 11.22h total used
+- **Active Polling (20:51 IST):** 18.06h remaining, 11.94h total used (reset 2026-10-31 00:00:00). All runs comfortably within quota limit.
 
