@@ -75,6 +75,14 @@ All 4 required training and validation datasets confirmed `ready` with `"isPriva
 | 19:14 | Baseline | Seed 1337 | 120 / 120 | **0.6507** | **Seed 1337 Complete** (Saved to `/kaggle/working/baseline/seed_1337/summary.json`) |
 | 19:21 | KD | Seed 1337 | 108 / 120 | In progress | Epoch 108/120 (Train Loss: 0.2313, Val Acc: 0.5695, Val Macro-F1: 0.5240) |
 | 19:21 | Baseline | Seed 2024 | 23 / 120 | In progress | Epoch 23/120 (Train Loss: 0.4494, Val Acc: 0.4437, Val Macro-F1: 0.4579) |
+| 19:26 | KD | Seed 1337 | 120 / 120 | **0.6249** | **Seed 1337 Complete** (Saved to `/kaggle/working/kd/seed_1337/summary.json`) |
+| 19:33 | Baseline | Seed 2024 | 62 / 120 | In progress | Epoch 62/120 (Train Loss: 0.3342, Val Acc: 0.6490, Val Macro-F1: 0.5978) |
+| 19:33 | KD | Seed 2024 | 21 / 120 | In progress | Epoch 21/120 (Train Loss: 0.3971, Val Acc: 0.5828, Val Macro-F1: 0.5633) |
+
+### Interim Paired Deltas (First 2 of 5 Seeds Completed)
+- **Seed 42:** Baseline = `0.6684`, KD = `0.6601` $\rightarrow \Delta_{42} = -0.0083$
+- **Seed 1337:** Baseline = `0.6507`, KD = `0.6249` $\rightarrow \Delta_{1337} = -0.0258$
+*Note:* Both completed seeds show negative $\Delta$, failing condition 2 ($\ge 4/5$ positive seeds) and condition 3 ($\min \Delta_s \ge -0.020$). A formal `REJECT` verdict is mathematically established; per Rule 3, the sealed test set will NOT be evaluated upon completion.
 
 ### GPU Quota Tracking
 - **At Launch (17:15 IST):** 24.16h remaining
