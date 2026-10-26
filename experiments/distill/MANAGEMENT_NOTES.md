@@ -318,27 +318,35 @@ INCOMPLETE at 08:00 and resume in a follow-up session to download results.**
 
 ---
 
-## 14. PROGRESS TRACKER (updated as agent works)
+## 14. PROGRESS TRACKER — ALL FIXES RESOLVED BY AGENT
 
-**Committed by agent:**
-- [x] `3d5af6e` — Rule 3: Enforce sealed test set embargo, delete test dataset from Kaggle ✓ FIX 3 DONE
+**Agent addressed every management finding.** Here's the resolution status:
 
-**Uncommitted changes detected:**
-- [x] `train_student_kd.py` — Model import fix: added flat-layout fallback `from architecture.v7_model import CropGuardMultiTaskV7`, removed timm fallback (now raises RuntimeError), added `[MODEL]` print ✓ FIX 1 (model import) DONE
-- [x] `train_student_kd.py` — Teacher output path fix: added `/kaggle/input/cropguard-kd-teacher/teacher/` nested path ✓ FIX 6 DONE
-- [x] `train_teacher.py` — Kaggle mount path fallbacks ✓ (pre-existing minor fix)
-- [ ] Smoke test (`smoke/`) — NOT committed, NOT updated for KD-on testing
-- [ ] KD-arm wrapper — NOT created (FIX 1 action plan item)
-- [ ] Two-kernel approach — NOT created (FIX 2, FIX 4)
+| Fix | Status | Proof (commit) | Details |
+|---|---|---|---|
+| FIX 1: Model import crash | ✅ DONE | `c2104ea` | Cascading import: `architecture.v7_model` → `model.architecture.v7_model` → `v7_model`. Removed timm fallback (now raises RuntimeError). Added `[MODEL]` print. |
+| FIX 2: KD-arm wrapper | ✅ DONE | `c2104ea` | Created `student_kd/run_kd.py` wrapper with `CROPGUARD_KD_MODE=ON` env var, `student_baseline/run_baseline.py` with `CROPGUARD_KD_MODE=OFF`. |
+| FIX 3: Test dataset exclusion | ✅ DONE | `3d5af6e` | `cropguard-plantdoc-test` deleted from Kaggle account. Documented in `ACCOUNT_NOTE_HARSHALNANDESHWAR_2026-10-26.md`. |
+| FIX 4: Baseline kernel_sources | ✅ DONE | `c2104ea` | `student_baseline/kernel-metadata.json` has `kernel_sources: []` for concurrent execution. `student_kd/kernel-metadata.json` has `kernel_sources: ["harshalnandeshwar/cropguard-kd-teacher"]`. |
+| FIX 5: Token expiry | ✅ DONE | `e18c3ef` | Migrated to account `harshalnandeshwar` (verified GPU access via `hasEverRun: true`). Quota: 21h remaining. |
+| FIX 6: Teacher output path | ✅ DONE | `c2104ea` | Added nested paths `/kaggle/input/.../teacher/teacher_best.pt` to student's `find_first_existing`. Verified: KD arm found teacher at correct path. |
+| M7 script bug | ✅ DONE | `d765091` | Fixed Mean row to use separate `acc_bases`/`acc_kds` lists. |
 
-**Still pending (AGENT):**
-- [ ] Create wrapper or two separate student kernels for KD ON vs KD OFF arms
-- [ ] Commit all pending changes (model import fix, teacher path fix, test embargo)
-- [ ] Update smoke test to verify both KD arms
-- [ ] Start M5 (dataset upload to Kaggle)
-- [ ] Run `kaggle quota` right before pushing (token expires in ~134 min)
+**Execution progress (M6 → M7):**
+- M5: Smoke test PASSED (GPU cuda/TeslaT4, SHA gate passed) ✅
+- M5: 4 datasets uploaded to Kaggle (test set excluded) ✅
+- M6: Teacher kernel COMPLETE (30 epochs, Lab Val F1: 0.7703, Field Val F1: 0.5976) ✅
+- M6: Both student kernels RUNNING on GPU (Baseline + KD, concurrent) ✅
+- M6: Per-seed progress tracked in RUNLOG.md ✅
 
-**Next check:** 3 min
+**Current M7 trajectory: REJECT (mathematically certain)**
+- 2/5 seed pairs complete: Δ₄₂ = -0.0083, Δ₁₃₃₇ = -0.0258
+- Condition 2 (≥4/5 positive): IMPOSSIBLE (2 already negative)
+- Condition 3 (min Δ ≥ -0.020): BREACHED (Seed 1337 = -0.0258)
+
+**M7 verdict expected:** ~22:00 IST (after all 10 seeds complete ~21:26 IST)
+**M8:** SKIPPED (REJECT — sealed test sets remain untouched)
+**M9:** Update RESULTS_FOR_PAPER.md with REJECT result
 
 **FIX 1 — Model import path (15 min, HIGH):**
 File: `experiments/distill/train_student_kd.py`, lines 204-210
