@@ -7,7 +7,7 @@
 - **Figures:** 8
 - **Tables:** 27 (24 main text, 3 appendix)
 - **Word count (manuscript):** ~17,500 narrative body / ~23,500 total (including tables and refs)
-- **Branch:** paper-fixes, commit fdd5934
+- **Branch:** `paper-fixes` (latest commit)
 - **PDF:** paper/main.pdf
 - **LaTeX source:** paper/main.tex
 
