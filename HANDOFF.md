@@ -1,14 +1,72 @@
 # HANDOFF.md: CropGuard Research Status
 
-**Date:** 2026-10-26 01:53 IST  
+**Date:** 2026-10-26 21:58 IST  
 **Repo:** `/home/logichub/HarshalPrivate/Projects/collegeProjects/CropGuard/01_LIVE/CropGuard_Final`  
 **Current Branch:** `paper-fixes`  
-**Current HEAD:** `b57c946`  
-**Status:** M1–M4 COMPLETED (LOCAL CHECKS PASSED) / AWAITING "ACCOUNT READY" FOR M5  
+**Active Kaggle Account:** `harshalnandeshwar` (Verified GPU access, 17.26h quota remaining)  
+**Status:** M1–M7 and M9 FULLY COMPLETED / M8 SKIPPED PER PRE-REGISTRATION RULE 3 (REJECT)
 
 ---
 
-## 1. Tasks DONE (with proof)
+## 1. Executive Summary & Final Distillation Verdict
+
+The pre-registered Track 1 Knowledge Distillation experiment has **completed all 10 scheduled runs** (5 baseline seeds + 5 KD seeds, 120 epochs each) on Kaggle Nvidia Tesla T4 GPUs ahead of schedule.
+
+- **Formal Decision Verdict:** **`REJECT`** (Distillation: **Tested, Pre-Registered, NOT ACCEPTED**)
+- **Empirical Statistics (Held-Out Field Validation, 151 images):**
+  - Paired Mean Delta: $\bar{\Delta} = \mathbf{+0.0025}$ (+0.25%, fails $\ge +0.020$ threshold)
+  - Seed Consistency: **3 / 5** positive seeds (fails $\ge 4/5$ threshold)
+  - Bounded Downside: $\min_s \Delta_s = \mathbf{-0.0258}$ (-2.58%, fails $\ge -0.020$ threshold)
+  - Sample Standard Deviation ($ddof=1$): $s = \mathbf{0.0211}$
+  - 95% Paired Bootstrap Confidence Interval: `[-0.0146, +0.0179]` (spans zero)
+- **Sealed Test Set Embargo Enforced (Rule 3):** Milestone M8 is strictly bypassed; the 140 lab test and 79 field test images remain untouched and unexamined. Zero cherry-picking is enforced.
+
+---
+
+## 2. Complete 5-Seed Paired Evidence Table
+
+| Seed | Baseline Acc | Baseline Macro-$F_1$ | KD Acc | KD Macro-$F_1$ | $\Delta$ Macro-$F_1$ | Positive Gain? |
+|---|---|---|---|---|---|---|
+| **42** | 0.7285 | 0.6684 | 0.6887 | 0.6601 | **-0.0083** | No |
+| **1337** | 0.6954 | 0.6507 | 0.6821 | 0.6249 | **-0.0258** | No |
+| **2024** | 0.6887 | 0.6403 | 0.7285 | 0.6701 | **+0.0299** | **Yes** |
+| **777** | 0.6556 | 0.6334 | 0.6887 | 0.6378 | **+0.0044** | **Yes** |
+| **9999** | 0.6755 | 0.6356 | 0.7086 | 0.6482 | **+0.0126** | **Yes** |
+| **Mean** | **0.6887** | **0.6457** | **0.6993** | **0.6482** | **+0.0025** | **3 / 5** |
+
+*Key Scientific Insight:* Distilling from an EfficientNetV2-S teacher (lab-val F1: 0.7703, field-val F1: 0.5976) into a 2.53M-param FasterNet-T0 student exhibits high seed sensitivity ($s=0.0211$ vs effect $+0.0025$). It provides no reliable general domain-transfer benefit over standard supervised learning on field imagery.
+
+---
+
+## 3. Completed Deliverables Checklist
+
+| Milestone | Deliverable | Status | Proof / Location |
+|---|---|---|---|
+| **M1** | Dependency & Account Plan | **DONE** | `experiments/distill/MOVE_PLAN.md` |
+| **M2** | Local Dataset Staging & Hashes | **DONE** | `experiments/distill/STAGED_MANIFESTS.json` (all MD5 matched) |
+| **M3** | Account Migration Note | **DONE** | `experiments/distill/ACCOUNT_NOTE_HARSHALNANDESHWAR_2026-10-26.md` |
+| **M4** | Pre-Upload & Code Checks | **DONE** | `experiments/distill/PREUPLOAD_CHECK.md` (`dataset.py` SHA verified) |
+| **M5** | Upload Private Datasets & 1-Epoch GPU Smoke | **DONE** | `harshalnandeshwar/cropguard-kd-smoke` (`Device: cuda`, `Tesla T4`) |
+| **M6** | Teacher & Concurrent Student GPU Runs | **DONE** | `harshalnandeshwar/cropguard-kd-teacher` (30 ep, 19.5 min), `cropguard-kd-student-baseline` (5 seeds, 180.4 min), `cropguard-kd-student` (5 seeds, 209.3 min). |
+| **M7** | Output Download & Paired Analysis | **DONE** | `experiments/distill/RESULT.md`, `m7_paired_analysis.py` |
+| **M8** | Test Set Evaluation (Accept Only) | **SKIPPED** | Rule 3 enforced (Verdict = REJECT; sealed test set strictly untouched) |
+| **M9** | Documentation & Paper Numbers | **DONE** | `results/RESULTS_FOR_PAPER.md`, `PROGRESS.md`, `RUNLOG.md`, `HANDOFF.md` |
+
+---
+
+## 4. Hardware & Quota Accounting
+
+- **Kaggle Account:** `harshalnandeshwar`
+- **Initial Quota:** 24.16h remaining
+- **Post-Teacher Quota:** 23.64h remaining (0.52h consumed)
+- **Final Quota:** **17.26h remaining** (12.74h used out of 30.00h; 6.38h consumed by concurrent student runs).
+- **GPU Device:** Nvidia Tesla T4 GPU.
+
+---
+
+## 5. Next Steps
+
+- **Paper Reframing:** Begin reframing the manuscript with audit and reproducibility focus, integrating the formal negative distillation finding into the methodology and discussion. Awaiting user's draft direction.
 
 ### D1. Workspace Organization & Layout Cleanup (Part A)
 - **Proof:** Commit `bca1527` ("Part A: Tidy workspace layout into experiments/, paper/, results/, docs/, and add WORKSPACE_MAP").

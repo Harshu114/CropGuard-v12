@@ -1,0 +1,36 @@
+{
+  "arm": "kd",
+  "total_minutes": 209.26,
+  "seeds": [
+    {
+      "seed": 42,
+      "returncode": 0,
+      "minutes": 44.03,
+      "kd_active": true
+    },
+    {
+      "seed": 1337,
+      "returncode": 0,
+      "minutes": 41.25,
+      "kd_active": true
+    },
+    {
+      "seed": 2024,
+      "returncode": 0,
+      "minutes": 41.41,
+      "kd_active": true
+    },
+    {
+      "seed": 777,
+      "returncode": 0,
+      "minutes": 41.28,
+      "kd_active": true
+    },
+    {
+      "seed": 9999,
+      "returncode": 0,
+      "minutes": 41.29,
+      "kd_active": true
+    }
+  ]
+}

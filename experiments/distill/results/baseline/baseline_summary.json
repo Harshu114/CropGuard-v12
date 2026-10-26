@@ -1,0 +1,36 @@
+{
+  "arm": "baseline",
+  "total_minutes": 180.4,
+  "seeds": [
+    {
+      "seed": 42,
+      "returncode": 0,
+      "minutes": 38.37,
+      "kd_active": false
+    },
+    {
+      "seed": 1337,
+      "returncode": 0,
+      "minutes": 35.51,
+      "kd_active": false
+    },
+    {
+      "seed": 2024,
+      "returncode": 0,
+      "minutes": 35.53,
+      "kd_active": false
+    },
+    {
+      "seed": 777,
+      "returncode": 0,
+      "minutes": 35.73,
+      "kd_active": false
+    },
+    {
+      "seed": 9999,
+      "returncode": 0,
+      "minutes": 35.26,
+      "kd_active": false
+    }
+  ]
+}

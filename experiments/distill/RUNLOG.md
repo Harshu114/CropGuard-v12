@@ -90,21 +90,42 @@ All 4 required training and validation datasets confirmed `ready` with `"isPriva
 | 20:47 | KD | Seed 777 | 120 / 120 | **0.6378** | **Seed 777 Complete** (Saved to `/kaggle/working/kd/seed_777/summary.json`) |
 | 20:48 | KD | Seed 9999 | 7 / 120 | In progress | Epoch 7/120 (Train Loss: 0.8726, Val Acc: 0.6424, Val Macro-F1: 0.5477) |
 | 20:50 | Baseline | Seed 9999 | 85 / 120 | In progress | Epoch 85/120 (Train Loss: 0.3361, Val Acc: 0.6093, Val Macro-F1: 0.5754) |
+| 20:59 | Baseline | Seed 9999 | 120 / 120 | **0.6356** | **Seed 9999 Complete** (Saved to `/kaggle/working/baseline/seed_9999/summary.json`) |
+| 21:00 | Baseline | All Seeds | - | **Mean: 0.6457** | **Baseline Arm COMPLETE** (5/5 seeds in 180.4 min) |
+| 21:29 | KD | Seed 9999 | 120 / 120 | **0.6482** | **Seed 9999 Complete** (Saved to `/kaggle/working/kd/seed_9999/summary.json`) |
+| 21:30 | KD | All Seeds | - | **Mean: 0.6482** | **KD Arm COMPLETE** (5/5 seeds in 209.3 min) |
 
-### Interim Paired Deltas (4 of 5 Seeds Completed)
-- **Seed 42:** Baseline = `0.6684`, KD = `0.6601` $\rightarrow \Delta_{42} = -0.0083$
-- **Seed 1337:** Baseline = `0.6507`, KD = `0.6249` $\rightarrow \Delta_{1337} = -0.0258$
-- **Seed 2024:** Baseline = `0.6403`, KD = `0.6701` $\rightarrow \Delta_{2024} = +0.0298$
-- **Seed 777:** Baseline = `0.6334`, KD = `0.6378` $\rightarrow \Delta_{777} = +0.0044$
-- **Seed 9999:** Baseline = running (Ep 85/120, finishes ~21:01 IST), KD = running (Ep 7/120, finishes ~21:28 IST)
-*Note:* 2 of 4 completed seeds are positive, meaning at most 3/5 seeds can be positive. Condition 2 ($\ge 4/5$ positive seeds) is officially failed, and Condition 3 ($\min \Delta_s \ge -0.020$) is violated by Seed 1337 ($-0.0258$). The final verdict is guaranteed `REJECT`. Per Rule 3, the sealed test set will NOT be evaluated.
+---
 
-### GPU Quota Tracking
-- **At Launch (17:15 IST):** 24.16h remaining
-- **Post-Teacher (17:48 IST):** 23.64h remaining (0.52h consumed)
-- **Active Polling (19:22 IST):** 21.04h remaining, 8.96h total used
-- **Active Polling (19:51 IST):** 20.07h remaining, 9.93h total used
-- **Active Polling (20:09 IST):** 19.47h remaining, 10.53h total used
-- **Active Polling (20:30 IST):** 18.78h remaining, 11.22h total used
-- **Active Polling (20:51 IST):** 18.06h remaining, 11.94h total used (reset 2026-10-31 00:00:00). All runs comfortably within quota limit.
+## 6. Final Pre-Registered M7 Evaluation & Decision Verdict
+
+**Decision Verdict: REJECT** (Evaluated by `experiments/distill/m7_paired_analysis.py`)
+
+| Pre-Registered Condition | Required Threshold | Empirical Result | Status |
+|---|---|---|---|
+| **1. Meaningful Gain** | $\bar{\Delta} \ge +0.020$ | **+0.0025** | **FAIL** |
+| **2. Seed Consistency** | $\ge 4/5$ seeds $\Delta_s > 0$ | **3 / 5** | **FAIL** |
+| **3. Bounded Downside** | $\min_s \Delta_s \ge -0.020$ | **-0.0258** | **FAIL** |
+
+- **Sample Standard Deviation ($ddof=1$):** `0.0211`
+- **95% Paired Bootstrap CI (10,000 resamples):** `[-0.0146, +0.0179]`
+
+### Full 5-Seed Paired Evidence Table (Held-Out Field Validation, 151 Images)
+
+| Seed | Baseline Acc | Baseline Macro-$F_1$ | KD Acc | KD Macro-$F_1$ | $\Delta$ Macro-$F_1$ | Sign ($>0$) |
+|---|---|---|---|---|---|---|
+| **42** | 0.7285 | 0.6684 | 0.6887 | 0.6601 | **-0.0083** | NO |
+| **1337** | 0.6954 | 0.6507 | 0.6821 | 0.6249 | **-0.0258** | NO |
+| **2024** | 0.6887 | 0.6403 | 0.7285 | 0.6701 | **+0.0299** | YES |
+| **777** | 0.6556 | 0.6334 | 0.6887 | 0.6378 | **+0.0044** | YES |
+| **9999** | 0.6755 | 0.6356 | 0.7086 | 0.6482 | **+0.0126** | YES |
+| **Mean** | **0.6887** | **0.6457** | **0.6993** | **0.6482** | **+0.0025** | **3/5** |
+
+### Sealed Test Set Embargo Enforced (Rule 3)
+As the verdict is **REJECT**, Milestone M8 test evaluation is strictly bypassed: the 140 lab test and 79 field test images remain untouched and unexamined. Zero cherry-picking is enforced.
+
+### Final GPU Quota Accounting
+- **Initial Quota (17:15 IST):** 24.16h remaining
+- **Post-Teacher Run (17:48 IST):** 23.64h remaining (0.52h consumed)
+- **Final Quota at Run Conclusion (21:56 IST):** 17.26h remaining, 12.74h used out of 30.00h (6.38h consumed by concurrent student runs).
 

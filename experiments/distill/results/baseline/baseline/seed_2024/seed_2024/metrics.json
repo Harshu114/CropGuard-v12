@@ -1,0 +1,17 @@
+{
+  "seed": 2024,
+  "kd_active": false,
+  "selected_epoch": 74,
+  "field_val_accuracy": 0.6887417218543046,
+  "field_val_macro_f1": 0.6402521267305501,
+  "per_class_f1": {
+    "bacterial_spot": 0.8750000000000001,
+    "early_blight": 0.15384615384615383,
+    "healthy": 0.4666666666666667,
+    "late_blight": 0.8823529411764706,
+    "leaf_mold": 0.6060606060606061,
+    "mosaic_virus": 0.5882352941176471,
+    "septoria_leaf_spot": 0.6557377049180328,
+    "yellow_leaf_curl_virus": 0.8941176470588236
+  }
+}

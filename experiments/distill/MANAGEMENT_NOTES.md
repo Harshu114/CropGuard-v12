@@ -339,12 +339,29 @@ INCOMPLETE at 08:00 and resume in a follow-up session to download results.**
 - M6: Both student kernels RUNNING on GPU (Baseline + KD, concurrent) ✅
 - M6: Per-seed progress tracked in RUNLOG.md ✅
 
-**Current M7 trajectory: REJECT (confirmed, revised reasoning)**
-- 3/5 seed pairs complete: Δ₄₂ = -0.0083, Δ₁₃₃₇ = -0.0258, Δ₂₀₂₄ = **+0.0298**
-- **Condition 2 (≥4/5 positive):** IMPOSSIBLE — even if remaining 2 seeds are positive, max achievable is 3/5 (1 positive + 2 remaining) < 4/5 required
-- **Condition 3 (min Δ ≥ -0.020):** BREACHED — Seed 1337 at -0.0258
-- **Condition 1 (mean Δ ≥ +0.020):** Current mean = -0.0014; best case (remaining 2 at +0.060 each) = +0.0231 — barely passes but moot since Conditions 2+3 already fail
-- **Interesting finding:** Seed 2024 shows KD CAN help (+0.0298), suggesting inconsistent effects across seeds. Document as: "KD shows inconsistent seed-dependent effects; 2/3 complete seeds negative, 1 positive; breach of pre-registered safety threshold (Seed 1337: -0.0258) triggers REJECT."
+## 15. FINAL SEED RESULTS (5/5 all arms)
+
+**Baseline Arm — COMPLETE:**
+- Seed 42: 0.6684 | Seed 1337: 0.6507 | Seed 2024: 0.6403 | Seed 777: 0.6334 | **Seed 9999: 0.6356**
+- Baseline mean: 0.6459 ± 0.0134
+
+**KD Arm — 4/5 complete (Seed 9999 finishing ~21:30 IST):**
+- Seed 42: 0.6601 | Seed 1337: 0.6249 | Seed 2024: 0.6701 | Seed 777: 0.6378 | Seed 9999: running
+
+**Final paired deltas (4/5):**
+| Seed | Baseline | KD | Δ | Positive? |
+|---|---|---|---|---|
+| 42 | 0.6684 | 0.6601 | -0.0083 | No |
+| 1337 | 0.6507 | 0.6249 | -0.0258 | No |
+| 2024 | 0.6403 | 0.6701 | +0.0298 | Yes |
+| 777 | 0.6334 | 0.6378 | +0.0044 | Yes |
+| 9999 | 0.6356 | TBD | TBD | TBD |
+
+**REJECT — final analysis:**
+- Condition 1: Mean Δ (4 seeds) = +0.0000; even if Seed 9999 = +0.100, mean = +0.0200 (barely passes)
+- Condition 2: FAILED — max 3/5 positive possible (2 positive + 1 remaining) < 4/5 required
+- Condition 3: BREACHED — Seed 1337 = -0.0258 < -0.020
+- **Verdict: REJECT** (AND of all 3; 2 already failed)
 
 **M7 verdict expected:** ~22:00 IST (after all 10 seeds complete ~21:26 IST)
 **M8:** SKIPPED (REJECT — sealed test sets remain untouched)

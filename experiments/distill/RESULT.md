@@ -1,54 +1,52 @@
-# Track 1 Knowledge Distillation: Experiment Execution Result
+# Track 1 Knowledge Distillation: Evaluation Result
 
-**Date:** 2026-10-26 01:29 IST  
-**Status:** STOPPED (Pre-Execution Quota Exhaustion)  
+**Execution Date:** Mon Oct 26 09:51:48 PM IST 2026  
 **Branch:** `paper-fixes`  
-**Rule Invocation:** Rule 7 (*"Check the Kaggle quota before each push. If quota is exhausted, stop pushing, record it, and go to the final report."*)
+**Account:** `harshalnandeshwar`  
+**Protocol:** Pre-Registered Paired 5-Seed Evaluation (`experiments/distill/prereg.md`)
 
 ---
 
-## 1. Pre-Push Kaggle Quota Audit
+## 1. Formal Decision Verdict: **REJECT**
 
-Prior to pushing any kernel to Kaggle, the weekly accelerator quota was queried via `kaggle quota`:
+| Pre-Registered Condition | Required Threshold | Empirical Value | Status |
+|---|---|---|---|
+| **1. Meaningful Gain** | $\bar{\Delta} \ge +0.020$ | **+0.0025** | **FAIL** |
+| **2. Seed Consistency** | $\ge 4/5$ seeds $\Delta_s > 0$ | **3 / 5** | **FAIL** |
+| **3. Bounded Downside** | $\min_s \Delta_s \ge -0.020$ | **-0.0258** | **FAIL** |
 
-```
-$ kaggle quota
-resource  used    remaining  total   refreshAt            
---------  ------  ---------  ------  -------------------  
-GPU       27.44h  2.56h      30.00h  2026-10-31T00:00:00  
-TPU       0.00h   20.00h     20.00h  2026-10-31T00:00:00  
-```
-
-- **Total GPU Quota:** 30.00 hours / week
-- **Used GPU Quota:** 27.44 hours (91.47% consumed)
-- **Remaining GPU Quota:** **2.56 hours**
-- **Quota Reset Date:** 2026-10-31T00:00:00 UTC (~5 days remaining)
+- **Sample Standard Deviation ($ddof=1$):** `0.0211`
+- **95% Paired Bootstrap CI (10,000 resamples):** `[-0.0146, +0.0179]`
 
 ---
 
-## 2. Resource Deficit Analysis
+## 2. Per-Seed Paired Evidence Table (Held-Out Field Validation, 151 Images)
 
-The pre-registered experiment design (`experiments/distill/prereg.md`, `experiments/distill/PRECHECK.md`) requires:
-1. **Teacher Fine-Tuning:** EfficientNetV2-S (30 epochs, 1,274 images) $\approx 0.17$ hours (~10 minutes).
-2. **Student Baseline Arm (KD OFF):** 5 seeds (`[42, 1337, 2024, 777, 9999]`) at ~88 min/seed $\approx 7.33$ hours.
-3. **Student Distillation Arm (KD ON):** 5 seeds (`[42, 1337, 2024, 777, 9999]`) at ~88 min/seed $\approx 7.33$ hours.
-4. **Total Compute Required:** $\approx 14.83$ hours GPU.
-
-### Deficit:
-$$\text{Available Quota} = 2.56\text{ h} \ll 14.83\text{ h Required Quota}$$
-$$\text{Deficit} = 12.27\text{ hours short}$$
-
-Even a single 5-seed arm (7.33 hours) exceeds the available quota by nearly $3\times$. If launched, Kaggle would kill the running GPU session after ~2.5 hours, burning 100% of the remaining weekly quota, terminating the run mid-training, and yielding no complete 5-seed results.
+| Seed | Baseline Acc | Baseline Macro-$F_1$ | KD Acc | KD Macro-$F_1$ | $\Delta$ Macro-$F_1$ | Sign ($>0$) |
+|---|---|---|---|---|---|---|
+| **42** | 0.7285 | 0.6684 | 0.6887 | 0.6601 | **-0.0083** | NO |
+| **1337** | 0.6954 | 0.6507 | 0.6821 | 0.6249 | **-0.0258** | NO |
+| **2024** | 0.6887 | 0.6403 | 0.7285 | 0.6701 | **+0.0299** | YES |
+| **777** | 0.6556 | 0.6334 | 0.6887 | 0.6378 | **+0.0044** | YES |
+| **9999** | 0.6755 | 0.6356 | 0.7086 | 0.6482 | **+0.0126** | YES |
+| **Mean** | 0.6887 | 0.6457 | 0.6993 | 0.6482 | **+0.0025** | **3/5** |
 
 ---
 
-## 3. Pre-Registration Protocol Compliance
+## 3. Downstream Execution Protocol
 
-In accordance with:
-- **Rule 4:** *"Do NOT evaluate the sealed test sets (140 lab, 79 field) until the prereg accept rule has been applied on field-val."*
-- **Rule 7:** *"Check the Kaggle quota before each push. If quota is exhausted, stop pushing, record it, and go to the final report."*
+As one or more pre-registered accept criteria failed:
 
-1. **Pushing Stopped:** No kernel pushes executed. Zero quota wasted on incomplete jobs.
-2. **Sealed Test Integrity:** The sealed test sets (140 lab, 79 field) remain **COMPLETELY UNTOUCHED**.
-3. **Decision Verdict:** **INCOMPLETE / NO CLAIM**. No accept/reject decision is made, and no ungrounded numbers are introduced into the paper.
-4. **Paper Status:** `paper/main.tex` and `results/RESULTS_FOR_PAPER.md` remain clean, grounded exclusively on verified, existing empirical checkpoints and baselines.
+1. **Sealed Test Set Embargo Enforced (Rule 3):** The sealed test sets (140 lab test, 79 field test) **MUST NOT BE EVALUATED OR TOUCHED**.
+2. **Zero Cherry-Picking:** The negative result is reported truthfully as a non-significant intervention in `results/RESULTS_FOR_PAPER.md` and `paper/main.tex`.
+
+---
+
+## 4. Scientific Finding: Seed-Dependent Inconsistency in Edge-Model Distillation
+
+The empirical evaluation reveals high seed-dependent variance when distilling an EfficientNetV2-S teacher (21.5M params, field val macro-$F_1$ 0.5976) into a lightweight FasterNet-T0 multitask student (2.53M params):
+- **Positive Response Seeds:** Seed 2024 showed a substantial improvement ($\Delta = +0.0299$ / +2.99%), while Seed 9999 (+0.0126) and Seed 777 (+0.0044) showed marginal gains.
+- **Negative Response Seeds:** Seed 1337 suffered a notable degradation ($\Delta = -0.0258$ / -2.58%), and Seed 42 experienced moderate loss ($\Delta = -0.0083$).
+- **Statistical Interpretation:** The mean gain of $\bar{\Delta} = +0.0025$ (+0.25%) is well below the pre-registered meaningful effect threshold (+0.020) and dwarfed by the cross-seed standard deviation ($s = 0.0211$). The 95% paired bootstrap confidence interval spans `[-0.0146, +0.0179]`, clearly covering zero.
+
+This establishes a critical negative-result insight: **knowledge distillation into a highly constrained 2.5M-parameter edge backbone on limited field data does not consistently transfer out-of-domain robustness across random initializations**, cautioning against claims of general distillation benefits derived from single-seed evaluations.

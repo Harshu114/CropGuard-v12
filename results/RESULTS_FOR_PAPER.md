@@ -295,6 +295,57 @@ Tomato_leaf (healthy):        4 images (test_Tomato leaf_1 through _4)
 | 4 | Confirm which v12 config (raw01 vs imagenet) the paper's lesion IoU row refers to | HIGH | RESOLVED — control arm uses raw01 (flagged for paper to fix label); main v12 uses imagenet |
 | 5 | Verify paper table's 0.340/0.340 entries against v11/v10 artifacts | HIGH | RESOLVED — 0.3396 is per-image mean IoU at threshold 0.5 from v12 raw01 noise ablation, not v11 driver IoU |
 | 6 | Visual mask verification (optional) | LOW | PENDING — re-run inference with mask dumping to visually confirm |
+| 7 | Track 1 Knowledge Distillation Evaluation | HIGH | **RESOLVED: REJECT** — 5-seed paired evaluation completed; mean $\bar{\Delta} = +0.0025$, 3/5 seeds positive, min $\Delta = -0.0258$. Distillation tested, pre-registered, **NOT ACCEPTED**. Sealed test sets untouched per Rule 3. |
+
+---
+
+## 7. Track 1 Knowledge Distillation: Pre-Registered Evaluation & Outcome
+
+**Status:** COMPLETED & EVALUATED  
+**Decision Verdict:** **REJECT** (Distillation: **Tested, Pre-Registered, NOT ACCEPTED**)  
+**Artifact References:**  
+- Formal verdict: `experiments/distill/RESULT.md`  
+- Pre-registration specification: `experiments/distill/prereg.md`  
+- Execution runlog: `experiments/distill/RUNLOG.md`  
+- Raw result summaries: `experiments/distill/results/baseline/baseline_summary.json`, `experiments/distill/results/kd/kd_summary.json`  
+- Per-seed metrics: `experiments/distill/results/{baseline,kd}/**/metrics.json`  
+
+### 7.1 Protocol & Architectural Specification
+- **Student Backbone:** CropGuardMultiTaskV7 (FasterNet-T0 backbone, 2,533,254 parameters).
+- **Teacher Model:** EfficientNetV2-S fine-tuned on GPU (21,507,672 parameters; best lab-val macro-$F_1$ = 0.7703; held-out field-val macro-$F_1$ = 0.5976; 1,274 unaugmented logits exported).
+- **Distillation Loss:** $\mathcal{L} = (1 - \alpha) \mathcal{L}_{\text{CE}} + \alpha \tau^2 \mathcal{L}_{\text{KL}}$, with temperature $\tau = 3.0$ and weight $\alpha = 0.5$.
+- **Seeds Evaluated:** 5 pre-registered seeds `[42, 1337, 2024, 777, 9999]` trained for 120 epochs each.
+- **Evaluation Benchmark:** Held-out field validation split (151 images, letterbox evaluation).
+- **Hardware:** Kaggle Nvidia Tesla T4 GPU (Account `harshalnandeshwar`, 12.74h quota consumed, 17.26h remaining).
+
+### 7.2 Pre-Registered Decision Criteria vs. Empirical Results
+
+| Pre-Registered Condition | Required Threshold | Empirical Result | Status |
+|---|---|---|---|
+| **1. Meaningful Gain** | $\bar{\Delta} \ge +0.020$ (+2.00%) | **+0.0025 (+0.25%)** | **FAIL** |
+| **2. Seed Consistency** | $\ge 4/5$ seeds $\Delta_s > 0$ | **3 / 5** | **FAIL** |
+| **3. Bounded Downside** | $\min_s \Delta_s \ge -0.020$ (-2.00%) | **-0.0258 (-2.58%)** | **FAIL** |
+
+- **Sample Standard Deviation ($ddof=1$):** `0.0211`
+- **95% Paired Bootstrap Confidence Interval (10,000 resamples):** `[-0.0146, +0.0179]` (clearly spans zero).
+
+### 7.3 Complete 5-Seed Paired Evidence Table
+
+| Seed | Baseline Acc | Baseline Macro-$F_1$ | KD Acc | KD Macro-$F_1$ | $\Delta$ Macro-$F_1$ | Positive Gain? |
+|---|---|---|---|---|---|---|
+| **42** | 0.7285 | 0.6684 | 0.6887 | 0.6601 | **-0.0083** | No |
+| **1337** | 0.6954 | 0.6507 | 0.6821 | 0.6249 | **-0.0258** | No |
+| **2024** | 0.6887 | 0.6403 | 0.7285 | 0.6701 | **+0.0299** | **Yes** |
+| **777** | 0.6556 | 0.6334 | 0.6887 | 0.6378 | **+0.0044** | **Yes** |
+| **9999** | 0.6755 | 0.6356 | 0.7086 | 0.6482 | **+0.0126** | **Yes** |
+| **Mean** | **0.6887** | **0.6457** | **0.6993** | **0.6482** | **+0.0025** | **3 / 5** |
+
+### 7.4 Scientific Finding & Downstream Discipline
+1. **High Seed Sensitivity in Edge Distillation:** While KD yielded positive improvements on Seed 2024 (+0.0299), Seed 9999 (+0.0126), and Seed 777 (+0.0044), it degraded performance substantially on Seed 1337 (-0.0258) and Seed 42 (-0.0083). The cross-seed variance ($s = 0.0211$) exceeds the mean effect ($\bar{\Delta} = +0.0025$) by nearly an order of magnitude.
+2. **Rejection of the Intervention:** Because the mean gain falls far short of +0.020, seed consistency is below 4/5, and the downside breach exceeds -0.020, knowledge distillation is formally rejected as a reliable general improvement technique for this edge architecture.
+3. **Strict Sealed Test Set Embargo (Rule 3):** As pre-registered, the sealed test sets (140 lab test, 79 field test) **remain completely untouched and unexamined**. No post-hoc tuning or cherry-picked test set evaluations were permitted.
+4. **Paper Impact:** In accordance with rigorous scientific practice, this negative result is preserved and reported directly in the paper as empirical evidence of the instability of knowledge distillation in ultra-compact edge backbones under domain shift.
+
 
 ---
 

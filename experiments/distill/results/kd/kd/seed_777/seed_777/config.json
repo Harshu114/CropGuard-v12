@@ -1,0 +1,10 @@
+{
+  "seed": 777,
+  "kd_active": true,
+  "alpha": 0.5,
+  "temperature": 3.0,
+  "epochs": 120,
+  "batch_size": 32,
+  "lr": 0.001,
+  "size": 320
+}
