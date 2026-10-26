@@ -129,6 +129,8 @@ The pre-registered accept/reject rule cannot be applied until all 10 runs (5 bas
         return
 
     # All 10 seeds present! Compute exact stats
+    acc_bases = [r["acc_base"] for r in records]
+    acc_kds = [r["acc_kd"] for r in records]
     f1_bases = [r["f1_base"] for r in records]
     f1_kds = [r["f1_kd"] for r in records]
     deltas = [r["delta_f1"] for r in records]
@@ -179,7 +181,7 @@ The pre-registered accept/reject rule cannot be applied until all 10 runs (5 bas
     for r in records:
         sign_str = "YES" if r["delta_f1"] > 0 else "NO"
         lines.append(f"| **{r['seed']}** | {r['acc_base']:.4f} | {r['f1_base']:.4f} | {r['acc_kd']:.4f} | {r['f1_kd']:.4f} | **{r['delta_f1']:+.4f}** | {sign_str} |")
-    lines.append(f"| **Mean** | {np.mean(f1_bases):.4f} | {np.mean(f1_bases):.4f} | {np.mean(f1_kds):.4f} | {np.mean(f1_kds):.4f} | **{mean_delta:+.4f}** | **{positive_seeds}/5** |\n")
+    lines.append(f"| **Mean** | {np.mean(acc_bases):.4f} | {np.mean(f1_bases):.4f} | {np.mean(acc_kds):.4f} | {np.mean(f1_kds):.4f} | **{mean_delta:+.4f}** | **{positive_seeds}/5** |\n")
     lines.append("---\n")
     lines.append("## 3. Downstream Execution Protocol\n")
     if is_accept:
