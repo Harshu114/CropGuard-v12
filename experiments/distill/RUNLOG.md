@@ -61,3 +61,23 @@ All 4 required training and validation datasets confirmed `ready` with `"isPriva
   - Field Train: 591 images
   - Field Val (held out): 151 images
   - Field Test (sealed): 79 images (strictly excluded and deleted from account)
+
+---
+
+## 5. Live Student Progress & Per-Seed Milestones
+
+| Timestamp (IST) | Arm | Current Seed | Current Epoch | Best Field Val Macro-F1 | Status / Milestone |
+|---|---|---|---|---|---|
+| 18:33 | Baseline | Seed 42 | 100 / 120 | 0.5891 (live epoch) | Progressing |
+| 18:33 | KD | Seed 42 | 87 / 120 | 0.6232 (live epoch) | Progressing |
+| 18:39 | Baseline | Seed 42 | 120 / 120 | **0.6684** | **Seed 42 Complete** (Saved to `/kaggle/working/baseline/seed_42/summary.json`) |
+| 18:45 | KD | Seed 42 | 120 / 120 | **0.6601** | **Seed 42 Complete** (Saved to `/kaggle/working/kd/seed_42/summary.json`) |
+| 19:14 | Baseline | Seed 1337 | 120 / 120 | **0.6507** | **Seed 1337 Complete** (Saved to `/kaggle/working/baseline/seed_1337/summary.json`) |
+| 19:21 | KD | Seed 1337 | 108 / 120 | In progress | Epoch 108/120 (Train Loss: 0.2313, Val Acc: 0.5695, Val Macro-F1: 0.5240) |
+| 19:21 | Baseline | Seed 2024 | 23 / 120 | In progress | Epoch 23/120 (Train Loss: 0.4494, Val Acc: 0.4437, Val Macro-F1: 0.4579) |
+
+### GPU Quota Tracking
+- **At Launch (17:15 IST):** 24.16h remaining
+- **Post-Teacher (17:48 IST):** 23.64h remaining (0.52h consumed)
+- **Active Polling (19:22 IST):** 21.04h remaining, 8.96h total used (reset 2026-10-31 00:00:00). All runs comfortably within quota limit.
+
