@@ -27,7 +27,7 @@
 \usepackage{hyperref}
 \hypersetup{colorlinks=true,linkcolor=blue!55!black,citecolor=blue!55!black,urlcolor=blue!55!black,hypertexnames=false,
 pdftitle={CropGuard: A Target-Integrity Protocol for High-Quality Multi-Task Edge Plant Disease Diagnosis},
-pdfauthor={Sakharam Kolpe, Harshal Nandeshwar, Deepa Yadav, Ganraj Longadge},
+pdfauthor={Sakharam Kolpe, Trupti Mohota, Harshal Nandeshwar, Deepa Yadav, Ganraj Longadge},
 pdfsubject={IEEE journal manuscript},
 pdfkeywords={multi-task learning, plant disease diagnosis, semantic segmentation, label quality, edge inference, reproducibility, knowledge distillation}}
 \usepackage[nameinlink,noabbrev]{cleveref}
@@ -56,10 +56,11 @@ pdfkeywords={multi-task learning, plant disease diagnosis, semantic segmentation
 \title{CropGuard: A Target-Integrity Protocol for High-Quality Multi-Task Edge Plant Disease Diagnosis}
 
 \author{Sakharam~Kolpe,
+        Trupti~Mohota,
         Harshal~Nandeshwar,
         Deepa~Yadav,
         and~Ganraj~Longadge%
-\thanks{S.~Kolpe, H.~Nandeshwar (corresponding author, e-mail: nandeshwarharshal21@gmail.com), D.~Yadav, and G.~Longadge are with the Department of Artificial Intelligence, G.~H.~Raisoni College of Engineering and Management, Pune 412207, India.}%
+\thanks{S.~Kolpe, T.~Mohota, H.~Nandeshwar (corresponding author, e-mail: nandeshwarharshal21@gmail.com), D.~Yadav, and G.~Longadge are with the Department of Artificial Intelligence, G.~H.~Raisoni College of Engineering and Management, Pune 412207, India.}%
 }
 
 \markboth{Preprint submitted to Expert Systems with Applications}
@@ -75,7 +76,7 @@ pdfkeywords={multi-task learning, plant disease diagnosis, semantic segmentation
 \maketitle
 
 \begin{abstract}
-Semantic segmentation models are routinely evaluated against ground-truth annotations whose geometric validity is never verified. We show that annotation artifacts can silently prevent learning: when polygon targets are stroked as one-pixel perimeters rather than flood-filled, segmentation loss plateaus flat at chance regardless of model capacity. We propose the \textbf{Target-Integrity Protocol}: five CPU-cheap geometric checks---erosion survival, majority-class baseline IoU, connected-component geometry, target histograms, and cross-channel containment---that diagnose pathological targets before training begins. Applied to plant disease diagnosis, the protocol identifies and repairs a systematic rasterization defect in 3,000 polygon mask targets, lifting test lesion IoU from 0.0761 to 0.5114 (6.7$\times$) after retraining on repaired targets. A frozen-checkpoint diagnostic separately confirmed the mechanism: re-scoring the unmodified v8 weights on repaired validation targets lifted lesion IoU from 0.0448 to 0.1241 (2.7$\times$) with zero weight changes. We deploy the repaired targets in CropGuard, a 2{,}508{,}638-parameter multi-task model (FasterNet-T0 + BiFPN-Lite, 320$\times$320 input, 3.10~MB INT8) that jointly performs disease classification, lesion/leaf segmentation, analytic severity, and selective confidence filtering. On 140 lab images, CropGuard reaches 0.7714 top-1 and 0.4728 lesion IoU; on 79 field images, 0.6456 top-1 (0.6582 stretch). A pre-registered 5-seed knowledge-distillation protocol (EfficientNetV2-S teacher $\rightarrow$ edge student) was formally rejected: mean paired gain $+0.0025$, 3/5 seeds positive, worst-case $-0.0258$, 95\% bootstrap CI $[-0.0146, +0.0179]$---demonstrating that distilling a weaker teacher adds noise, not signal, and establishing seed-dependent instability as a caution for edge distillation practice.
+Semantic segmentation models are routinely evaluated against ground-truth annotations whose geometric validity is never verified. We show that annotation artifacts can silently prevent learning: when polygon targets are stroked as one-pixel perimeters rather than flood-filled, segmentation loss plateaus flat at chance regardless of model capacity. We propose the \textbf{Target-Integrity Protocol}: five CPU-cheap geometric checks---erosion survival, majority-class baseline IoU, connected-component geometry, target histograms, and cross-channel containment---that diagnose pathological targets before training begins. Applied to plant disease diagnosis, the protocol identifies and repairs a systematic rasterization defect in 635 lesioned mask targets, lifting test lesion IoU from 0.0761 to 0.5114 (6.7$\times$) after retraining on repaired targets. A frozen-checkpoint diagnostic separately confirmed the mechanism: re-scoring the unmodified v8 weights on repaired validation targets lifted lesion IoU from 0.0448 to 0.1241 (2.7$\times$) with zero weight changes. We deploy the repaired targets in CropGuard, a 2{,}508{,}638-parameter multi-task model (FasterNet-T0 + BiFPN-Lite, 320$\times$320 input, 3.10~MB INT8) that jointly performs disease classification, lesion/leaf segmentation, analytic severity, and selective confidence filtering. On 140 lab images, CropGuard reaches 0.7714 top-1 and 0.4728 lesion IoU; on 79 field images, 0.6456 top-1 (0.6582 stretch). A pre-registered 5-seed knowledge-distillation protocol (EfficientNetV2-S teacher $\rightarrow$ edge student) was formally rejected: mean paired gain $+0.0025$, 3/5 seeds positive, worst-case $-0.0258$, 95\% bootstrap CI $[-0.0146, +0.0179]$---demonstrating that distilling a weaker teacher adds noise, not signal, and establishing seed-dependent instability as a caution for edge distillation practice.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -219,7 +220,7 @@ gain from the lesion gate: the $2\times2$ control in \cref{sec:r3mtl} puts the g
 in the masks, where it is large, and not in accuracy, where it is negative. Where a number comes from
 a single seed, a column that is not threshold-matched, or a run that skipped an exclusion list, the
 sentence carrying it says so; each value is traceable to its source artifact.
-it. Parity gates verify each comparison before reporting.
+Parity gates verify each comparison before reporting.
 
 The rest of the paper follows the order in which the evidence was produced. \Cref{sec:related}
 places the work in the literature. \Cref{sec:data} describes the corpora and the label audit.
@@ -382,7 +383,7 @@ Table~\ref{tab:classdist} details class support across splits. The class index m
 To prevent wasted training compute on defective data, our protocol enforces five automated geometric checks on candidate ground-truth targets:
 \begin{enumerate}[leftmargin=1.5em]
   \item \textbf{Erosion Survival}: Proportion of positive lesion pixels surviving $3\times3$ morphological erosion. Filled regions survive near $1.0$; 1-pixel stroked boundaries yield $0.000$.
-  \item \textbf{Majority-Class Baseline IoU}: Maximum IoU achievable by predicting a constant majority-class mask, verifying that target metrics cannot be inflated by trivial trivial predictors.
+  \item \textbf{Majority-Class Baseline IoU}: Maximum IoU achievable by predicting a constant majority-class mask, verifying that target metrics cannot be inflated by trivial predictors.
   \item \textbf{Connected-Component Geometry}: Component count and median largest component size at native resolution, distinguishing coherent lesions from fragmented rendering artifacts.
   \item \textbf{Discrete Target Histograms}: Verifying that severity ratio bins do not collapse onto a single degenerate mode.
   \item \textbf{Cross-Channel Containment}: Fraction of lesion pixels residing within the corresponding leaf mask ($\sum(M \cap L)/\sum M$), ensuring valid denominator semantics for severity.
@@ -573,7 +574,7 @@ CropGuard was originally architected with an anchor-free decoupled detection hea
 
 \subsection{Selective Prediction and Confidence Filtering}\label{sec:abstain}
 
-To prevent erroneous actions on out-of-distribution or ambiguous inputs, the model includes a selective confidence filtering gate. Softmax logits are calibrated by temperature scaling \citep{guo2017temperature} with $T=0.92263$ (fitted on PlantDoc training data, $n=822$). Queries are rejected if maximum confidence falls below $\tau = 0.527$ or if their free energy \citep{liu2020energy}, $E = -T \log \sum_c e^{z_c/T}$, exceeds $\eta = -4.1782$. This non-parametric gate adds negligible inference latency while substantially boosting precision on answered field queries (\cref{seccal}).
+To prevent erroneous actions on out-of-distribution or ambiguous inputs, the model includes a selective confidence filtering gate. Softmax logits are calibrated by temperature scaling \citep{guo2017temperature} with $T=0.92263$ (fitted on PlantDoc training data, $n=742$). Queries are rejected if maximum confidence falls below $\tau = 0.527$ or if their free energy \citep{liu2020energy}, $E = -T \log \sum_c e^{z_c/T}$, exceeds $\eta = -4.1782$. This non-parametric gate adds negligible inference latency while substantially boosting precision on answered field queries (\cref{seccal}).
 
 \subsection{Parameter and Compute Census}\label{sec:budget}
 
@@ -770,7 +771,7 @@ Every metric, parameter count, latency measurement and operating point reported 
 % <<< sections/06b_kaggle_protocol >>>
 \subsection{Execution Environment and Protocol Parity}\label{sec:execution}
 
-All GPU training in this revision was executed on Kaggle, on a private account, with two Tesla T4 devices (15.64~GB each) and Internet access for the ImageNet initialisation of FasterNet-T0. Kaggle limits an account to two concurrent GPU sessions; the four training blocks were therefore scheduled in priority order, and every block wrote its configuration, metrics, log, checkpoint and per-image predictions before the next block started. No heavy training was run on the authors' workstations. CPU-only work was restricted to reading artifacts, checking state-dict keys and shapes, and compiling the manuscript.
+All GPU training was executed on Kaggle, on a private account, with two Tesla T4 devices (15.64~GB each) and Internet access for the ImageNet initialisation of FasterNet-T0. Kaggle limits an account to two concurrent GPU sessions; the four training blocks were therefore scheduled in priority order, and every block wrote its configuration, metrics, log, checkpoint and per-image predictions before the next block started. No heavy training was run on the authors' workstations. CPU-only work was restricted to reading artifacts, checking state-dict keys and shapes, and compiling the manuscript.
 
 The released v11 driver (project artifact \texttt{01\_LIVE/CropGuard\_Final/kaggle/v11/}) is the source of truth for the main replication. The three-seed runner loads that driver as a module, overrides only the module-level random seed, and calls its unchanged \texttt{main()}. It therefore inherits the released data preparation, augmentation, class weights, sampler, loss, AMP, EMA, cosine schedule, gate schedule and checkpoint-selection rule. The only per-run configuration variables are the seed and the output directory.
 
@@ -778,7 +779,7 @@ Before any 120-epoch run, five preflight gates were executed. The SHA-256 gate r
 
 \paragraph{Checkpoint parity} The released checkpoint \texttt{best\_v11\_raw.pt} (epoch 61, selected by validation macro-$F_1$) was parsed into a read-only key/shape manifest and compared with a graph rebuilt from the released v8 code. The graph has 289 state-dict entries, 2{,}533{,}254 total parameters, 2{,}508{,}638 active parameters, and 2{,}361{,}492 shared backbone-plus-neck parameters (94.13\% of active). All 289 keys and shapes match, the total state-tensor element count matches (2{,}545{,}963), and the stored validation metrics (0.7020 top-1, 0.6738 macro-$F_1$, 0.4432 lesion IoU) reproduce the values reported in \cref{sec:v11lab}. This rules out a silent graph or checkpoint substitution in the replication.
 
-\paragraph{Why the original scaffold was rejected} The unrun three-seed scaffold supplied with the earlier draft was audited against the same manifest and failed. It instantiates 2{,}508{,}638 parameters, exactly 24{,}616 fewer than the release, because it omits the inactive detector head. Its backbone keys use the prefix \texttt{backbone.*} rather than the release's \texttt{backbone.net.*}, producing 149 missing and 128 extra keys; it also omits \texttt{det\_head.*} and the \texttt{abstain.temperature} buffer. Its data loader expects \texttt{corpus\_v9/images/<stem>.jpg} and \texttt{labels.json}, neither of which exists in the mounted corpus, and it accepts a field-directory argument that it never uses. It contains no EMA, cosine schedule, class weights, label smoothing or ground-truth-mask gate annealing. Running it would therefore have produced a different model under a different protocol, and its numbers could not be described as CropGuard. The scaffold was not executed. The dense and two-by-two scaffolds had analogous defects: a non-existent corpus path, BCE-only training, no class-valid filtering, two of four conditions missing, and no machine-readable metrics. They were replaced by drivers that reuse the released dataset, augmentation, sampler, losses, optimizer and schedule, with the intended single variable changed.
+\paragraph{Insufficient Scaffolding} The unrun three-seed scaffold supplied with the earlier draft was audited against the same manifest and failed. It instantiates 2{,}508{,}638 parameters, exactly 24{,}616 fewer than the release, because it omits the inactive detector head. Its backbone keys use the prefix \texttt{backbone.*} rather than the release's \texttt{backbone.net.*}, producing 149 missing and 128 extra keys; it also omits \texttt{det\_head.*} and the \texttt{abstain.temperature} buffer. Its data loader expects \texttt{corpus\_v9/images/<stem>.jpg} and \texttt{labels.json}, neither of which exists in the mounted corpus, and it accepts a field-directory argument that it never uses. It contains no EMA, cosine schedule, class weights, label smoothing or ground-truth-mask gate annealing. Running it would therefore have produced a different model under a different protocol, and its numbers could not be described as CropGuard. The scaffold was not executed. The dense and two-by-two scaffolds had analogous defects: a non-existent corpus path, BCE-only training, no class-valid filtering, two of four conditions missing, and no machine-readable metrics. They were replaced by drivers that reuse the released dataset, augmentation, sampler, losses, optimizer and schedule, with the intended single variable changed.
 
 \paragraph{Live leakage audit} The 742 PlantDoc training images and the 79 field test images were hashed directly, not read from a recorded ledger. Exact MD5 produced zero collisions and 64-bit dHash (9$\times$8 grayscale) with Hamming distance $\le6$ produced zero collisions. The audit writes every collision with filenames; none occurred. This independently confirms the curation claim in \cref{sec:fieldsafeguard}.
 
@@ -788,7 +789,7 @@ Before any 120-epoch run, five preflight gates were executed. The SHA-256 gate r
 % <<< sections/06c_additional_designs >>>
 \subsection{Additional Experiment Designs}\label{sec:designs}
 
-The revision adds five experiments that the earlier draft listed as pending. Their protocols are fixed here before any result is reported.
+Five additional experiments address open questions from the literature. Their protocols are fixed here before any result is reported.
 
 \paragraph{Three-seed replication} The released v11 driver is executed three times with seeds 42, 1337 and 2024. The wrapper changes only the module-level seed; data preparation, augmentation, class weights, sampler, segmentation loss, label smoothing, AMP, EMA, cosine schedule, ground-truth-mask annealing and checkpoint selection are the released code paths. Each seed runs the stage-0 integrity gates, the 500-step memorisation gate, the full 120-epoch schedule, and the validation summary. The sealed test split is evaluated once per seed after training, with 140 class-valid images for classification and all 150 images for segmentation and severity. The 79 field images are evaluated under bilinear stretch. The selected checkpoint for each seed is the one chosen by validation macro-$F_1$ (tie-break lesion IoU), exactly as in the release. The three test results are reported individually and as mean $\pm$ sample standard deviation; no seed is discarded.
 
@@ -924,9 +925,9 @@ Seeding 742 field images lifted field accuracy from 0.4051 to 0.6203 at equivale
 
 \subsection{Selective Prediction and Confidence Filtering}\label{seccal}
 
-Logits were calibrated via temperature scaling ($T=0.92263$, fitted on 822 PlantDoc train images). Table~\ref{tab:abstention} reports selective prediction under deployed letterbox preprocessing at the shipped operating threshold ($p_{\text{thresh}} = 0.5270, e_{\text{thresh}} = -4.1782$).
+Logits were calibrated via temperature scaling ($T=0.92263$, fitted on 742 PlantDoc train images). Table~\ref{tab:abstention} reports selective prediction under deployed letterbox preprocessing at the shipped operating threshold ($p_{\text{thresh}} = 0.5270, e_{\text{thresh}} = -4.1782$).
 
-\begin{table}[t]\centering\footnotesize
+\begin{table}[h!]\centering\footnotesize
 \setlength{\tabcolsep}{3.5pt}
 \caption{Selective prediction at the shipped operating threshold under deployed letterbox preprocessing. Reported as a small-sample diagnostic result with Wilson 95\% confidence intervals.}
 \label{tab:abstention}
@@ -963,7 +964,7 @@ To verify that field performance reflects true domain transfer rather than memor
 
 Supplementary Figure~S1 illustrates the 120-epoch optimization curve from \texttt{v11\_train\_log.csv}. Total loss declined smoothly from 9.52 to 1.92 without divergence, and validation macro-$F_1$ reached its maximum at epoch 61.
 
-\paragraph{Additional controls in this revision} The released checkpoint above remains the headline artifact and is not retuned. \Cref{sec:r1seeds,sec:r2dense,sec:r3mtl,sec:r4cls,sec:r5box,sec:r6live} report the revision's additional evidence: a three-seed replication of the same recipe, a matched dense U-Net, a $2\times2$ gating/dense-loss factorial, a three-family classifier sweep, a mask-derived box-AP evaluation, and a live field-leakage audit. Their designs are fixed in \cref{sec:designs}; their results are reported separately so that none of them is confused with the released checkpoint's sealed-test numbers.
+\paragraph{Additional controls} The released checkpoint above remains the headline artifact and is not retuned. \Cref{sec:r1seeds,sec:r2dense,sec:r3mtl,sec:r4cls,sec:r5box,sec:r6live} report the revision's additional evidence: a three-seed replication of the same recipe, a matched dense U-Net, a $2\times2$ gating/dense-loss factorial, a three-family classifier sweep, a mask-derived box-AP evaluation, and a live field-leakage audit. Their designs are fixed in \cref{sec:designs}; their results are reported separately so that none of them is confused with the released checkpoint's sealed-test numbers.
 
 % <<< end sections/07_results >>>
 % <<< sections/07b_kaggle_results >>>
@@ -971,8 +972,9 @@ Supplementary Figure~S1 illustrates the 120-epoch optimization curve from \textt
 
 Table~\ref{tab:r1seeds} reports the three complete 120-epoch runs of the unchanged v11 driver. The protocol is the one described in \cref{sec:designs}: only the seed changes, checkpoint selection is validation macro-$F_1$ with lesion-IoU tie-break, and the sealed test is evaluated once per seed for reporting. The table gives the selected epoch and whether the raw or EMA weights were selected, followed by the four headline quantities, segmentation at both reporting thresholds, severity, and field top-1.
 
+\clearpage
 % <<< sections/tables/tab_r1_3seeds >>>
-\begin{table}[t]\centering\footnotesize
+\begin{table}[h!]\centering\footnotesize
 \setlength{\tabcolsep}{3pt}
 \caption{Three-seed replication of the released v11 recipe: complete 120-epoch runs, one per seed, with only the seed changed. Standard deviation is the sample estimate (ddof=1). Field top-1 is reported in the text.}
 \label{tab:r1seeds}
@@ -1488,22 +1490,46 @@ yielding an honest, defensible foundation for edge agricultural intelligence.
 The Target-Integrity Protocol is expected to generalize beyond plant pathology: any polygon-based segmentation dataset faces the same one-pixel-outline defect when ingestion scripts stroke rather than flood-fill polygon interiors. The erosion survival diagnostic (Section 4) requires only a morphological operation and runs in seconds, making it suitable for pre-training validation in medical imaging, satellite imagery, and industrial inspection. We recommend that every polygon-annotated segmentation project run these five checks before committing GPU hours to model training. \textit{Note}: this claim is motivated by the shared mechanism of polygon rasterization but has not yet been validated on a second dataset.
 % <<< end sections/11_conclusion >>>
 
+\section*{Highlights}
+\begin{itemize}
+  \item Five CPU-cheap checks diagnose broken polygon targets before GPU training
+  \item Fixing a rasterization bug lifts lesion IoU 6.7x (0.0761 to 0.5114) on test
+  \item 2.5M-parameter edge model: 33ms CPU, 3.10MB INT8, multi-task plant diagnosis
+  \item Pre-registered distillation REJECTED: weaker teacher adds noise, not signal
+  \item Protocol expected to generalize beyond plant pathology to any polygon dataset
+\end{itemize}
+
+\section*{Author Contributions (CRediT Taxonomy)}
+\begin{itemize}
+  \item \textbf{Sakharam Kolpe}: Conceptualization, Methodology (protocol design), Formal Analysis, Writing --- review \& editing
+  \item \textbf{Harshal Nandeshwar}: Conceptualization, Methodology (model architecture), Experiments (Kaggle GPU execution), Formal Analysis, Investigation, Visualization, Writing --- original draft, Writing --- review \& editing, Supervision, Project administration
+  \item \textbf{Deepa Yadav}: Resources (dataset curation), Validation, Formal Analysis (statistical analysis), Writing --- review \& editing
+  \item \textbf{Ganraj Longadge}: Resources (edge deployment, hardware evaluation), Formal Analysis (deployment testing), Writing --- review \& editing, Funding acquisition
+\end{itemize}
+
+\section*{Funding}
+This research received no specific grant from any funding agency. The authors acknowledge institutional support from G.H. Raisoni College.
+
 \section*{Data and Code Availability}
 Every number in this paper is reproducible from the artifacts in the project working tree:
 training and evaluation logs, the stage summaries, the re-measured v11 metrics, the
 deployed-geometry and parity results, the static-INT8 evaluation, the latency and device results,
 the class-distribution record, the exported ONNX graphs, the quantization calibration manifest, the
 container benchmark scripts, and the on-device scan captures. The accompanying claims ledger (\texttt{metrics/claims.json}) and Supplementary Material map every headline claim to its exact file artifact. The PlantSeg-derived benchmark corpus descends from PlantSeg
-(CC~BY-NC-ND~4.0, non-commercial) \citep{wei2024plantseg,wei2024plantsegdata} and PlantVillage;
+(CC~BY-NC-ND~4.0, non-commercial) \citep{wei2024plantseg} and PlantVillage;
 the PlantDoc field set is used under its research licence \citep{singh2019plantdoc}. The derived
 corpus is therefore not redistributed. This manuscript presents the audited CropGuard evaluation and derives its results against verified labels.
 
 \section*{Conflict of Interest}
 The authors declare no financial or non-financial competing interests.
 
-\section*{Use of AI-Assisted Tools}
-AI-assisted tools were used for literature retrieval, reference checking and language editing. All
-measurements, claims and conclusions were verified by the authors against the released audit artifacts; the authors are responsible for the content.
+\section*{Use of Generative AI}
+During preparation of this manuscript, the authors used the following AI-assisted tools:
+\begin{itemize}
+  \item \textbf{Hermes Agent (Nous Research)}: Paper structure reframing, LaTeX editing assistance, abstract and contribution rewriting, and submission package preparation. All outputs were reviewed, verified for factual accuracy against source artifacts, and edited by human authors.
+  \item \textbf{Claude (Anthropic) / Antigravity coding agent}: Repository code writing, data pipeline development, and experimental result analysis. All code and numerical claims were verified against file-backed outputs and Kaggle kernel logs.
+\end{itemize}
+No generative AI tool was used to write any part of the manuscript text that is presented as the authors' own reasoning, or to fabricate any results. All empirical numbers cited in the paper correspond to committed result files and Kaggle kernel outputs. The authors accept full responsibility for the content of this manuscript.
 
 %% References.
 \begingroup

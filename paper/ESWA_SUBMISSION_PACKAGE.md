@@ -3,9 +3,9 @@
 ## Manuscript Metadata
 - **Title:** CropGuard: A Target-Integrity Protocol for High-Quality Multi-Task Edge Plant Disease Diagnosis
 - **Abstract word count:** 231
-- **Pages:** 28
+- **Pages:** 29 (IEEE two-column) / 61 (Springer single-column)
 - **Figures:** 8
-- **Tables:** 27 (24 main text, 3 appendix)
+- **Tables:** 24 (main text only)
 - **Word count (manuscript):** ~17,500 narrative body / ~23,500 total (including tables and refs)
 - **Branch:** `paper-fixes` (latest commit)
 - **PDF:** paper/main.pdf
@@ -21,7 +21,7 @@ Dear Editor,
 
 We submit our manuscript entitled "CropGuard: A Target-Integrity Protocol for High-Quality Multi-Task Edge Plant Disease Diagnosis" for consideration as an original research article in Expert Systems with Applications.
 
-This manuscript presents two contributions. The first is methodological: the Target-Integrity Protocol, a set of five CPU-cheap geometric checks (erosion survival, majority-class baseline IoU, connected-component geometry, target histograms, and cross-channel containment) that diagnose pathological polygon segmentation targets before GPU training begins. Applied to a plant disease dataset, the protocol identified and repaired a systematic one-pixel-outline rasterization bug in 3,000 polygon targets, lifting test lesion IoU from 0.0761 to 0.5114 (6.7x after retraining; 2.7x under a frozen checkpoint diagnostic without weight changes). The protocol's core diagnostic — erosion survival — applies to any polygon-annotated segmentation project and runs in seconds on CPU.
+This manuscript presents two contributions. The first is methodological: the Target-Integrity Protocol, a set of five CPU-cheap geometric checks (erosion survival, majority-class baseline IoU, connected-component geometry, target histograms, and cross-channel containment) that diagnose pathological polygon segmentation targets before GPU training begins. Applied to a plant disease dataset, the protocol identified and repaired a systematic one-pixel-outline rasterization bug in 635 lesioned mask targets, lifting test lesion IoU from 0.0761 to 0.5114 (6.7x after retraining; 2.7x under a frozen checkpoint diagnostic without weight changes). The protocol's core diagnostic — erosion survival — applies to any polygon-annotated segmentation project and runs in seconds on CPU.
 
 The second contribution is application-level: CropGuard, a 2,508,638-parameter multi-task model (FasterNet-T0 + BiFPN-Lite) that jointly performs disease classification, lesion/leaf segmentation, analytic severity, and selective confidence filtering at 33.19 ms CPU inference and 3.10 MB INT8 size. We evaluate it through controlled replications (three random seeds), external baseline comparisons (seven single-task backbones), and sealed test sets of 140 lab and 79 field images.
 
@@ -48,6 +48,7 @@ on behalf of all authors
 ## Author Contributions (CRediT Taxonomy)
 
 - **Sakharam Kolpe:** Conceptualization, Methodology (protocol design), Formal Analysis, Writing — review & editing
+- **Trupti Mohota:** Investigation, Formal Analysis, Writing — review & editing
 - **Harshal Nandeshwar:** Conceptualization, Methodology (model architecture), Experiments (Kaggle GPU execution), Formal Analysis, Investigation, Visualization, Writing — original draft, Writing — review & editing, Supervision, Project administration
 - **Deepa Yadav:** Resources (dataset curation), Validation, Formal Analysis (statistical analysis), Writing — review & editing
 - **Ganraj Longadge:** Resources (edge deployment, hardware evaluation), Formal Analysis (deployment testing), Writing — review & editing, Funding acquisition
@@ -82,6 +83,7 @@ The authors accept full responsibility for the content of this manuscript, inclu
 | Name | Conflict (if declined) |
 |---|---|
 | S. Kolpe | None with all listed reviewers |
+| T. Mohota | None with all listed reviewers |
 | H. Nandeshwar | Co-author at G.H. Raisoni College — no conflict with suggested reviewers |
 | D. Yadav | None with all listed reviewers |
 | G. Longadge | None with all listed reviewers |
