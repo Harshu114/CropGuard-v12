@@ -81,16 +81,22 @@ All 4 required training and validation datasets confirmed `ready` with `"isPriva
 | 19:48 | Baseline | Seed 2024 | 120 / 120 | **0.6403** | **Seed 2024 Complete** (Saved to `/kaggle/working/baseline/seed_2024/summary.json`) |
 | 19:50 | Baseline | Seed 777 | 1 / 120 | In progress | Epoch 1/120 (Train Loss: 1.6822, Val Acc: 0.4238, Val Macro-F1: 0.2808) |
 | 19:50 | KD | Seed 2024 | 72 / 120 | In progress | Epoch 72/120 (Train Loss: 0.2478, Val Acc: 0.6291, Val Macro-F1: 0.5816) |
+| 20:07 | KD | Seed 2024 | 120 / 120 | **0.6701** | **Seed 2024 Complete** (Saved to `/kaggle/working/kd/seed_2024/summary.json`) |
+| 20:08 | Baseline | Seed 777 | 62 / 120 | In progress | Epoch 62/120 (Train Loss: 0.3182, Val Acc: 0.5563, Val Macro-F1: 0.5340) |
+| 20:08 | KD | Seed 777 | 4 / 120 | In progress | Epoch 4/120 (Train Loss: 1.0896, Val Acc: 0.6093, Val Macro-F1: 0.5023) |
 
-### Interim Paired Deltas (First 2 of 5 Seeds Completed; Baseline Seed 2024 Complete)
+### Interim Paired Deltas (First 3 of 5 Seeds Completed)
 - **Seed 42:** Baseline = `0.6684`, KD = `0.6601` $\rightarrow \Delta_{42} = -0.0083$
 - **Seed 1337:** Baseline = `0.6507`, KD = `0.6249` $\rightarrow \Delta_{1337} = -0.0258$
-- **Seed 2024:** Baseline = `0.6403`, KD = running (Epoch 72/120, finishes ~20:07 IST)
-*Note:* Both completed seeds show negative $\Delta$, failing condition 2 ($\ge 4/5$ positive seeds) and condition 3 ($\min \Delta_s \ge -0.020$). A formal `REJECT` verdict is mathematically established; per Rule 3, the sealed test set will NOT be evaluated upon completion.
+- **Seed 2024:** Baseline = `0.6403`, KD = `0.6701` $\rightarrow \Delta_{2024} = +0.0298$
+- **Seed 777:** Baseline = running (Ep 62/120, finishes ~20:25 IST), KD = running (Ep 4/120, finishes ~20:47 IST)
+- **Seed 9999:** Queued on both arms
+*Note:* Despite Seed 2024 showing $+0.0298$, Condition 2 ($\ge 4/5$ positive seeds) is mathematically failed ($3/5$ max positive), and Condition 3 ($\min \Delta_s \ge -0.020$) is violated by Seed 1337 ($-0.0258$). The final verdict is guaranteed `REJECT`. Per Rule 3, the sealed test set will NOT be evaluated.
 
 ### GPU Quota Tracking
 - **At Launch (17:15 IST):** 24.16h remaining
 - **Post-Teacher (17:48 IST):** 23.64h remaining (0.52h consumed)
 - **Active Polling (19:22 IST):** 21.04h remaining, 8.96h total used
-- **Active Polling (19:51 IST):** 20.07h remaining, 9.93h total used (reset 2026-10-31 00:00:00). All runs comfortably within quota limit.
+- **Active Polling (19:51 IST):** 20.07h remaining, 9.93h total used
+- **Active Polling (20:09 IST):** 19.47h remaining, 10.53h total used (reset 2026-10-31 00:00:00). All runs comfortably within quota limit.
 
