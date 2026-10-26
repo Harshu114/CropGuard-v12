@@ -1,5 +1,5 @@
 {
-  "id": "harshuu114/cropguard-kd-student-baseline",
+  "id": "harshalnandeshwar/cropguard-kd-student-baseline",
   "title": "CropGuard KD Student Baseline",
   "code_file": "run_baseline.py",
   "language": "python",
@@ -13,10 +13,10 @@
     "gpu"
   ],
   "dataset_sources": [
-    "harshuu114/cropguard-kd-code",
-    "harshuu114/cropguard-benchmark-corpus",
-    "harshuu114/cropguard-plantdoc-tomato-train",
-    "harshuu114/cropguard-field-split"
+    "harshalnandeshwar/cropguard-kd-code",
+    "harshalnandeshwar/cropguard-benchmark-corpus",
+    "harshalnandeshwar/cropguard-plantdoc-tomato-train",
+    "harshalnandeshwar/cropguard-field-split"
   ],
   "kernel_sources": [],
   "competition_sources": [],

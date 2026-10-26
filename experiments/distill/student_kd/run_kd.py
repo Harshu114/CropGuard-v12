@@ -19,7 +19,7 @@ driver = None
 for p in [
     os.path.join(os.path.dirname(__file__), "train_student_kd.py"),
     "/kaggle/input/cropguard-kd-code/train_student_kd.py",
-    "/kaggle/input/datasets/harshuu114/cropguard-kd-code/train_student_kd.py",
+    "/kaggle/input/datasets/harshalnandeshwar/cropguard-kd-code/train_student_kd.py",
     "/kaggle/working/train_student_kd.py",
     "experiments/distill/train_student_kd.py",
 ]:
@@ -41,6 +41,7 @@ for seed in SEEDS:
     env["CROPGUARD_KD_MODE"] = "ON"
     env["CROPGUARD_SEED"] = str(seed)
     env["CROPGUARD_WORK_DIR"] = seed_work
+    env["CROPGUARD_REQUIRE_GPU"] = "1"
 
     print(f"\n[DISTILL] === Starting Seed {seed} ===", flush=True)
     t0 = time.time()

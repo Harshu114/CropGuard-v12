@@ -251,25 +251,25 @@ def main():
         args.corpus_root,
         os.environ.get("CROPGUARD_CORPUS_ROOT"),
         "/kaggle/input/cropguard-benchmark-corpus",
-        "/kaggle/input/datasets/harshuu114/cropguard-benchmark-corpus",
+        "/kaggle/input/datasets/harshalnandeshwar/cropguard-benchmark-corpus",
         "/kaggle/input/cropguard-v7-diagnostics-input",
-        "/home/logichub/.cache/staging_harshuu114/cropguard-benchmark-corpus",
+        "/home/logichub/.cache/staging_harshalnandeshwar/cropguard-benchmark-corpus",
         "/tmp/diag_dl/data"
     ])
     field_split_csv = find_first_existing([
         args.field_split_csv,
         os.environ.get("CROPGUARD_SPLIT_CSV"),
         "/kaggle/input/cropguard-field-split/split.csv",
-        "/kaggle/input/datasets/harshuu114/cropguard-field-split/split.csv",
-        "/home/logichub/.cache/staging_harshuu114/cropguard-field-split/split.csv",
+        "/kaggle/input/datasets/harshalnandeshwar/cropguard-field-split/split.csv",
+        "/home/logichub/.cache/staging_harshalnandeshwar/cropguard-field-split/split.csv",
         "artifacts/field_val_split_v1/split.csv"
     ])
     field_img_dir = find_first_existing([
         args.field_img_dir,
         os.environ.get("CROPGUARD_PD_ROOT"),
         "/kaggle/input/cropguard-plantdoc-tomato-train",
-        "/kaggle/input/datasets/harshuu114/cropguard-plantdoc-tomato-train",
-        "/home/logichub/.cache/staging_harshuu114/cropguard-plantdoc-tomato-train",
+        "/kaggle/input/datasets/harshalnandeshwar/cropguard-plantdoc-tomato-train",
+        "/home/logichub/.cache/staging_harshalnandeshwar/cropguard-plantdoc-tomato-train",
         "/tmp/pdtrain_dl"
     ])
 
@@ -285,14 +285,18 @@ def main():
     np.random.seed(args.seed)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print(f"Device: {device}")
+    if device.type == "cuda":
+        print(f"GPU Device Name: {torch.cuda.get_device_name(0)}")
+    if os.environ.get("CROPGUARD_REQUIRE_GPU") == "1" and device.type == "cpu":
+        sys.exit("[FATAL] CROPGUARD_REQUIRE_GPU=1 is set, but device is CPU. Exiting.")
 
     # Build model (EfficientNetV2-S, ImageNet-1k pretrained, offline-first)
     local_teacher_weights = find_first_existing([
         "/kaggle/input/cropguard-kd-code/weights/efficientnet_v2_s-dd5fe13b.pth",
-        "/kaggle/input/datasets/harshuu114/cropguard-kd-code/weights/efficientnet_v2_s-dd5fe13b.pth",
+        "/kaggle/input/datasets/harshalnandeshwar/cropguard-kd-code/weights/efficientnet_v2_s-dd5fe13b.pth",
         os.path.join(os.path.dirname(os.path.abspath(__file__)), "weights/efficientnet_v2_s-dd5fe13b.pth"),
         os.path.join(os.path.dirname(os.path.abspath(__file__)), "../weights/efficientnet_v2_s-dd5fe13b.pth"),
-        "/home/logichub/.cache/staging_harshuu114/cropguard-kd-code/weights/efficientnet_v2_s-dd5fe13b.pth"
+        "/home/logichub/.cache/staging_harshalnandeshwar/cropguard-kd-code/weights/efficientnet_v2_s-dd5fe13b.pth"
     ])
     if local_teacher_weights and os.path.exists(local_teacher_weights):
         print(f"[TEACHER] Loading pretrained EfficientNetV2-S offline from {local_teacher_weights}...")

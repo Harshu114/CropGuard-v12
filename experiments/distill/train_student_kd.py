@@ -50,9 +50,9 @@ for p in [
     os.path.join(_HERE, "architecture"),
     os.path.join(_HERE, "training"),
     "/kaggle/input/cropguard-kd-code",
-    "/kaggle/input/datasets/harshuu114/cropguard-kd-code",
+    "/kaggle/input/datasets/harshalnandeshwar/cropguard-kd-code",
     "/kaggle/input/cropguard-kd-code/architecture",
-    "/kaggle/input/datasets/harshuu114/cropguard-kd-code/architecture",
+    "/kaggle/input/datasets/harshalnandeshwar/cropguard-kd-code/architecture",
 ]:
     if os.path.exists(p) and p not in sys.path:
         sys.path.insert(0, p)
@@ -355,25 +355,25 @@ def main():
         args.corpus_root,
         os.environ.get("CROPGUARD_CORPUS_ROOT"),
         "/kaggle/input/cropguard-benchmark-corpus",
-        "/kaggle/input/datasets/harshuu114/cropguard-benchmark-corpus",
+        "/kaggle/input/datasets/harshalnandeshwar/cropguard-benchmark-corpus",
         "/kaggle/input/cropguard-v7-diagnostics-input",
-        "/home/logichub/.cache/staging_harshuu114/cropguard-benchmark-corpus",
+        "/home/logichub/.cache/staging_harshalnandeshwar/cropguard-benchmark-corpus",
         "/tmp/diag_dl/data"
     ])
     field_split_csv = find_first_existing([
         args.field_split_csv,
         os.environ.get("CROPGUARD_SPLIT_CSV"),
         "/kaggle/input/cropguard-field-split/split.csv",
-        "/kaggle/input/datasets/harshuu114/cropguard-field-split/split.csv",
-        "/home/logichub/.cache/staging_harshuu114/cropguard-field-split/split.csv",
+        "/kaggle/input/datasets/harshalnandeshwar/cropguard-field-split/split.csv",
+        "/home/logichub/.cache/staging_harshalnandeshwar/cropguard-field-split/split.csv",
         "artifacts/field_val_split_v1/split.csv"
     ])
     field_img_dir = find_first_existing([
         args.field_img_dir,
         os.environ.get("CROPGUARD_PD_ROOT"),
         "/kaggle/input/cropguard-plantdoc-tomato-train",
-        "/kaggle/input/datasets/harshuu114/cropguard-plantdoc-tomato-train",
-        "/home/logichub/.cache/staging_harshuu114/cropguard-plantdoc-tomato-train",
+        "/kaggle/input/datasets/harshalnandeshwar/cropguard-plantdoc-tomato-train",
+        "/home/logichub/.cache/staging_harshalnandeshwar/cropguard-plantdoc-tomato-train",
         "/tmp/pdtrain_dl"
     ])
     teacher_weights = find_first_existing([
@@ -381,8 +381,8 @@ def main():
         os.environ.get("CROPGUARD_TEACHER_WEIGHTS"),
         "/kaggle/input/cropguard-kd-teacher/teacher/teacher_best.pt",
         "/kaggle/input/cropguard-kd-teacher/teacher_best.pt",
-        "/kaggle/input/datasets/harshuu114/cropguard-kd-teacher/teacher/teacher_best.pt",
-        "/kaggle/input/datasets/harshuu114/cropguard-kd-teacher/teacher_best.pt",
+        "/kaggle/input/datasets/harshalnandeshwar/cropguard-kd-teacher/teacher/teacher_best.pt",
+        "/kaggle/input/datasets/harshalnandeshwar/cropguard-kd-teacher/teacher_best.pt",
         "/kaggle/working/teacher/teacher_best.pt",
         "/kaggle/working/teacher_best.pt",
         "/tmp/teacher_out/teacher/teacher_best.pt",
@@ -398,8 +398,8 @@ def main():
         os.environ.get("CROPGUARD_TEACHER_LOGITS"),
         "/kaggle/input/cropguard-kd-teacher/teacher/teacher_logits.pt",
         "/kaggle/input/cropguard-kd-teacher/teacher_logits.pt",
-        "/kaggle/input/datasets/harshuu114/cropguard-kd-teacher/teacher/teacher_logits.pt",
-        "/kaggle/input/datasets/harshuu114/cropguard-kd-teacher/teacher_logits.pt",
+        "/kaggle/input/datasets/harshalnandeshwar/cropguard-kd-teacher/teacher/teacher_logits.pt",
+        "/kaggle/input/datasets/harshalnandeshwar/cropguard-kd-teacher/teacher_logits.pt",
         "/kaggle/working/teacher/teacher_logits.pt",
         "/kaggle/working/teacher_logits.pt",
         "/tmp/teacher_out/teacher/teacher_logits.pt",
@@ -448,6 +448,10 @@ def main():
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print(f"Device: {device}")
+    if device.type == "cuda":
+        print(f"GPU Device Name: {torch.cuda.get_device_name(0)}")
+    if os.environ.get("CROPGUARD_REQUIRE_GPU") == "1" and device.type == "cpu":
+        sys.exit("[FATAL] CROPGUARD_REQUIRE_GPU=1 is set, but device is CPU. Exiting.")
 
     all_seed_metrics = []
     for s in seeds:

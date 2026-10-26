@@ -28,8 +28,8 @@ def find_first_existing(candidates):
 # Find code mount
 code_root = find_first_existing([
     "/kaggle/input/cropguard-kd-code",
-    "/kaggle/input/datasets/harshuu114/cropguard-kd-code",
-    "/home/logichub/.cache/staging_harshuu114/cropguard-kd-code"
+    "/kaggle/input/datasets/harshalnandeshwar/cropguard-kd-code",
+    "/home/logichub/.cache/staging_harshalnandeshwar/cropguard-kd-code"
 ])
 assert code_root is not None, "Code dataset not found!"
 sys.path.insert(0, code_root)
@@ -50,9 +50,13 @@ print("[GATE] SHA-256 Gate: PASS")
 cuda_ok = torch.cuda.is_available()
 print(f"[DEVICE] CUDA available: {cuda_ok}")
 if cuda_ok:
-    print(f"[DEVICE] Device Name: {torch.cuda.get_device_name(0)}")
+    print("Device: cuda")
+    print(f"GPU Device Name: {torch.cuda.get_device_name(0)}")
 else:
+    print("Device: cpu")
     print("[DEVICE] WARNING: Running on CPU worker!")
+    if os.environ.get("CROPGUARD_REQUIRE_GPU", "1") == "1":
+        sys.exit("[FATAL] CROPGUARD_REQUIRE_GPU=1 is set, but CUDA is not available. Exiting.")
 
 # 3. Import Check for CropGuardMultiTaskV7
 from architecture.v7_model import CropGuardMultiTaskV7
@@ -81,20 +85,20 @@ device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 corpus_root = find_first_existing([
     "/kaggle/input/cropguard-benchmark-corpus",
-    "/kaggle/input/datasets/harshuu114/cropguard-benchmark-corpus",
-    "/home/logichub/.cache/staging_harshuu114/cropguard-benchmark-corpus",
+    "/kaggle/input/datasets/harshalnandeshwar/cropguard-benchmark-corpus",
+    "/home/logichub/.cache/staging_harshalnandeshwar/cropguard-benchmark-corpus",
     "/tmp/diag_dl/data"
 ])
 field_split_csv = find_first_existing([
     "/kaggle/input/cropguard-field-split/split.csv",
-    "/kaggle/input/datasets/harshuu114/cropguard-field-split/split.csv",
-    "/home/logichub/.cache/staging_harshuu114/cropguard-field-split/split.csv",
+    "/kaggle/input/datasets/harshalnandeshwar/cropguard-field-split/split.csv",
+    "/home/logichub/.cache/staging_harshalnandeshwar/cropguard-field-split/split.csv",
     "artifacts/field_val_split_v1/split.csv"
 ])
 field_img_dir = find_first_existing([
     "/kaggle/input/cropguard-plantdoc-tomato-train",
-    "/kaggle/input/datasets/harshuu114/cropguard-plantdoc-tomato-train",
-    "/home/logichub/.cache/staging_harshuu114/cropguard-plantdoc-tomato-train",
+    "/kaggle/input/datasets/harshalnandeshwar/cropguard-plantdoc-tomato-train",
+    "/home/logichub/.cache/staging_harshalnandeshwar/cropguard-plantdoc-tomato-train",
     "/tmp/pdtrain_dl"
 ])
 
