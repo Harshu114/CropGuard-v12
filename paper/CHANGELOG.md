@@ -110,4 +110,4 @@ This document tracks all modifications applied to `paper/main.tex`, `paper/refer
   - Section~\ref{sec:strengths-limitations}: Added structured subsections explicitly enumerating:
     - **Strengths:** Target-integrity repair ($6.7\times$ IoU lift), deployed field accuracy (0.6456 letterbox primary, 0.6582 stretch secondary), edge efficiency (2.51M params, 2.09 GMACs, 33.19 ms INT8 CPU), honest noise floor and replication.
     - **Limitations:** No gain over same-backbone single-task classifier, auxiliary detector collapse, small-sample gate limitation, same-seed GPU noise up to 4.64 points, single near-duplicate pair, small test sample sizes (140, 79), machine-derived 2D severity, single phone tier, and INT8 field accuracy unmeasured on mobile.
-    - Track 1 knowledge distillation marked as **PENDING** execution.
+    - Track 1 knowledge distillation: RESOLVED — Pre-registered 5-seed evaluation completed. Verdict: REJECT (mean Δ̄ = +0.0025, 3/5 positive, min Δ = -0.0258, 95% CI [-0.0146, +0.0179]). Sealed test sets not evaluated.
