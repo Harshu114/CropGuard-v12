@@ -52,7 +52,7 @@ pdfkeywords={multi-task learning, plant disease diagnosis, semantic segmentation
 \author[1]{\fnm{Ganraj} \sur{Longadge}}
 \affil[1]{\orgdiv{Department of Artificial Intelligence}, \orgname{G.~H.~Raisoni College of Engineering and Management}, \orgaddress{\city{Pune 412207}, \country{India}}}
 
-\abstract{Semantic segmentation models are routinely evaluated against ground-truth annotations whose geometric validity is never verified. We show that annotation artifacts can silently prevent learning: when polygon targets are stroked as one-pixel perimeters rather than flood-filled, segmentation loss plateaus flat at chance regardless of model capacity. We propose the \textbf{Target-Integrity Protocol}: five CPU-cheap geometric checks---erosion survival, majority-class baseline IoU, connected-component geometry, target histograms, and cross-channel containment---that diagnose pathological targets before training begins. Applied to plant disease diagnosis, the protocol identifies and repairs a systematic rasterization defect in 635 lesioned mask targets, lifting test lesion IoU from 0.0761 to 0.5114 (6.7$\times$) after retraining on repaired targets. A frozen-checkpoint diagnostic separately confirmed the mechanism: re-scoring the unmodified v8 weights on repaired validation targets lifted lesion IoU from 0.0448 to 0.1241 (2.7$\times$) with zero weight changes. We deploy the repaired targets in CropGuard, a 2{,}508{,}638-parameter multi-task model (FasterNet-T0 + BiFPN-Lite, 320$\times$320 input, 3.10~MB INT8) that jointly performs disease classification, lesion/leaf segmentation, analytic severity, and selective confidence filtering. On 140 lab images, CropGuard reaches 0.7714 top-1 and 0.4728 lesion IoU; on 79 field images, 0.6456 top-1 (0.6582 stretch). A pre-registered 5-seed knowledge-distillation protocol (EfficientNetV2-S teacher $\rightarrow$ edge student) was formally rejected: mean paired gain $+0.0025$, 3/5 seeds positive, worst-case $-0.0258$, 95\% bootstrap CI $[-0.0146, +0.0179]$---demonstrating that distilling a weaker teacher adds noise, not signal, and establishing seed-dependent instability as a caution for edge distillation practice.}
+\abstract{Semantic segmentation models are routinely evaluated against ground-truth annotations whose geometric validity is unverified. We show that annotation artifacts can silently prevent learning: stroking polygon targets as one-pixel perimeters rather than flood-filling them causes segmentation loss to plateau at chance regardless of model capacity. We propose the \textbf{Target-Integrity Protocol}: five CPU-cheap geometric checks---erosion survival, majority-class baseline IoU, connected-component geometry, target histograms, and cross-channel containment---that diagnose pathological targets before training begins. Applied to plant disease diagnosis, the protocol identifies and repairs a systematic rasterization defect in 635 lesioned mask targets, lifting test lesion IoU from 0.0761 to 0.5114 (6.7$\times$) upon retraining on repaired targets. A frozen-checkpoint diagnostic separately confirmed the mechanism: re-scoring the unmodified v8 weights on repaired validation targets lifted lesion IoU from 0.0448 to 0.1241 (2.7$\times$) with zero weight changes. We deploy the repaired targets in CropGuard, an edge expert system (FasterNet-T0 + BiFPN-Lite, 2{,}508{,}638 parameters, 3.10~MB INT8, 33.19~ms CPU / 161--443~ms smartphone latency) that jointly performs disease classification, lesion/leaf segmentation, analytic severity, and selective confidence filtering. On 140 lab images, CropGuard reaches 0.7714 top-1 and 0.4728 lesion IoU; on 79 field images, 0.6456 top-1 (0.6582 stretch; 3-seed mean 0.6245), rising to 81.08\% precision at 46.84\% coverage under calibrated abstention for agricultural decision support. A pre-registered 5-seed knowledge-distillation protocol (EfficientNetV2-S teacher $\rightarrow$ edge student) was formally rejected: mean paired gain $+0.0025$, 3/5 seeds positive, worst-case $-0.0258$, 95\% bootstrap CI $[-0.0146, +0.0179]$---demonstrating that distilling a weaker teacher adds noise, not signal, and establishing seed-dependent instability as a caution for edge distillation practice.}
 
 \keywords{Multi-task learning, plant disease diagnosis, semantic segmentation, label quality, edge inference, reproducibility, knowledge distillation.}
 
@@ -98,7 +98,7 @@ Two decisions distinguish the design from a conventional multi-head network. The
 \emph{analytic severity} (\cref{sec:severity}). Instead of learning severity with a regression
 head, CropGuard computes it as the ratio of the predicted lesion mask to the predicted leaf mask:
 \begin{equation}
-  \sev_i = \operatorname{clamp}\!\left(\frac{\sum_{u,v} M_i(u,v)}
+  \sev_i = \operatorname{clamp}\!\left(\frac{\sum_{u,v} M_i(u,v) \cdot L_i(u,v)}
       {\sum_{u,v} L_i(u,v)+\varepsilon},\;0,\;1\right),
   \label{eq:sev-intro}
 \end{equation}
@@ -433,7 +433,7 @@ Table~\ref{tab:protocol} collects the five sanity checks into an actionable chec
 \textbf{Metric} & \textbf{Rejection Flag} & \textbf{Measured Value} \\
 \midrule
 Erosion survival (mean)       & $\ll 0.5$   & 0.000 outline / \textbf{0.916} filled \\
-Majority-class baseline IoU   & Near 0      & 0.0000 on outline corpus \\
+Majority-class baseline IoU   & High ($>0.30$) & 0.0000 (Pass; non-trivial) \\
 Connected components, p50     & High ($>20$)& 90 outline / \textbf{6} filled \\
 Ground-truth grade histogram  & Mode $>0.95$& $[3,0,0,1283]$ on Corpus A \\
 Lesion-inside-leaf fraction   & $<0.99$     & \textbf{1.0000} after repair \\
@@ -538,7 +538,7 @@ Three safeguards ensure operational stability:
 
 Severity is calculated non-parametrically as the ratio of predicted lesion pixels to whole-leaf pixels:
 \begin{align}
-  \sev_i &= \operatorname{clamp}\left( \frac{\sum_{u,v} M_i(u,v)}{\sum_{u,v} L_i(u,v) + 10^{-3}}, \, 0, \, 1 \right), \label{eq:sev}
+  \sev_i &= \operatorname{clamp}\left( \frac{\sum_{u,v} M_i(u,v) \cdot L_i(u,v)}{\sum_{u,v} L_i(u,v) + 10^{-3}}, \, 0, \, 1 \right), \label{eq:sev}
 \end{align}
 mapped into four phytopathological diagnostic grades: Grade 0 (healthy, $0\%$), Grade 1 (mild, $<10\%$), Grade 2 (moderate, $10$--$30\%$), and Grade 3 (severe, $\ge 30\%$). Because severity carries zero learned parameters, its error is fully attributable to underlying mask overlap, providing an interpretable metric for treatment decisions.
 
@@ -546,7 +546,7 @@ mapped into four phytopathological diagnostic grades: Grade 0 (healthy, $0\%$), 
 
 \subsection{Operational Status of the Auxiliary Detector}\label{sec:dethead}
 
-CropGuard was originally architected with an anchor-free decoupled detection head using the Task-Aligned Assigner \citep{ge2021yolox} and Distribution Focal Loss (DFL, $R=8$) \citep{zhang2020vfnet} across 2,100 anchors \citep{jocher2024ultralytics}. However, in joint training (v10), this parameterized detector collapsed to an unusable mAP@0.5 of 0.0225 and degraded dense lesion IoU from 0.5114 to 0.4209 due to cross-task gradient competition. Consequently, all 20 detection head parameter tensors (24,616 parameters) were detached in the released v11 model and are omitted from the exported mobile graph. We report this openly as a negative result: small, diffuse necrotic lesions violate standard bounding-box anchor assumptions, making mask-derived components an operational, zero-overhead alternative for visual edge guidance without introducing conflicting anchor regression.
+CropGuard was originally architected with an anchor-free decoupled detection head using the Task-Aligned Assigner \citep{jocher2024ultralytics} and Distribution Focal Loss (DFL, $R=8$) \citep{li2020gfl} across 2,100 anchors \citep{jocher2024ultralytics}. However, in joint training (v10), this parameterized detector collapsed to an unusable mAP@0.5 of 0.0225 and degraded dense lesion IoU from 0.5114 to 0.4209 due to cross-task gradient competition. Consequently, all 20 detection head parameter tensors (24,616 parameters) were detached in the released v11 model and are omitted from the exported mobile graph. We report this openly as a negative result: small, diffuse necrotic lesions violate standard bounding-box anchor assumptions, making mask-derived components an operational, zero-overhead alternative for visual edge guidance without introducing conflicting anchor regression.
 
 \subsection{Selective Prediction and Confidence Filtering}\label{sec:abstain}
 
@@ -867,7 +867,7 @@ The progression documents two distinct phenomena:
 
 \subsection{Field Domain Evaluation}\label{sec:fieldadapt}
 
-Table~\ref{tab:fieldadapt} evaluates the checkpoints on the 79 held-out PlantDoc field test images under identical FP32 CPU execution. Under deployed letterbox preprocessing (primary), CropGuard v11 achieves \textbf{0.6456} top-1 accuracy (51/79 correct, 95\% CI [0.536, 0.741]), 0.6174 macro-$F_1$, with a three-seed mean of 0.6245 $\pm$ 0.0401. Under bilinear stretch (secondary), the released model reaches \textbf{0.6582} (52/79 correct, 95\% CI [0.549, 0.753]), 0.6465 macro-$F_1$, and 0.9167 macro one-vs-rest AUC (three-seed mean: 0.6118, range 0.5443--0.6835). As detailed in \cref{sec:r6live}, our live hash audit identified one near-duplicate pair across splits (\texttt{image\_0968.jpg} $\leftrightarrow$ \texttt{test\_Tomato leaf bacterial spot\_2.jpg} at Hamming 1); dropping this test image changes accuracy by under 1 percentage point (to 0.6410 letterbox [50/78] and 0.6538 stretch [51/78]).
+Table~\ref{tab:fieldadapt} evaluates the checkpoints on the 79 held-out PlantDoc field test images under identical FP32 CPU execution. Under deployed letterbox preprocessing (primary), CropGuard v11 achieves \textbf{0.6456} top-1 accuracy (51/79 correct, 95\% CI [0.536, 0.741]), 0.6380 macro-$F_1$, with a three-seed mean of 0.6245 $\pm$ 0.0823. Under bilinear stretch (secondary), the released model reaches \textbf{0.6582} (52/79 correct, 95\% CI [0.549, 0.753]), 0.6465 macro-$F_1$, and 0.9167 macro one-vs-rest AUC (three-seed mean: 0.6118, range 0.5443--0.6835). As detailed in \cref{sec:r6live}, our live hash audit identified one near-duplicate pair across splits (\texttt{image\_0968.jpg} $\leftrightarrow$ \texttt{test\_Tomato leaf bacterial spot\_2.jpg} at Hamming 1); dropping this test image changes accuracy by under 1 percentage point (to 0.6410 letterbox [50/78] and 0.6538 stretch [51/78]).
 
 \begin{table}[t]\centering\footnotesize
 \setlength{\tabcolsep}{3.5pt}
@@ -881,10 +881,10 @@ v8 (outline)                 & 0.4684 & [0.362, 0.577] & 0.3951 & 0.8315 \\
 v9 (repaired)                & 0.4051 & [0.304, 0.515] & 0.3793 & 0.8154 \\
 v10 (+det.)                  & 0.4430 & [0.339, 0.553] & 0.4194 & 0.8301 \\
 v11-capped                   & 0.6203 & [0.510, 0.719] & 0.5961 & 0.8980 \\
-v11-final (letterbox, prim.) & \textbf{0.6456} & [0.536, 0.741] & 0.6174 & 0.9012 \\
-\quad \emph{3-seed mean}     & 0.6245 & [0.515, 0.722] & 0.5982 & --- \\
+v11-final (letterbox, prim.) & \textbf{0.6456} & [0.536, 0.741] & 0.6380 & 0.9012 \\
+\quad \emph{3-seed mean}     & 0.6245 & [0.515, 0.722] & 0.5986 & --- \\
 v11-final (stretch, sec.)    & 0.6582 & [0.549, 0.753] & \textbf{0.6465} & \textbf{0.9167} \\
-\quad \emph{3-seed mean}     & 0.6118 & [0.502, 0.711] & 0.5924 & --- \\
+\quad \emph{3-seed mean}     & 0.6118 & [0.502, 0.711] & 0.5852 & --- \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -903,8 +903,8 @@ Seeding 742 field images lifted field accuracy from 0.4051 to 0.6203 at equivale
 
 Logits were calibrated via temperature scaling ($T=0.92263$, fitted on 742 PlantDoc train images). Table~\ref{tab:abstention} reports selective prediction under deployed letterbox preprocessing at the shipped operating threshold ($p_{\text{thresh}} = 0.5270, e_{\text{thresh}} = -4.1782$).
 
-\begin{table}[h!]\centering\footnotesize
-\setlength{\tabcolsep}{3.5pt}
+\begin{table}[h!]\centering\scriptsize
+\setlength{\tabcolsep}{1.8pt}
 \caption{Selective prediction at the shipped operating threshold under deployed letterbox preprocessing. Reported as a small-sample diagnostic result with Wilson 95\% confidence intervals.}
 \label{tab:abstention}
 \begin{tabular}{@{}lrrrc@{}}
@@ -1053,10 +1053,10 @@ Table~\ref{tab:leakage} reports the live hash audit over the actual 742 training
 
 % <<< sections/tables/tab_leakage >>>
 \begin{table}[t]\centering\footnotesize
-\setlength{\tabcolsep}{4pt}
+\setlength{\tabcolsep}{3pt}
 \caption{Live cross-split leakage audit over the actual image files. Dropping the single near-duplicate pair changes field accuracy by under 1 point.}
 \label{tab:leakage}
-\begin{tabular}{@{}lr@{}}
+\begin{tabular}{@{}p{0.52\columnwidth}>{\raggedleft\arraybackslash}p{0.44\columnwidth}@{}}
 \toprule
 \textbf{Check} & \textbf{Result} \\
 \midrule
@@ -1064,9 +1064,9 @@ PlantDoc training images & 742 \\
 Held-out field test images & 79 \\
 Exact MD5 collisions & 0 \\
 Near-duplicate pairs (dHash$\le 6$) & 1 \\
-\quad Pair details & \texttt{image\_0968} $\leftrightarrow$ \texttt{test\_spot\_2} (Hamming 1) \\
-Impact on field accuracy (79 $\to$ 78) & $< 1$ percentage point (0.6456 $\to$ 0.6410) \\
-Impact on answered gate accuracy & 0.00 percentage points (81.08\% $\to$ 81.08\%) \\
+\quad Details & \texttt{image\_0968} $\leftrightarrow$ \texttt{test\_spot\_2} \\
+Impact on field accuracy & $<1\%$ (0.6456 $\to$ 0.6410) \\
+Impact on gate accuracy & $0.00\%$ (81.08\% $\to$ 81.08\%) \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -1085,7 +1085,7 @@ We report controlled ablations that evaluate single isolated variables against t
 
 \subsection{Controlled Component Ablations}\label{sec:interventions}
 
-Table~\ref{tab:ablations} details the controlled interventions across data geometry, multi-task architecture, and edge inference conventions.
+Table~\ref{tab:ablations} and Table~\ref{tab:ablationsdeploy} detail the controlled interventions across data geometry, multi-task architecture, and edge inference conventions.
 
 \begin{table}[h!]\centering\scriptsize
 \setlength{\tabcolsep}{2pt}
@@ -1365,7 +1365,7 @@ The matched U-Net is the strongest dense reference in the revision: 7.76~M param
 
 The released checkpoint's 0.7714 is a real sealed-test result, but it is one draw from an optimisation distribution. Three complete runs of the unchanged recipe span 0.7000--0.7857 for top-1 (mean 0.7500 $\pm$ 0.0446) and 0.5443--0.6835 for field top-1 (mean 0.6118). The released value lies inside the top-1 range but 2.14 points above the mean; seed 2024 reaches 0.7857 and seed 42 only 0.7000. The 8.6-point spread is larger than the 3.6-point spread among the matched FasterNet-T0 baselines. The single-checkpoint headline should therefore be read as a released artifact, not as the expected performance of the recipe. The lesion-IoU spread (0.4706--0.5075) and severity spread (0.1069--0.1214) are narrower, consistent with dense targets being more stable than the eight-class decision. Component deltas below the top-1 spread---the gating effect in particular---remain directional; the data-driven effects that exceed it remain the core contributions. Test evaluations are reporting-only and are never used for checkpoint selection.
 
-\subsection{What the 2$\times$2 Factorial Shows}\label{sec:r3disc}
+\subsection{What the \texorpdfstring{$2\times 2$}{2x2} Factorial Shows}\label{sec:r3disc}
 
 The factorial is the revision's most important negative result for the gating claim. Gating lowers top-1 in both settings ($-0.0214$ dense-off, $-0.0071$ dense-on) and lowers standalone $F_1$ ($-0.0305$); under dense training it raises $F_1$ by $+0.0123$ but not top-1. The oracle ground-truth gate is worse than the predicted gate by $0.0143$ top-1, so the gate's value is not the accuracy of the mask. The classification benefit of gating is therefore not robust. What is robust in this factorial is dense: gating raises lesion IoU by $+0.0480$ and lowers severity MAE by $0.0369$ under dense training, while the dense loss itself costs $0.0214$ top-1 in the GAP row and $0.0071$ in the gated row. The $2\times2$ does not reproduce the earlier $+3.25$ $F_1$ lineage gain; the difference is protocol (field stream, lineage, single seed) and is within the 8.6-point seed spread. We therefore present gating as a dense/severity mechanism with a small, protocol-dependent classification effect, not as a classification improvement. The lab-only, single-seed design bounds the claim.
 
@@ -1404,7 +1404,7 @@ We synthesize the verified empirical findings into explicit strengths and limita
 \subsubsection{Strengths}
 \begin{enumerate}[leftmargin=1.5em]
   \item \textbf{Target-Integrity Repair ($6.7\times$ IoU Lift)}: Identifying and correcting 1-pixel polygon outline rasterization lifted test lesion IoU from 0.0761 to 0.5114, raising test containment from 0.5119 to 0.9007 on v9 and 0.9142 on v11 without artificial penalty losses (\path{artifacts/audit/targets.json}, \path{model/weights/v9/results.json}).
-  \item \textbf{Deployed Field Classification}: The released model achieves 0.6456 top-1 accuracy under deployed letterbox preprocessing on 79 held-out PlantDoc field images (51/79 correct, 95\% CI [0.536, 0.741]; 3-seed mean 0.6245 $\pm$ 0.0401; 0.6582 stretch headline, 3-seed mean 0.6118) (\path{results/r12evals3/results_C2_letterbox.json}, Table~\ref{tab:fieldadapt}).
+  \item \textbf{Deployed Field Classification}: The released model achieves 0.6456 top-1 accuracy under deployed letterbox preprocessing on 79 held-out PlantDoc field images (51/79 correct, 95\% CI [0.536, 0.741]; 3-seed mean 0.6245 $\pm$ 0.0823; 0.6582 stretch headline, 3-seed mean 0.6118) (\path{results/r12evals3/results_C2_letterbox.json}, Table~\ref{tab:fieldadapt}).
   \item \textbf{Lightweight Edge Efficiency}: Operates at 2.51~M active parameters and 2.09 GMACs, executing in 161--443~ms on a low-end phone (Redmi Note 11T 5G) and 33.19~ms under static INT8 QDQ on a single CPU thread (\path{results_D3_quant_eval.json}, \path{results_D4_latency.json}).
   \item \textbf{Honest Noise Floor and Replication}: Documents three-seed performance bounds (mean 0.7500 lab, 0.6118 field) and quantifies the empirical 4.64-percentage-point same-seed noise floor under GPU non-determinism (\path{artifacts/audit/stage0b_noise_stats.json}).
 \end{enumerate}
@@ -1466,18 +1466,10 @@ yielding an honest, defensible foundation for edge agricultural intelligence.
 The Target-Integrity Protocol is expected to generalize beyond plant pathology: any polygon-based segmentation dataset faces the same one-pixel-outline defect when ingestion scripts stroke rather than flood-fill polygon interiors. The erosion survival diagnostic (Section 4) requires only a morphological operation and runs in seconds, making it suitable for pre-training validation in medical imaging, satellite imagery, and industrial inspection. We recommend that every polygon-annotated segmentation project run these five checks before committing GPU hours to model training. \textit{Note}: this claim is motivated by the shared mechanism of polygon rasterization but has not yet been validated on a second dataset.
 % <<< end sections/11_conclusion >>>
 
-\section*{Highlights}
-\begin{itemize}
-  \item Five CPU-cheap checks diagnose broken polygon targets before GPU training
-  \item Fixing a rasterization bug lifts lesion IoU 6.7x (0.0761 to 0.5114) on test
-  \item 2.5M-parameter edge model: 33ms CPU, 3.10MB INT8, multi-task plant diagnosis
-  \item Pre-registered distillation REJECTED: weaker teacher adds noise, not signal
-  \item Protocol expected to generalize beyond plant pathology to any polygon dataset
-\end{itemize}
-
-\section*{Author Contributions (CRediT Taxonomy)}
+\section*{Author Contributions (CRedit Taxonomy)}
 \begin{itemize}
   \item \textbf{Sakharam Kolpe}: Conceptualization, Methodology (protocol design), Formal Analysis, Writing --- review \& editing
+  \item \textbf{Trupti Mohota}: Investigation, Formal Analysis, Writing --- review \& editing
   \item \textbf{Harshal Nandeshwar}: Conceptualization, Methodology (model architecture), Experiments (Kaggle GPU execution), Formal Analysis, Investigation, Visualization, Writing --- original draft, Writing --- review \& editing, Supervision, Project administration
   \item \textbf{Deepa Yadav}: Resources (dataset curation), Validation, Formal Analysis (statistical analysis), Writing --- review \& editing
   \item \textbf{Ganraj Longadge}: Resources (edge deployment, hardware evaluation), Formal Analysis (deployment testing), Writing --- review \& editing, Funding acquisition
@@ -1496,10 +1488,10 @@ container benchmark scripts, and the on-device scan captures. The accompanying c
 the PlantDoc field set is used under its research licence \citep{singh2019plantdoc}. The derived
 corpus is therefore not redistributed. This manuscript presents the audited CropGuard evaluation and derives its results against verified labels.
 
-\section*{Conflict of Interest}
-The authors declare no financial or non-financial competing interests.
+\section*{Declaration of Competing Interest}
+The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
 
-\section*{Use of Generative AI}
+\section*{Declaration of Generative AI and AI-Assisted Technologies in the Writing Process}
 During preparation of this manuscript, the authors used the following AI-assisted tools:
 \begin{itemize}
   \item \textbf{Hermes Agent (Nous Research)}: Paper structure reframing, LaTeX editing assistance, abstract and contribution rewriting, and submission package preparation. All outputs were reviewed, verified for factual accuracy against source artifacts, and edited by human authors.
@@ -1511,7 +1503,7 @@ No generative AI tool was used to write any part of the manuscript text that is 
 \begingroup
 \footnotesize
 \sloppy
-\setlength{\bibsep}{0.2ex}
+\setlength{\bibsep}{0.1ex}
 \bibliographystyle{sn-mathphys-num}
 \bibliography{references}
 \endgroup

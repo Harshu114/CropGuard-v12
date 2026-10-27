@@ -5,7 +5,7 @@
 - **Target Journal:** *Expert Systems with Applications* (Elsevier, Impact Factor: ~8.5, CiteScore: ~15.2)
 - **Article Type:** Original Research Article
 - **Abstract word count:** 238
-- **Pages:** 29 IEEE two-column (main.pdf) / 58 Springer single-column (main_springer.pdf)
+- **Pages:** 28 IEEE two-column (main.pdf) / 58 Springer single-column (main_springer.pdf)
 - **Figures:** 8
 - **Tables:** 24 (main text only)
 - **Word count (manuscript):** ~17,500 narrative body / ~23,500 total (including tables and refs)
