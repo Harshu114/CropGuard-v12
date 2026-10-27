@@ -1490,6 +1490,15 @@ yielding an honest, defensible foundation for edge agricultural intelligence.
 The Target-Integrity Protocol is expected to generalize beyond plant pathology: any polygon-based segmentation dataset faces the same one-pixel-outline defect when ingestion scripts stroke rather than flood-fill polygon interiors. The erosion survival diagnostic (Section 4) requires only a morphological operation and runs in seconds, making it suitable for pre-training validation in medical imaging, satellite imagery, and industrial inspection. We recommend that every polygon-annotated segmentation project run these five checks before committing GPU hours to model training. \textit{Note}: this claim is motivated by the shared mechanism of polygon rasterization but has not yet been validated on a second dataset.
 % <<< end sections/11_conclusion >>>
 
+\section*{Highlights}
+\begin{itemize}[leftmargin=1.6em]
+  \item Semantic segmentation ground-truth annotations with one-pixel polygon outlines silently prevent learning; a five-point geometric integrity protocol diagnoses and repairs the defect before training begins.
+  \item On the CropGuard plant-disease corpus, the protocol identified a systematic rasterization bug in 635 lesion masks; repairing them lifted test lesion IoU from 0.0761 to 0.5114 (6.7$\times$ gain upon retraining, 2.7$\times$ on a frozen checkpoint).
+  \item CropGuard: a 2,508,638-parameter multi-task edge model (3.10~MB INT8) achieving 0.7714 top-1 and 0.5201 lesion IoU on 140 lab images, and 0.6456 on 79 field images (81.08\% precision at 46.84\% coverage under calibrated abstention).
+  \item A pre-registered 5-seed knowledge-distillation protocol (EfficientNetV2-S teacher $\to$ edge student) was formally rejected: mean paired gain $+0.0025$, worst-case $-0.0258$, 95\% CI $[-0.0146, +0.0179]$, establishing seed-dependent instability as a caution for edge distillation.
+  \item Full three-seed replication, dense U-Net baseline, $2\times2$ factorial, external classifier sweep, and MD5/dHash leakage audit with committed artifacts; all metrics are traceable to \texttt{metrics/claims.json}.
+\end{itemize}
+
 \section*{Author Contributions (CRediT Taxonomy)}
 \begin{itemize}
   \item \textbf{Sakharam Kolpe}: Conceptualization, Methodology (protocol design), Formal Analysis, Writing --- review \& editing
