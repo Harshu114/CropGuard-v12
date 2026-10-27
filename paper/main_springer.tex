@@ -2,16 +2,27 @@
 %% Compile with pdfLaTeX + BibTeX.
 \documentclass[pdflatex,sn-mathphys-num]{sn-jnl}
 
+\usepackage{amsmath,amssymb,amsthm,amsfonts}
+\usepackage{bm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{enumitem}
 \usepackage{hyperref}
 \usepackage{tikz}
 \usepackage{longtable}
 \usepackage[nameinlink,noabbrev]{cleveref}
 
-% Math and formatting packages
-\usepackage{amsmath,amssymb,amsthm,amsfonts}
-\usepackage{booktabs}
-\usepackage{array}
-\usepackage{graphicx}
+% Table formatting (same as IEEE version)
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\setlength{\tabcolsep}{3.4pt}
+\renewcommand{\arraystretch}{1.12}
+
+% Override sn-jnl's very wide margins (class sets text={31pc,~131mm} on A4)
+\geometry{height=220mm,width=150mm,top=25mm,headsep=6mm,footskip=20mm,
+          left=29mm,right=29mm}
 
 \usetikzlibrary{arrows.meta,positioning,fit,backgrounds,calc}
 
