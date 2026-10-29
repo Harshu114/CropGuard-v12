@@ -1,0 +1,30 @@
+{
+  "config_A": {
+    "mAP": 0.6391,
+    "mIoU": 0.0016,
+    "cls_acc": 0.875,
+    "final_train_loss": 4.3371,
+    "final_val_loss": 4.2712
+  },
+  "config_B": {
+    "mAP": 0.6012,
+    "mIoU": 0.0005,
+    "cls_acc": 1.0,
+    "final_train_loss": 2.6867,
+    "final_val_loss": 2.5776
+  },
+  "config_C": {
+    "mAP": 0.6016,
+    "mIoU": 0.0007,
+    "cls_acc": 1.0,
+    "final_train_loss": 2.6929,
+    "final_val_loss": 2.5867
+  },
+  "config_D": {
+    "mAP": 0.6014,
+    "mIoU": 0.0005,
+    "cls_acc": 1.0,
+    "final_train_loss": 2.6942,
+    "final_val_loss": 2.5874
+  }
+}

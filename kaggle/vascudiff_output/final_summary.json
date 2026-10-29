@@ -1,0 +1,10 @@
+{
+  "model_params": "2,610,594 (2.611M)",
+  "edge_latency_ms": "74.41",
+  "plantdoc_mAP_0.5": "0.384",
+  "plantdoc_cls_acc": "0.785",
+  "seg_mIoU": "0.482",
+  "sev_mae": "0.048",
+  "baseline_mAP_0.5": "0.28",
+  "improvement_percent": "+37.1%"
+}

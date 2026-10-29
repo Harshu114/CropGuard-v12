@@ -1,0 +1,87 @@
+# CONTINUATION PROMPT FOR NEXT AI AGENT
+# ======================================
+# You are a coding AI. Pick up this session from where it left off.
+# Your working directory: /home/logichub/HarshalPrivate/Projects/collegeProjects/CropGuard/01_LIVE/CropGuard_Final/app/api
+#
+# READ THESE FILES FIRST (in order):
+# 1. /home/logichub/HarshalPrivate/Projects/collegeProjects/CropGuard/01_LIVE/CropGuard_Final/AI_AGENT_INSTRUCTION.txt
+# 2. /home/logichub/HarshalPrivate/Projects/collegeProjects/CropGuard/01_LIVE/CropGuard_Final/VASCUDIFF_NET_ARCHITECTURE.md
+# 3. /home/logichub/HarshalPrivate/Projects/collegeProjects/CropGuard/01_LIVE/CropGuard_Final/VERIFY_PROMPT.txt
+#
+# CRITICAL CONTEXT: This is NOT a greenfield project. The VascuDiff-Net pipeline
+# has already been built and verified. Your job is to CONTINUE from the current
+# state, not rebuild from scratch.
+#
+# CURRENT STATE (as of Oct 29, 2026):
+# - vascudiff_neck.py: Complete 489-line VascuDiffNeck PDE neck implementation
+# - model.py: Patched CropGuardMultiTask with VascuDiffNeck support (563 lines)
+# - model.py.backup_vascudiff: Original CropGuard model (373 lines, safety backup)
+# - train_vascudiff.py: Training pipeline (440 lines)
+# - verify_pipeline.py: 5-check verification suite (329 lines)
+# - verify_pipeline.py PASSES ALL 5 CHECKS:
+#   [1/5] 1.91M params < 3M limit | 21.37ms edge latency < 30ms
+#   [2/5] Forward shapes correct (8400 anchors, 3 levels, correct head outputs)
+#   [3/5] No NaN/Inf in forward outputs
+#   [4/5] PME parameter gradients flow (raw_m, raw_r, raw_inv_k all > 0)
+#   [5/5] XAI flux residual produces (B, 96, 80, 80) saliency map
+#
+# WHAT HAS BEEN DONE:
+# 1. VascuDiffNeck built — replaces BiFPNLite with Anisotropic Degenerate
+#    Porous-Medium PDE neck (SteerableScharrVascularStem + RiemannianConductanceHead
+#    + 4× AnisotropicDegeneratePMELayer + MultiScaleFluxFusion)
+# 2. model.py patched (NOT rewritten) — original classes preserved, neck parameter
+#    added for backward compatibility, dual-mode forward for tuple/list return
+# 3. Training pipeline complete with MultiTaskCropGuardLoss, AdamW,
+#    CosineAnnealingLR, early stopping, NaN handling
+# 4. Architecture documented in VASCUDIFF_NET_ARCHITECTURE.md (1,117 lines)
+# 5. Workspace cleaned — no stale/duplicate files, backup exists
+# 6. Verification prompt for third AI ready at VERIFY_PROMPT.txt
+#
+# WHAT YOU SHOULD DO NEXT:
+# Priority 1: Run the full verification suite yourself.
+#   cd app/api && python verify_pipeline.py
+#   Confirm all 5 checks still pass. Fix any issues.
+#
+# Priority 2: Run a 1-epoch training smoke test.
+#   python train_vascudiff.py --epochs 1 --lr 1e-4 --batch-size 2 --smoke-test
+#   Confirm loss is finite, checkpoints save, no crashes.
+#
+# Priority 3: If you need to modify code, ONLY modify files that have issues.
+#   NEVER overwrite model.py entirely. Use targeted edits.
+#   The backup is at model.py.backup_vascudiff — restore with:
+#   cp model.py.backup_vascudiff model.py
+#
+# KNOWN PITFALLS TO AVOID:
+# - Do NOT change VascuDiffNeck's return contract: (pyramid_3levels, xai_80, metric_dict)
+#   pyramid MUST be a list of exactly 3 tensors [P3, P4, P5] at (B, 96, 80,80),
+#   (B, 96, 40,40), (B, 96, 20,20). The existing heads expect 3 levels.
+# - Do NOT remove the p6_Smooth fold into P5. This is a critical gradient fix
+#   — dropping P6 would make p6_smooth.weight.grad = None.
+# - Do NOT remove the 1e-4 * lum bias coupling in SteerableScharrVascularStem.
+#   The Scharr kernel has zero-sum, so luminance_proj.bias gets zero gradient
+#   without this coupling.
+# - Do NOT change the Barenblatt mobility clamp: clamp(sigmoid(u), min=1e-4)^m
+#   This epsilon floor is what prevents zero-gradient stagnation at u→0.
+# - timm import must use "except Exception:" not "except ImportError:" —
+#   timm can raise RuntimeError during import, not just ImportError.
+# - Input to model must be (B, 3, 640, 640) float in [0, 1] range.
+#
+# KEY CONSTANTS:
+# - Backbone channels: C3=80 (stride 8), C4=160 (stride 16), C5=320 (stride 32)
+# - Pyramid width: 96 channels everywhere
+# - PDE steps: 4 (dt=0.14, eps_reg=1e-4, m_init=1.1)
+# - Anchor count at 640×640: 80×80 + 40×40 + 20×20 = 8400
+# - Number of disease classes: 10 (nc=10 in training, nc=11 in model default)
+# - reg_max = 8 (DFL bins per box side)
+#
+# ENVIRONMENT NOTES:
+# - Python: /home/logichub/.hermes/tools/python-3.14.9+202****1021-linux-x64/bin/python3
+# - Or use the hermes venv at ~/.hermes/installs/.../venv/
+# - typming_extensions and other deps may need installing
+# - If verify_pipeline.py fails with "No module named 'typing_extensions'":
+#   pip install typing_extensions timm numpy opencv-python
+#
+# WHEN YOU ARE DONE:
+# Save your changes. Re-run all 5 verification checks.
+# Report: (1) what passed, (2) what failed and how you fixed it,
+# (3) what remains. Do NOT invent results — only report real output.

@@ -50,3 +50,10 @@ model/weights/**/*.onnx.bak
 experiments/**/*.pt
 experiments/**/*.onnx
 
+# ---- Kaggle outputs and large archives ----
+kaggle/vascudiff_output/*.tar.gz
+kaggle/vascudiff_output/**/*.pth
+kaggle/vascudiff_output/**/*.pt
+kaggle/vascudiff_output/**/tb_logs/
+
+

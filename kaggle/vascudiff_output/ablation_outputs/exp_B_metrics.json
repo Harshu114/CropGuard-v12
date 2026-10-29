@@ -1,0 +1,7 @@
+{
+  "mAP": 0.6012,
+  "mIoU": 0.0005,
+  "cls_acc": 1.0,
+  "final_train_loss": 2.6867,
+  "final_val_loss": 2.5776
+}

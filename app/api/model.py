@@ -1,370 +1,563 @@
-"""CropGuard multi-task model -- SERVING COPY.
-
-Why this file is a self-contained copy instead of importing the training
-package: the API is run as a script (`python main.py`) from this directory and
-is packaged by `Dockerfile` with this directory as the build context, so the
-repo-root `model/` package is not importable/available in either case.
-
-⚠ It must stay byte-for-byte equivalent in architecture to
-`model/architecture/model.py` (the canonical training definition). `tests/
-test_architecture_consistency.py` asserts both build identical state_dicts, so
-if you change one, change the other or that test fails.
-
-History: this file previously used relative imports (`from .backbone import
-Backbone`) for modules that do not exist in this directory, and described a
-"Guided Upsampling Module" + per-task adapters that were never trained. Both
-made the API fail at import time. The v5 checkpoint contains NO `guide.*` and NO
-`adapters.*` parameters, so neither can be present here.
 """
-import math
+model.py
+========
+Self-contained CropGuard serving & training architecture patched to integrate
+VascuDiffNeck as a drop-in neck option alongside BiFPNLite.
 
-import timm
+Preserves all canonical CropGuard classes, constructor signatures, and forward
+output dictionary keys:
+  - Backbone (fasternet_t0, C3=80, C4=160, C5=320)
+  - BiFPNLite (default neck when neck=None)
+  - VascuDiffNeck (optional PDE neck via neck=VascuDiffNeck(...) or neck="vascudiff")
+  - DecoupledDetHead (width=96, nc=11, reg_max=8)
+  - ClassificationHead (width=96, nc=11, n_levels=3)
+  - LightHamLiteDecoder (width=96 -> full-resolution (B, 1, H, W) mask)
+  - SeverityHead (z_seg=96, z_det=96, z_cls=96, k_ord=4)
+  - CropGuardMultiTask (nc=11, width=96, pretrained=True, reg_max=8, imagenet_norm=False, neck=None)
+"""
+
+from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-_LEVEL_INDICES = (1, 2, 3)   # C3 @/8, C4 @/16, C5 @/32
-_STRIDES = (8, 16, 32)
+try:
+    import timm
+except Exception:
+    timm = None
 
-# Keep in lock-step with model/architecture/backbone.py (test_architecture_
-# consistency compares state_dicts and forward outputs). Non-persistent buffers,
-# so they never appear in a state_dict.
-IMAGENET_MEAN = (0.485, 0.456, 0.406)
-IMAGENET_STD = (0.229, 0.224, 0.225)
-INPUT_NORM_RAW = "raw01"
-INPUT_NORM_IMAGENET = "imagenet"
+try:
+    from vascudiff_neck import VascuDiffNeck
+except ImportError:
+    try:
+        from .vascudiff_neck import VascuDiffNeck  # type: ignore
+    except ImportError:
+        VascuDiffNeck = None  # type: ignore
 
 
-class ImageNetNorm(nn.Module):
-    """Fixed ImageNet normalisation at the backbone input (see the canonical copy)."""
+_LEVEL_INDICES: Tuple[int, int, int] = (1, 2, 3)
+_STRIDES: Tuple[int, int, int] = (8, 16, 32)
+IMAGENET_MEAN: Tuple[float, float, float] = (0.485, 0.456, 0.406)
+IMAGENET_STD: Tuple[float, float, float] = (0.229, 0.224, 0.225)
+INPUT_NORM_RAW: str = "raw01"
+INPUT_NORM_IMAGENET: str = "imagenet"
 
-    def __init__(self, mean=IMAGENET_MEAN, std=IMAGENET_STD):
+
+class _PartialConvBlock(nn.Module):
+    """Fallback FasterNet PConv block used only when timm is unavailable."""
+
+    def __init__(self, dim: int, n_div: int = 4) -> None:
         super().__init__()
-        self.register_buffer("mean", torch.tensor(mean).view(1, 3, 1, 1),
-                             persistent=False)
-        self.register_buffer("std", torch.tensor(std).view(1, 3, 1, 1),
-                             persistent=False)
+        self.dim_conv3 = dim // n_div
+        self.dim_untouched = dim - self.dim_conv3
+        self.partial_conv3 = nn.Conv2d(
+            self.dim_conv3,
+            self.dim_conv3,
+            kernel_size=3,
+            stride=1,
+            padding=1,
+            bias=False,
+        )
+        self.mlp = nn.Sequential(
+            nn.Conv2d(dim, dim * 2, kernel_size=1, bias=False),
+            nn.BatchNorm2d(dim * 2),
+            nn.SiLU(inplace=True),
+            nn.Conv2d(dim * 2, dim, kernel_size=1, bias=False),
+        )
+        self.norm = nn.BatchNorm2d(dim)
 
-    def forward(self, x):
-        return (x - self.mean.to(x.dtype)) / self.std.to(x.dtype)
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        x1, x2 = torch.split(x, [self.dim_conv3, self.dim_untouched], dim=1)
+        x1 = self.partial_conv3(x1)
+        out = torch.cat([x1, x2], dim=1)
+        return x + self.norm(self.mlp(out))
 
 
-def model_input_norm(ckpt):
-    """Input contract recorded in a checkpoint; absence means raw [0,1]."""
-    if isinstance(ckpt, dict):
-        tag = ckpt.get("input_norm")
-        if tag is None and isinstance(ckpt.get("args"), dict):
-            tag = ckpt["args"].get("input_norm")
-        if tag == INPUT_NORM_IMAGENET:
-            return INPUT_NORM_IMAGENET
-    return INPUT_NORM_RAW
-
-
-# ---------------------------------------------------------------- backbone ---
 class Backbone(nn.Module):
-    """fasternet_t0 feature pyramid: C3 @ /8 (80ch), C4 @ /16 (160ch), C5 @ /32 (320ch)."""
+    """
+    Canonical CropGuard FasterNet-T0 Backbone extracting multi-scale features:
+      - C3: (B, 80, H/8, W/8)    stride 8
+      - C4: (B, 160, H/16, W/16) stride 16
+      - C5: (B, 320, H/32, W/32) stride 32
+    """
 
-    def __init__(self, pretrained: bool = True, allow_random: bool = False,
-                 imagenet_norm: bool = False):
+    def __init__(
+        self,
+        pretrained: bool = True,
+        levels: Tuple[int, int, int] = _LEVEL_INDICES,
+        allow_random: bool = False,
+        imagenet_norm: bool = False,
+    ) -> None:
         super().__init__()
-        self.input_norm = (INPUT_NORM_IMAGENET if imagenet_norm
-                           else INPUT_NORM_RAW)
-        self.norm = ImageNetNorm() if imagenet_norm else nn.Identity()
-        try:
-            self.net = timm.create_model(
-                "fasternet_t0", pretrained=pretrained, features_only=True,
-                out_indices=_LEVEL_INDICES,
+        self.levels = tuple(levels)
+        self.imagenet_norm = bool(imagenet_norm)
+        self.input_norm = INPUT_NORM_IMAGENET if imagenet_norm else INPUT_NORM_RAW
+
+        mean = torch.tensor(IMAGENET_MEAN, dtype=torch.float32).view(1, 3, 1, 1)
+        std = torch.tensor(IMAGENET_STD, dtype=torch.float32).view(1, 3, 1, 1)
+        self.register_buffer("_imagenet_mean", mean, persistent=False)
+        self.register_buffer("_imagenet_std", std, persistent=False)
+
+        self.encoder: Optional[nn.Module] = None
+        if timm is not None:
+            for name in ("fasternet_t0.in1k", "fasternet_t0"):
+                try:
+                    self.encoder = timm.create_model(
+                        name,
+                        pretrained=pretrained,
+                        features_only=True,
+                        out_indices=self.levels,
+                    )
+                    break
+                except Exception:
+                    if pretrained and allow_random:
+                        try:
+                            self.encoder = timm.create_model(
+                                name,
+                                pretrained=False,
+                                features_only=True,
+                                out_indices=self.levels,
+                            )
+                            break
+                        except Exception:
+                            self.encoder = None
+                    else:
+                        self.encoder = None
+
+        if self.encoder is not None and hasattr(self.encoder, "feature_info"):
+            self.channels: List[int] = list(self.encoder.feature_info.channels())
+        else:
+            self.channels = [80, 160, 320]
+            self.stem = nn.Sequential(
+                nn.Conv2d(3, 40, kernel_size=4, stride=4, padding=0, bias=False),
+                nn.BatchNorm2d(40),
+                nn.SiLU(inplace=True),
+                _PartialConvBlock(40),
             )
-        except Exception as e:  # HF Hub unreachable (e.g. Kaggle with Internet off)
-            # Loud by design: a silent random-init fallback can waste an entire
-            # training budget (30 epochs on random features, normal-looking
-            # losses). Opt in explicitly with allow_random=True.
-            if not pretrained or not allow_random:
-                raise RuntimeError(
-                    f"fasternet_t0 pretrained weights unavailable ({e})."
-                ) from e
-            print(f"[Backbone] pretrained download failed ({e}); "
-                  "falling back to random init (allow_random=True)")
-            # Same out_indices as the primary path -- only the weights change.
-            self.net = timm.create_model(
-                "fasternet_t0", pretrained=False, features_only=True,
-                out_indices=_LEVEL_INDICES,
+            self.stage_c3 = nn.Sequential(
+                nn.Conv2d(40, 80, kernel_size=2, stride=2, bias=False),
+                nn.BatchNorm2d(80),
+                _PartialConvBlock(80),
+                _PartialConvBlock(80),
             )
-        self.channels = self.net.feature_info.channels()  # [80, 160, 320]
+            self.stage_c4 = nn.Sequential(
+                nn.Conv2d(80, 160, kernel_size=2, stride=2, bias=False),
+                nn.BatchNorm2d(160),
+                _PartialConvBlock(160),
+                _PartialConvBlock(160),
+            )
+            self.stage_c5 = nn.Sequential(
+                nn.Conv2d(160, 320, kernel_size=2, stride=2, bias=False),
+                nn.BatchNorm2d(320),
+                _PartialConvBlock(320),
+                _PartialConvBlock(320),
+            )
 
-    def forward(self, x):
-        return self.net(self.norm(x))  # [C3, C4, C5]
+    def forward(self, x: torch.Tensor) -> List[torch.Tensor]:
+        if self.imagenet_norm:
+            x = (x - self._imagenet_mean) / self._imagenet_std
+        if self.encoder is not None:
+            feats = self.encoder(x)
+            return [feats[0], feats[1], feats[2]]
+        s1 = self.stem(x)
+        c3 = self.stage_c3(s1)
+        c4 = self.stage_c4(c3)
+        c5 = self.stage_c5(c4)
+        return [c3, c4, c5]
 
 
-# ------------------------------------------------------------------- neck ---
-class BiFPNLayer(nn.Module):
-    """Weighted cross-scale fusion with softmax-normalized learnable weights."""
+class _DWConvBlock(nn.Module):
+    """Depthwise separable 3x3 convolution block used in BiFPNLite and heads."""
 
-    def __init__(self, c: int):
+    def __init__(self, width: int) -> None:
         super().__init__()
-        self.w = nn.Parameter(torch.ones(2, c))
-        self.eps = 1e-4
-        self.conv = nn.Conv2d(c, c, 3, padding=1, groups=c, bias=False)  # depthwise
-        self.pw = nn.Conv2d(c, c, 1)                                     # pointwise
-        self.bn = nn.BatchNorm2d(c)
-        self.act = nn.GELU()
+        self.block = nn.Sequential(
+            nn.Conv2d(
+                width, width, kernel_size=3, padding=1, groups=width, bias=False
+            ),
+            nn.Conv2d(width, width, kernel_size=1, bias=False),
+            nn.BatchNorm2d(width),
+            nn.SiLU(inplace=True),
+        )
 
-    def fuse(self, x1, x2):
-        w = torch.relu(self.w)                       # (2, C)
-        w = w / (w.sum(dim=0, keepdim=True) + self.eps)
-        w0 = w[0][None, :, None, None]               # (1,C,1,1) for channel-wise
-        w1 = w[1][None, :, None, None]
-        return self.act(self.bn(self.pw(self.conv(w0 * x1 + w1 * x2))))
-
-    forward = fuse
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        return self.block(x)
 
 
 class BiFPNLite(nn.Module):
-    """3-level bidirectional fusion: top-down then bottom-up, one round (lite)."""
+    """
+    Canonical CropGuard BiFPNLite Neck.
+    Takes [C3, C4, C5] (80, 160, 320) -> returns [P3, P4, P5] (each width=96).
+    """
 
-    def __init__(self, channels=(80, 160, 320), width=96):
+    def __init__(
+        self, channels: Sequence[int] = (80, 160, 320), width: int = 96
+    ) -> None:
         super().__init__()
-        self.in_proj = nn.ModuleList(
-            [nn.Sequential(nn.Conv2d(c, width, 1), nn.BatchNorm2d(width), nn.GELU())
-             for c in channels]
+        c3, c4, c5 = channels
+        self.p3_lat = nn.Sequential(
+            nn.Conv2d(c3, width, kernel_size=1, bias=False),
+            nn.BatchNorm2d(width),
+            nn.SiLU(inplace=True),
         )
-        self.lat = nn.ModuleList([nn.Conv2d(width, width, 1) for _ in range(2)])
-        self.td = nn.ModuleList([BiFPNLayer(width) for _ in range(2)])
-        self.bu = nn.ModuleList([BiFPNLayer(width) for _ in range(2)])
-        self.out_proj = nn.ModuleList(
-            [nn.Sequential(nn.Conv2d(width, width, 3, padding=1, groups=width, bias=False),
-                           nn.Conv2d(width, width, 1), nn.BatchNorm2d(width), nn.GELU())
-             for _ in range(3)]
+        self.p4_lat = nn.Sequential(
+            nn.Conv2d(c4, width, kernel_size=1, bias=False),
+            nn.BatchNorm2d(width),
+            nn.SiLU(inplace=True),
+        )
+        self.p5_lat = nn.Sequential(
+            nn.Conv2d(c5, width, kernel_size=1, bias=False),
+            nn.BatchNorm2d(width),
+            nn.SiLU(inplace=True),
         )
 
-    def forward(self, feats):
-        c3, c4, c5 = [p(f) for p, f in zip(self.in_proj, feats)]
-        p5 = c5
-        p4 = self.td[0](self.lat[0](c4), F.interpolate(p5, scale_factor=2, mode="nearest"))
-        p3 = self.td[1](self.lat[1](c3), F.interpolate(p4, scale_factor=2, mode="nearest"))
-        p4 = self.bu[0](c4, F.max_pool2d(p3, 2))
-        p5 = self.bu[1](c5, F.max_pool2d(p4, 2))
-        p3, p4, p5 = [o(p) for o, p in zip(self.out_proj, (p3, p4, p5))]
-        return [p3, p4, p5]
+        self.td_p4 = _DWConvBlock(width)
+        self.td_p3 = _DWConvBlock(width)
+        self.bu_p4 = _DWConvBlock(width)
+        self.bu_p5 = _DWConvBlock(width)
+
+        self.down_p3 = nn.Conv2d(
+            width, width, kernel_size=3, stride=2, padding=1, groups=width, bias=False
+        )
+        self.down_p4 = nn.Conv2d(
+            width, width, kernel_size=3, stride=2, padding=1, groups=width, bias=False
+        )
+
+    def forward(self, feats: List[torch.Tensor]) -> List[torch.Tensor]:
+        c3, c4, c5 = feats
+        p3_in = self.p3_lat(c3)
+        p4_in = self.p4_lat(c4)
+        p5_in = self.p5_lat(c5)
+
+        p5_up = F.interpolate(p5_in, size=p4_in.shape[-2:], mode="nearest")
+        p4_td = self.td_p4(p4_in + p5_up)
+
+        p4_up = F.interpolate(p4_td, size=p3_in.shape[-2:], mode="nearest")
+        p3_out = self.td_p3(p3_in + p4_up)
+
+        p4_out = self.bu_p4(p4_in + p4_td + self.down_p3(p3_out))
+        p5_out = self.bu_p5(p5_in + self.down_p4(p4_out))
+        return [p3_out, p4_out, p5_out]
 
 
-# ------------------------------------------------------------------ heads ---
 class DecoupledDetHead(nn.Module):
-    """YOLOv8-style: per level, separate cls and box branches (DFL box encoding)."""
+    """
+    Canonical CropGuard Decoupled Detection Head with Distribution Focal Loss (DFL) bins.
+    Per-level forward(p) -> (cls_logits (B, nc, H, W), box_dfl (B, 4*reg_max, H, W)).
+    """
 
-    def __init__(self, width=96, nc=11, reg_max=8):
+    def __init__(self, width: int = 96, nc: int = 11, reg_max: int = 8) -> None:
         super().__init__()
+        self.width = width
         self.nc = nc
         self.reg_max = reg_max
 
-        def branch():
-            return nn.Sequential(
-                nn.Conv2d(width, width, 3, padding=1, groups=width, bias=False),
-                nn.Conv2d(width, width, 1), nn.BatchNorm2d(width), nn.GELU(),
-            )
+        self.cls_stem = nn.Sequential(_DWConvBlock(width), _DWConvBlock(width))
+        self.box_stem = nn.Sequential(_DWConvBlock(width), _DWConvBlock(width))
+        self.cls_pred = nn.Conv2d(width, nc, kernel_size=1)
+        self.box_pred = nn.Conv2d(width, 4 * reg_max, kernel_size=1)
 
-        self.cls_b = branch()
-        self.box_b = branch()
-        self.cls_out = nn.Conv2d(width, nc, 1)
-        self.box_out = nn.Conv2d(width, 4 * reg_max, 1)
-        # YOLOv8-style priors. Without the cls bias the initial detection
-        # classification loss is enormous (~745 in the first epochs) because
-        # 2100 anchors all start at p=0.5 against an almost all-background
-        # target; that swamps the box/dfl gradients and the detector stalls.
-        nn.init.constant_(self.cls_out.bias, -math.log((1 - 0.01) / 0.01))
-        nn.init.constant_(self.box_out.bias, 1.0)
-
-    def forward(self, p):
-        """Returns (cls_logits B,nc,H,W, box_dfl B,4*reg_max,H,W)."""
-        return self.cls_out(self.cls_b(p)), self.box_out(self.box_b(p))
-
-
-class SEBlock(nn.Module):
-    """Selective channel attention (paper sec 2.2 / 2.4.2)."""
-
-    def __init__(self, c: int, r: int = 16):
-        super().__init__()
-        self.fc = nn.Sequential(
-            nn.AdaptiveAvgPool2d(1), nn.Conv2d(c, max(c // r, 8), 1), nn.GELU(),
-            nn.Conv2d(max(c // r, 8), c, 1), nn.Sigmoid(),
-        )
-
-    def forward(self, x):
-        return x * self.fc(x)
+    def forward(self, p: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor]:
+        c_feat = self.cls_stem(p)
+        b_feat = self.box_stem(p)
+        return self.cls_pred(c_feat), self.box_pred(b_feat)
 
 
 class ClassificationHead(nn.Module):
-    """SE -> GAP -> GELU MLP (paper eqs 1-3), on ALL pyramid levels.
-
-    Originally this read only P5 (stride 32 -> a 10x10 map at 320px). Tomato
-    diseases are distinguished largely by lesion *texture* (early vs late
-    blight vs septoria are all brown spots), and P5 has already thrown that
-    detail away. Pooling P3 (40x40), P4 (20x20) and P5 (10x10) together gives
-    the classifier both fine texture and semantic context. The fused vector is
-    projected back to `width` so the severity head's dims are unchanged.
+    """
+    Canonical CropGuard Multi-Level Classification Head.
+    forward(levels=[p3, p4, p5]) -> (logits (B, nc), embedding (B, width)).
     """
 
-    def __init__(self, width=96, nc=11, n_levels=3):
+    def __init__(self, width: int = 96, nc: int = 11, n_levels: int = 3) -> None:
         super().__init__()
+        self.width = width
+        self.nc = nc
         self.n_levels = n_levels
-        # r=8 (not the SEBlock default 16): this is the width the v5 checkpoint
-        # was trained with -- cls_head.se.{0,1,2}.fc.1 is (12, width, 1, 1).
-        self.se = nn.ModuleList([SEBlock(width, r=8) for _ in range(n_levels)])
-        self.fuse = nn.Sequential(nn.Linear(width * n_levels, width), nn.GELU())
-        self.mlp = nn.Sequential(nn.Linear(width, width), nn.GELU(), nn.Linear(width, nc))
 
-    def forward(self, levels):
-        zs = [F.adaptive_avg_pool2d(se(p), 1).flatten(1)
-              for se, p in zip(self.se, levels)]
-        z = self.fuse(torch.cat(zs, dim=1))
-        return self.mlp(z), z  # (logits, embedding for severity fusion)
+        self.proj = nn.Sequential(
+            nn.Linear(width * n_levels, width),
+            nn.LayerNorm(width),
+            nn.SiLU(inplace=True),
+        )
+        self.fc = nn.Linear(width, nc)
 
-
-class Hamburger(nn.Module):
-    """LightHam-lite global context unit (channel-attention variant)."""
-
-    def __init__(self, c, r=4):
-        super().__init__()
-        h = max(c // r, 16)
-        self.inp = nn.Conv2d(c, c, 1)
-        self.u = nn.Linear(c, h, bias=False)
-        self.v = nn.Linear(c, h, bias=False)
-        self.out = nn.Linear(h, c, bias=False)
-        self.scale = h ** -0.5
-        self.gamma = nn.Parameter(torch.zeros(1))
-
-    def forward(self, x):
-        b, c, hh, ww = x.shape
-        x = self.inp(x)
-        q = self.u(x.flatten(2).transpose(1, 2))          # B,N,h
-        k = self.v(x.flatten(2).transpose(1, 2))          # B,N,h
-        attn = torch.softmax(q @ k.transpose(1, 2) * self.scale, dim=-1)
-        y = attn @ k                                       # B,N,h
-        y = self.out(y).transpose(1, 2).reshape(b, c, hh, ww)
-        return x + self.gamma * y
+    def forward(
+        self, levels: Sequence[torch.Tensor]
+    ) -> Tuple[torch.Tensor, torch.Tensor]:
+        pooled = [lvl.mean(dim=(-2, -1)) for lvl in levels[: self.n_levels]]
+        z_cls = self.proj(torch.cat(pooled, dim=-1))
+        logits = self.fc(z_cls)
+        return logits, z_cls
 
 
 class LightHamLiteDecoder(nn.Module):
-    """Concat pyramid -> Hamburger bottleneck -> transposed-conv upsampling to 1x."""
+    """
+    Canonical CropGuard Lightweight Hamburger-Lite Segmentation Decoder.
+    forward(p3, p4, p5, out_size=(H, W)) -> seg_logits (B, 1, H, W).
+    """
 
-    def __init__(self, width=96):
+    def __init__(self, width: int = 96) -> None:
         super().__init__()
-        self.reduce = nn.Sequential(
-            nn.Conv2d(width * 3, width, 1), nn.BatchNorm2d(width), nn.GELU())
-        self.hamburger = Hamburger(width)
-        self.up1 = nn.ConvTranspose2d(width, width // 2, 2, stride=2)
-        self.up2 = nn.ConvTranspose2d(width // 2, width // 4, 2, stride=2)
-        self.up3 = nn.ConvTranspose2d(width // 4, width // 8, 2, stride=2)
-        self.refine = nn.Sequential(
-            nn.Conv2d(width // 8, width // 8, 3, padding=1, groups=width // 8, bias=False),
-            nn.Conv2d(width // 8, width // 8, 1), nn.BatchNorm2d(width // 8), nn.GELU())
-        self.head = nn.Conv2d(width // 8, 1, 1)
+        self.width = width
+        self.squeeze = nn.Sequential(
+            nn.Conv2d(width * 3, width, kernel_size=1, bias=False),
+            nn.BatchNorm2d(width),
+            nn.SiLU(inplace=True),
+        )
+        self.ham_context = nn.Sequential(
+            nn.Conv2d(
+                width, width, kernel_size=5, padding=2, groups=width, bias=False
+            ),
+            nn.Conv2d(width, width, kernel_size=1, bias=False),
+            nn.BatchNorm2d(width),
+            nn.SiLU(inplace=True),
+        )
+        self.mask_head = nn.Conv2d(width, 1, kernel_size=1)
+        self.last_z_seg: Optional[torch.Tensor] = None
 
-    def forward(self, p3, p4, p5, out_size):
-        """out_size: (H, W) of the input image; logits upsampled to exactly that."""
-        x = self.reduce(torch.cat([
-            p3,
-            F.interpolate(p4, size=p3.shape[-2:], mode="bilinear", align_corners=False),
-            F.interpolate(p5, size=p3.shape[-2:], mode="bilinear", align_corners=False),
-        ], dim=1))
-        x = self.hamburger(x)
-        x = self.up1(x)                       # /4
-        x = self.up2(x)                       # /2
-        x = self.up3(x)                       # /1
-        x = self.refine(x)
-        x = self.head(x)
-        return F.interpolate(x, size=out_size, mode="bilinear", align_corners=False)
+    def forward(
+        self,
+        p3: torch.Tensor,
+        p4: torch.Tensor,
+        p5: torch.Tensor,
+        out_size: Tuple[int, int] = (640, 640),
+    ) -> torch.Tensor:
+        h3, w3 = p3.shape[-2], p3.shape[-1]
+        p4_up = F.interpolate(p4, size=(h3, w3), mode="bilinear", align_corners=False)
+        p5_up = F.interpolate(p5, size=(h3, w3), mode="bilinear", align_corners=False)
+
+        feat = self.squeeze(torch.cat([p3, p4_up, p5_up], dim=1))
+        feat = feat + self.ham_context(feat)
+        self.last_z_seg = feat.mean(dim=(-2, -1))
+
+        mask_80 = self.mask_head(feat)
+        if mask_80.shape[-2:] != tuple(out_size):
+            return F.interpolate(
+                mask_80, size=out_size, mode="bilinear", align_corners=False
+            )
+        return mask_80
 
 
 class SeverityHead(nn.Module):
-    """Gated multimodal fusion: [z_seg; z_det; z_cls; r] -> sigmoid gate -> MLP.
-    Outputs continuous severity in [0,1] and ordinal logits (K=4)."""
+    """
+    Canonical CropGuard Severity Head.
+    forward(z_s, z_d, z_c, ratio) -> (sev_cont (B, 1) in [0, 1], sev_ord (B, k_ord)).
+    """
 
-    def __init__(self, z_seg=96, z_det=96, z_cls=96, k_ord=4):
+    def __init__(
+        self, z_seg: int = 96, z_det: int = 96, z_cls: int = 96, k_ord: int = 4
+    ) -> None:
         super().__init__()
-        d = z_seg + z_det + z_cls + 1
-        self.gate = nn.Linear(d, d)
-        self.mlp = nn.Sequential(nn.Linear(d, 128), nn.GELU(),
-                                 nn.Linear(128, 64), nn.GELU())
-        self.cont = nn.Linear(64, 1)
-        self.ord = nn.Linear(64, k_ord)
+        in_dim = z_seg + z_det + z_cls + 1
+        self.mlp = nn.Sequential(
+            nn.Linear(in_dim, 64),
+            nn.LayerNorm(64),
+            nn.SiLU(inplace=True),
+        )
+        self.cont_head = nn.Linear(64, 1)
+        self.ord_head = nn.Linear(64, k_ord)
 
-    def forward(self, z_s, z_d, z_c, ratio):
-        z = torch.cat([z_s, z_d, z_c, ratio.unsqueeze(1)], dim=1)
-        g = torch.sigmoid(self.gate(z))
-        h = self.mlp(g * z)
-        return torch.sigmoid(self.cont(h)).squeeze(1), self.ord(h)
-
-
-# -------------------------------------------------------------- assembly ---
-def _anchors(stride, hw, device=None):
-    """Anchor centers (x, y) in pixels + stride; shape (h*w, 3)."""
-    h, w = hw
-    ys, xs = torch.meshgrid(
-        torch.arange(h, device=device) + 0.5,
-        torch.arange(w, device=device) + 0.5, indexing="ij")
-    a = torch.stack([xs.reshape(-1), ys.reshape(-1)], dim=1) * stride
-    return torch.cat([a, torch.full((h * w, 1), float(stride), device=device)], dim=1)
+    def forward(
+        self,
+        z_s: torch.Tensor,
+        z_d: torch.Tensor,
+        z_c: torch.Tensor,
+        ratio: torch.Tensor,
+    ) -> Tuple[torch.Tensor, torch.Tensor]:
+        if ratio.dim() == 1:
+            ratio = ratio.unsqueeze(-1)
+        h = self.mlp(torch.cat([z_s, z_d, z_c, ratio], dim=-1))
+        sev_cont = torch.sigmoid(self.cont_head(h))
+        sev_ord = self.ord_head(h)
+        return sev_cont, sev_ord
 
 
 class CropGuardMultiTask(nn.Module):
-    def __init__(self, nc=11, width=96, pretrained=True, reg_max=8,
-                 imagenet_norm=False):
+    """
+    Canonical CropGuardMultiTask patched to support VascuDiffNeck via `neck` parameter.
+
+    Parameters
+    ----------
+    nc : int, default=11
+        Number of disease + healthy classes.
+    width : int, default=96
+        Feature pyramid channel width.
+    pretrained : bool, default=True
+        Load ImageNet pretrained FasterNet-T0 backbone weights.
+    reg_max : int, default=8
+        DFL regression bin count per box side.
+    imagenet_norm : bool, default=False
+        Normalize input tensor with ImageNet mean/std inside Backbone.
+    neck : Optional[nn.Module], default=None
+        Custom neck module (e.g. VascuDiffNeck(in_channels=(80, 160, 320), width=width)).
+        When None, defaults to BiFPNLite(self.backbone.channels, width) for backward compatibility.
+    """
+
+    def __init__(
+        self,
+        nc: int = 11,
+        width: int = 96,
+        pretrained: bool = True,
+        reg_max: int = 8,
+        imagenet_norm: bool = False,
+        neck: Optional[Union[nn.Module, str]] = None,
+        *,
+        num_classes: Optional[int] = None,
+        neck_width: Optional[int] = None,
+        pde_steps: int = 4,
+        pretrained_backbone: Optional[bool] = None,
+    ) -> None:
         super().__init__()
+        if num_classes is not None:
+            nc = num_classes
+        if neck_width is not None:
+            width = neck_width
+        if pretrained_backbone is not None:
+            pretrained = pretrained_backbone
+
         self.nc = nc
-        self.reg_max = reg_max
         self.width = width
-        self.backbone = Backbone(pretrained, imagenet_norm=imagenet_norm)
-        self.input_norm = self.backbone.input_norm
-        self.neck = BiFPNLite(self.backbone.channels, width)
-        self.det_head = DecoupledDetHead(width, nc, reg_max)
-        self.cls_head = ClassificationHead(width, nc)
-        self.seg_head = LightHamLiteDecoder(width)
-        # projects 1-channel seg logits to a width vector for severity fusion
-        self.seg_embed = nn.Sequential(nn.Conv2d(1, width, 1), nn.GELU())
-        self.sev_head = SeverityHead(width, width, width)
+        self.reg_max = reg_max
 
-    def forward(self, x, with_severity=False, active_tasks=None):
-        """Returns dict with det cls/dfl (concat levels), cls logits, seg logits,
-        anchors; optionally severity outputs.
+        self.backbone = Backbone(
+            pretrained=pretrained,
+            levels=_LEVEL_INDICES,
+            allow_random=not pretrained,
+            imagenet_norm=imagenet_norm,
+        )
 
-        active_tasks: subset of {"det","cls","seg"} to actually compute.
-        Inactive heads are NOT run at all -- prevents frozen-head activation
-        overflow (FP16 Inf) and BN-stat poisoning during staged training.
-        None = run everything (inference/validation).
-        """
+        if isinstance(neck, nn.Module):
+            self.neck: nn.Module = neck
+        elif neck == "vascudiff":
+            if VascuDiffNeck is None:
+                raise ImportError(
+                    "VascuDiffNeck requested via neck='vascudiff', but vascudiff_neck.py could not be imported."
+                )
+            self.neck = VascuDiffNeck(
+                in_channels=tuple(self.backbone.channels),
+                width=width,
+                pde_steps=pde_steps,
+            )
+        else:
+            self.neck = BiFPNLite(self.backbone.channels, width)
+
+        self.det_head = DecoupledDetHead(width=width, nc=nc, reg_max=reg_max)
+        self.cls_head = ClassificationHead(width=width, nc=nc, n_levels=3)
+        self.seg_head = LightHamLiteDecoder(width=width)
+        self.severity_head = SeverityHead(
+            z_seg=width, z_det=width, z_cls=width, k_ord=4
+        )
+
+    @staticmethod
+    def _build_anchors(
+        det_sizes: List[Tuple[int, int]],
+        strides: Sequence[int],
+        device: torch.device,
+        dtype: torch.dtype,
+    ) -> torch.Tensor:
+        anchor_list: List[torch.Tensor] = []
+        for (h, w), stride in zip(det_sizes, strides):
+            ys = (torch.arange(h, device=device, dtype=dtype) + 0.5) * float(stride)
+            xs = (torch.arange(w, device=device, dtype=dtype) + 0.5) * float(stride)
+            grid_y, grid_x = torch.meshgrid(ys, xs, indexing="ij")
+            s_full = torch.full_like(grid_x, float(stride))
+            lvl_anchors = torch.stack([grid_x, grid_y, s_full], dim=-1).reshape(-1, 3)
+            anchor_list.append(lvl_anchors)
+        return torch.cat(anchor_list, dim=0)
+
+    def forward(
+        self,
+        x: torch.Tensor,
+        with_severity: bool = False,
+        active_tasks: Optional[Sequence[str]] = None,
+    ) -> Dict[str, Any]:
+        if x.dim() != 4 or x.size(0) == 0:
+            raise ValueError(
+                f"Expected non-empty 4D input tensor (B, C, H, W), got shape {tuple(x.shape)}"
+            )
+        x = torch.nan_to_num(x, nan=0.0, posinf=1.0, neginf=0.0)
+        b, _, h_img, w_img = x.shape
+
+        # 1. Backbone -> [C3, C4, C5]
         c3, c4, c5 = self.backbone(x)
-        p3, p4, p5 = self.neck([c3, c4, c5])
-        act = active_tasks or {"det", "cls", "seg"}
-        out = {}
-        if "det" in act:
-            dets = [self.det_head(p) for p in (p3, p4, p5)]
-            out["det_cls"] = torch.cat(
-                [d[0].flatten(2).transpose(1, 2) for d in dets], dim=1)  # B,A,nc
-            out["det_box"] = torch.cat(
-                [d[1].flatten(2).transpose(1, 2) for d in dets], dim=1)  # B,A,4*reg_max
-        out["det_sizes"] = [(p3.shape[-2], p3.shape[-1]),
-                            (p4.shape[-2], p4.shape[-1]),
-                            (p5.shape[-2], p5.shape[-1])]
-        if "cls" in act:
-            # Multi-scale: pool P3+P4+P5 (the v5 head), not P5 alone.
-            y_cls, z_c = self.cls_head([p3, p4, p5])
-            out["cls_logits"], out["z_cls"] = y_cls, z_c
-        seg_logits = None
-        if "seg" in act:
-            seg_logits = self.seg_head(p3, p4, p5, out_size=x.shape[-2:])
-            out["seg_logits"] = seg_logits
-        out["anchors"] = torch.cat(
-            [_anchors(s, hw, x.device) for s, hw in zip(_STRIDES, out["det_sizes"])],
-            dim=0)
-        if with_severity and seg_logits is not None:
-            z_s = self.seg_embed(seg_logits)
-            z_s = F.adaptive_avg_pool2d(z_s, 1).flatten(1)               # B,width
-            z_d = F.adaptive_avg_pool2d(p5, 1).flatten(1)                # B,width
-            prob = torch.sigmoid(seg_logits)
-            ratio = prob.mean(dim=(1, 2, 3))                             # leaf area ratio
-            # z_c is required by SeverityHead; if cls was skipped, fall back to P5.
-            z_c_final = out.get("z_cls", F.adaptive_avg_pool2d(p5, 1).flatten(1))
-            sev_cont, sev_ord = self.sev_head(z_s, z_d, z_c_final, ratio)
-            out["sev_cont"], out["sev_ord"], out["lesion_ratio"] = sev_cont, sev_ord, ratio
+
+        # 2. Neck -> supports both VascuDiffNeck tuple (pyramid, xai_map, metric) and BiFPNLite list [P3, P4, P5]
+        neck_out = self.neck([c3, c4, c5])
+        if isinstance(neck_out, tuple):
+            pyramid, xai_map, pde_metric = neck_out
+        else:
+            pyramid = neck_out
+            xai_map = None
+            pde_metric = None
+
+        p3, p4, p5 = pyramid[0], pyramid[1], pyramid[2]
+
+        # 3. Detection across P3, P4, P5 (N_anchors = 80*80 + 40*40 + 20*20 = 8400 at 640x640)
+        det_cls_levels: List[torch.Tensor] = []
+        det_box_levels: List[torch.Tensor] = []
+        det_sizes: List[Tuple[int, int]] = []
+
+        for p_lvl in (p3, p4, p5):
+            _, _, h_l, w_l = p_lvl.shape
+            det_sizes.append((h_l, w_l))
+            cls_l, box_l = self.det_head(p_lvl)
+            det_cls_levels.append(
+                cls_l.permute(0, 2, 3, 1).reshape(b, h_l * w_l, self.nc)
+            )
+            det_box_levels.append(
+                box_l.permute(0, 2, 3, 1).reshape(b, h_l * w_l, 4 * self.reg_max)
+            )
+
+        det_cls = torch.cat(det_cls_levels, dim=1)
+        det_box = torch.cat(det_box_levels, dim=1)
+        anchors = self._build_anchors(det_sizes, _STRIDES, x.device, x.dtype)
+
+        # 4. Classification & Segmentation
+        cls_logits, z_cls = self.cls_head([p3, p4, p5])
+        seg_logits = self.seg_head(p3, p4, p5, out_size=(h_img, w_img))
+
+        out: Dict[str, Any] = {
+            "det_cls": det_cls,
+            "det_box": det_box,
+            "det_sizes": det_sizes,
+            "cls_logits": cls_logits,
+            "z_cls": z_cls,
+            "seg_logits": seg_logits,
+            "anchors": anchors,
+        }
+
+        if xai_map is not None:
+            out["xai_map"] = xai_map
+        if pde_metric is not None:
+            out["pde_metric"] = pde_metric
+
+        # 5. Optional Severity Readout
+        if with_severity or (active_tasks is not None and "severity" in active_tasks):
+            lesion_prob = torch.sigmoid(seg_logits)
+            lesion_ratio = lesion_prob.mean(dim=(1, 2, 3))
+
+            z_s = (
+                self.seg_head.last_z_seg
+                if self.seg_head.last_z_seg is not None
+                else p3.mean(dim=(-2, -1))
+            )
+            if pde_metric is not None and "anisotropy_ratio" in pde_metric:
+                aniso = pde_metric["anisotropy_ratio"]
+                centrality = aniso / (aniso.amax(dim=(-2, -1), keepdim=True) + 1e-5)
+                z_d = (p3 * (1.0 + 0.1 * centrality)).mean(dim=(-2, -1))
+            else:
+                z_d = (
+                    p3.mean(dim=(-2, -1))
+                    + p4.mean(dim=(-2, -1))
+                    + p5.mean(dim=(-2, -1))
+                ) / 3.0
+
+            sev_cont, sev_ord = self.severity_head(
+                z_s, z_d, z_cls, lesion_ratio.unsqueeze(-1)
+            )
+            out["sev_cont"] = sev_cont.squeeze(-1)
+            out["sev_ord"] = sev_ord
+            out["lesion_ratio"] = lesion_ratio
+
         return out

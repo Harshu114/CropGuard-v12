@@ -1,0 +1,121 @@
+================================================================================
+VERIFICATION PROMPT FOR SECOND AI AGENT
+================================================================================
+
+Your ONLY job: verify that the VascuDiff-Net code matches the intended
+architecture and integration approach. DO NOT modify, build, or rewrite
+anything. Only check and report.
+
+## WHAT TO VERIFY
+
+### A. Integration Approach (PATCH vs REWRITE)
+1. model.py must be a PATCH of the existing CropGuard model, NOT a complete
+   rewrite. Verify:
+   - Classes Backbone, BiFPNLite, DecoupledDetHead, SEBlock, ClassificationHead,
+     Hamburger, LightHamLiteDecoder, SeverityHead, CropGuardMultiTask all exist
+   - The original Backbone (from model/architecture/backbone.py) is preserved
+   - BiFPNLite is still present and used as the default neck (neck=None)
+   - Only the neck selection and forward() method were modified
+
+2. model.py must import VascuDiffNeck defensively:
+     try: from vascuDiff_neck import VascuDiffNeck
+     except ImportError: VascuDiffNeck = None
+   Not a bare `from vascudiff_neck import VascuDiffNeck` (would break serving).
+
+3. CropGuardMultiTask.__init__ accepts neck=None (or "vascudiff" string) and:
+   - If neck is None: uses BiFPNLite (backward compatible)
+   - If neck is a module: uses it directly
+   - If neck == "vascudiff": constructs VascuDiffNeck in_channels=(80,160,320), width=96
+
+### B. VascuDiffNeck Interface Contract
+4. VascuDiffNeck.forward([C3, C4, C5]) returns:
+   (pyramid_3levels, xai_80, metric_dict)
+   - pyramid_3levels: LIST of exactly 3 tensors [P3, P4, P5]
+     P3: (B, 96, 80, 80)   P4: (B, 96, 40, 40)   P5: (B, 96, 20, 20)
+   - xai_80: (B, 96, 80, 80)
+   - metric_dict: keys = {dxx, dxy, dyy, cos_theta, sin_theta, k_para, k_perp,
+     v_xylem, anisotropy_ratio}
+
+5. The neck produces 4 PME stages internally (80x80, 40x40, 20x20, 10x10) but
+   must return only 3 pyramid levels to the heads. Verify p6 is consumed
+   internally (folded into p5 during fusion, NOT silently dropped).
+
+### C. Forward Method Correctness
+6. model.py forward() handles BOTH neck types:
+   - VascuDiffNeck returns tuple -> unpacks (pyramid, xai_map, metric)
+   - BiFPNLite returns list -> pyramid = neck_out, xai_map = None
+
+7. Output dict ALWAYS includes (for both necks):
+   det_cls, det_box, det_sizes, cls_logits, z_cls, seg_logits, anchors
+
+8. Output dict adds (ONLY when VascuDiffNeck is used):
+   xai_map: (B, 96, 80, 80)
+   pde_metric: dict
+
+9. Severity path (with_severity=True): adds sev_cont, sev_ord, lesion_ratio
+   using existing SeverityHead.
+
+### D. VascuDiffNeck Sub-Module Math
+10. SteerableScharrVascularStem:
+    - Scharr kernels registered as buffers (not parameters)
+    - feat_96 = feature_proj(c3) + 1e-4 * lum (bias coupling for gradient flow)
+    - Returns (feat_96, gx, gy)
+
+11. RiemannianConductanceHead:
+    - k_perp <= k_para (enforced by sigmoid composition)
+    - k_min < k_perp, k_max > k_para (bounds enforced)
+    - D_xx, D_yy positive (SPD matrix)
+
+12. AnisotropicDegeneratePMELayer:
+    - m = 1.0 + softplus(raw_m), clamped to max 3.0 -> m > 1.0 (degenerate)
+    - mobility = clamp(sigmoid(u), min=1e-4)^m (epsilon-regularized Barenblatt)
+    - Conservative divergence: sum of flux = 0 (verify finite differences)
+    - xai_residual = relu(u_final - accumulated_transport_flux)
+    - raw_m, raw_r, raw_inv_k are nn.Parameters (trainable)
+
+### E. Parameter Count & Edge Budget
+13. Total params < 3,000,000 (verify by counting)
+14. VascuDiffNeck params ~263K (verify count)
+
+### F. Edge-Case Fixes (VERIFY THESE ARE IMPLEMENTED)
+15. p6_Smooth gradient: p6 stage folded into p5 in MultiScaleFluxFusion, not
+    silently dropped (no None gradients for p6_Smooth params)
+
+16. Scharr bias coupling: feat_96 = feature_proj(c3) + 1e-4 * lum
+    (prevents zero-gradient dead-end on luminance_proj.bias)
+
+17. Defensive timm import: `except Exception:` not `except ImportError:`
+
+### G. Training Pipeline
+18. train_vascudiff.py:
+    - FallbackPlantPathologyDataset produces correct shapes matching model output
+    - MultiTaskCropGuardLoss handles all output keys (det_cls, det_box, cls_logits,
+      seg_logits, sev_cont, sev_ord, lesion_ratio)
+    - AdamW (lr=1e-4, wd=0.05), CosineAnnealingLR, grad clip 1.0
+    - Early stopping (patience=10), checkpoint saving
+    - NaN/Inf skip + LR halving fallback
+
+19. verify_pipeline.py:
+    - 5 checks: params < 3M, forward shapes, no NaN/Inf, PME gradient flow,
+      XAI map shape+values
+    - Reports MACs and estimated edge latency (< 30ms)
+
+### H. Workspace Hygiene
+20. No duplicate/stale files:
+    - Only one model.py in app/api/ (the patched one)
+    - model.py.backup_vascudiff is the backup (original)
+    - No old train_vascudiff.py from previous runs
+    - No BUILD_PROMPT.txt or AI_AGENT_INSTRUCTION.txt inside app/api/
+      (those belong at project root only)
+    - No scratch/extraction directories left behind
+
+## WHAT TO REPORT BACK
+
+For each check A.1 through H.20 above, report: PASS / FAIL / N/A with
+the specific evidence (e.g., "A.3: PASS — BiFPNLite class present at line X,
+used as default when neck=None").
+
+Report any discrepancies between the implemented code and this spec.
+If something was not implemented, flag it as a gap.
+
+Do NOT write or modify any code. Only verify and report.

@@ -1,0 +1,235 @@
+================================================================================
+PROMPT FOR AI AGENT (Google AI Studio / Gemini)
+================================================================================
+
+You are building a PyTorch training pipeline for a novel plant-pathology
+neural architecture called VascuDiff-Net. This is for an ESWA journal paper
+with a tight deadline. You are intelligent and can write all code from
+architecture specs — you do NOT need to read local files. Everything you need
+is below.
+
+Read this entire prompt, then produce the exact files requested at the end.
+
+================================================================================
+## 1. PROJECT: CropGuard — Tomato Leaf Disease (Edge AI)
+
+CropGuard is a multi-task model for tomato leaf pathology. It has:
+- Backbone: Fasternet-T0 (timm), outputs 3 feature maps:
+  C3 = (B, 80, 80, 80)  stride 8   channels=80
+  C4 = (B, 160, 40, 40)  stride 16  channels=160
+  C5 = (B, 320, 20, 20)  stride 32  channels=320
+
+- Neck: BiFPNLite (3-level bidirectional FPN, width=96)
+  Input: [C3, C4, C5], Output: [P3, P4, P5] each (B, 96, H, W)
+
+- Task Heads (width=96):
+  1. DecoupledDetHead — YOLOv8-style, outputs (cls_logits, box_dfl) per level
+  2. ClassificationHead — SEBlock(x3) -> GAP -> MLP, takes [P3,P4,P5]
+  3. LightHamLiteDecoder — concat P3+P4+P5 -> Hamburger -> upsample to full res
+  4. SeverityHead — gated fusion [z_seg; z_det; z_cls; ratio] -> sev_cont, sev_ord
+
+- CropGuardMultiTask.__init__(nc=11, width=96, pretrained=True, reg_max=8,
+                              imagenet_norm=False, neck=None)
+  - If neck is None: uses BiFPNLite (default, backward compatible)
+  - If neck is provided: uses the provided neck
+
+The existing forward() method does:
+    c3, c4, c5 = self.backbone(x)
+    p3, p4, p5 = self.neck([c3, c4, c5])   # <-- BiFPNLite returns a 3-list
+    ... (heads use p3, p4, p5) ...
+
+Output dict keys (DO NOT CHANGE):
+    det_cls, det_box, det_sizes, cls_logits, z_cls, seg_logits, anchors,
+    [optionally: sev_cont, sev_ord, lesion_ratio]
+
+================================================================================
+## 2. WHAT TO BUILD: VascuDiffNeck
+
+VascuDiffNeck replaces BiFPNLite. It enforces a BIOLOGICAL constraint that CNNs
+and attention ignore: plant leaf veins act as zero-flux Neumann barriers
+(suberized bundle-sheaths block transverse signal flow).
+
+VascuDiffNeck.forward(features=[C3, C4, C5]) must return:
+    (pyramid, xai_map, metric_dict)
+
+    pyramid: [P3, P4, P5] — 3 tensors, each (B, 96, H, W) at strides 8/16/32
+      (THIS IS THE KEY: return 3 levels, NOT 4 — the existing heads expect 3)
+    xai_map: (B, 96, 80, 80) — zero-overhead Backward-PDE Flux Residual XAI
+    metric_dict: {dxx, dxy, dyy, cos_theta, sin_theta, k_para, k_perp,
+                  v_xylem, anisotropy_ratio}
+
+VascuDiffNeck sub-modules:
+
+(a) SteerableScharrVascularStem(in_channels=80, out_channels=96)
+    forward(c3) -> (feat_96, gx, gy)
+    - feature_proj: Conv(80->96, 1) + BN + SiLU
+    - luminance_proj: Conv(80->1, 1)
+    - Scharr kernels (3x3, registered as buffers):
+      Sx = [[-3,0,3],[-10,0,10],[-3,0,3]]/32,  Sy = Sx^T
+    - Conv2d(lum_pad, scharr_x/y) gives gx, gy
+
+(b) RiemannianConductanceHead(in_channels=96, hidden=32, k_min=1e-3, k_max=0.22)
+    forward(feat, gx, gy) -> metric_dict
+    - grad_mag = sqrt(gx^2 + gy^2 + eps)
+    - cos_theta = -gy/grad_mag, sin_theta = gx/grad_mag  (vascular tangent frame)
+    - cond_mlp: Conv(96+2->32, 1) + BN + SiLU + Conv(32->3, 1)
+    - k_para = k_min + (k_max - k_min) * sigmoid(raw_ch0)
+    - k_perp = k_min + (k_para - k_min) * sigmoid(raw_ch1)
+    - v_xylem = 0.15 * tanh(raw_ch2)
+    - D_xx = k_para*cos^2 + k_perp*sin^2
+    - D_xy = (k_para - k_perp)*cos*sin
+    - D_yy = k_para*sin^2 + k_perp*cos^2
+
+(c) AnisotropicDegeneratePMELayer(in_ch, out_ch=96, steps=4, dt=0.14)
+    THE CORE NOVEL PRIMITIVE.
+    forward(u, metric) -> (u_out, xai_residual)
+    - Learnable params: raw_m (=> m = 1 + softplus, clamp max 3.0),
+      raw_r (reaction rate), raw_inv_k (carrying capacity)
+    - For each of `steps` iterations:
+      sig_u = clamp(sigmoid(u), min=1e-4)        # epsilon-regularized mobility
+      mobility = sig_u.pow(m)                      # Phi_{m,eps}, Barenblatt degenerate
+      div_flux = conservative_div(u, mobility, D_xx, D_xy, D_yy)
+      advection = -(vx * ux + vy * uy)            # v_xylem . grad u
+      reaction = r * W_mix(u) * (1 - sig_u / K)
+      u = u + dt * (div_flux + advection + reaction)
+      u = clamp(u, -15, 15)
+      accumulated_flux += dt * (div_flux + advection)
+    - xai_residual = relu(u - accumulated_flux)  # backward-PDE flux residual
+    - u_out = BN(u + DWConv(u))
+
+    _conservative_pme_divergence: Use half-integer face conductivities with
+    replicate padding (zero-flux Neumann BC). This guarantees sum(div)=0, which
+    is the mathematical reason signal cannot leak across vein boundaries.
+
+(d) MultiScaleFluxFusion(width=96)
+    forward(s3, s4, s5, s6) -> ([p3, p4, p5, p6], fused)
+    Upsample s4,s5,s6 to s3's res, concat all 4 (384ch), fuse to 96ch via
+    Conv(384->192) + DSConv + Conv(192->96), then add fused to each level.
+
+(e) VascuDiffNeck assembles (a)-(d):
+    1. c3_96, gx, gy = scharr_stem(c3)           # 96ch @ 80x80
+    2. metric = metric_head(c3_96, gx, gy)         # at 80x80
+    3. s3, xai_80 = pme_stage_80(c3_96, metric)    # (B,96,80,80)
+    4. s4_in = c4_proj(c4) + down_80_to_40(s3)     # c4_proj: Conv(160->96,1)+BN+SiLU
+       s4, _  = pme_stage_40(s4_in, metric)        # (B,96,40,40)
+    5. s5_in = c5_proj(c5) + down_40_to_20(s4)     # c5_proj: Conv(320->96,1)+BN+SiLU
+       s5, _  = pme_stage_20(s5_in, metric)        # (B,96,20,20)
+    6. s6_in = down_20_to_10(s5)                   # additional downsampling
+       s6, _  = pme_stage_10(s6_in, metric)        # (B,96,10,10)
+    7. pyramid, _ = flux_fusion(s3, s4, s5, s6)    # returns [P3,P4,P5,P6]
+    8. Return (pyramid[:3], xai_80, metric)        # ONLY return 3 levels!
+
+GOLDEN PARAMETERS (DO NOT CHANGE):
+  width=96, pde_steps=4, dt=0.14, eps_reg=1e-4, init_m=2.0
+  k_min=1e-3, k_max=0.22
+  Expected total params: ~2,620,000 (2.62M < 3.0M)
+
+================================================================================
+## 3. EXACT MODIFICATIONS TO model.py
+
+The existing CropGuardMultiTask.__init__ ALREADY accepts `neck=None`. The ONLY
+remaining change needed in forward():
+
+BEFORE (current):
+    p3, p4, p5 = self.neck([c3, c4, c5])   # works for BiFPNLite (returns 3-list)
+
+AFTER (must handle BOTH neck types):
+    neck_out = self.neck([c3, c4, c5])
+    if isinstance(neck_out, tuple) and len(neck_out) >= 3:
+        # VascuDiffNeck returns (pyramid, xai_map, metric)
+        pyr, xai_map, metric = neck_out
+        p3, p4, p5 = pyr[0], pyr[1], pyr[2]
+    else:
+        # BiFPNLite returns [p3, p4, p5]
+        p3, p4, p5 = neck_out
+        xai_map = None
+        metric = None
+
+And at the END of forward(), before return:
+    if xai_map is not None:
+        out["xai_map"] = xai_map
+        out["pde_metric"] = metric
+
+Add at the top of model.py:
+    try:
+        from vascudiff_neck import VascuDiffNeck
+    except ImportError:
+        pass
+
+Do NOT touch: Backbone class, BiFPNLite class, DecoupledDetHead,
+ClassificationHead, LightHamLiteDecoder, SeverityHead, or output dict keys.
+
+================================================================================
+## 4. FILES TO PRODUCE
+
+### File 1: app/api/vascudiff_neck.py (FULL implementation of section 2)
+  All 5 classes: SteerableScharrVascularStem, RiemannianConductanceHead,
+  AnisotropicDegeneratePMELayer, MultiScaleFluxFusion, VascuDiffNeck.
+  Importable: `from vascudiff_neck import VascuDiffNeck`
+
+### File 2: app/api/model.py (PATCH existing, do NOT replace)
+  Apply the forward() modification from section 3.
+
+### File 3: app/api/train_vascudiff.py
+  Training pipeline with:
+  - FallbackPlantPathologyDataset (synthetic 640x640 data)
+    Returns: image, cls_label, seg_mask, det_cls_target, det_box_target,
+             sev_cont_target, sev_ord_target, lesion_ratio_target
+  - MultiTaskCropGuardLoss (reuse CropGuard's losses.py if available, else
+    implement: Detection(BCE+DFL), Seg(CE), Cls(CE), Severity(MSE+Ordinal CE),
+    XAI(L1 alignment))
+  - AdamW (lr=1e-4, wd=0.05), CosineAnnealingLR, grad clip 1.0
+  - 50 epochs, early stopping (patience=10), checkpoint every 5 epochs
+  - TensorBoard logging
+  - NaN/Inf detection + LR halving fallback
+  - CLI: --data-dir, --output-dir, --epochs, --batch-size, --lr,
+    --weight-decay, --max-grad-norm, --patience, --num-classes, --pde-steps
+
+  Model is constructed as:
+    model = CropGuardMultiTask(nc=num_classes, neck=VascuDiffNeck(...))
+
+  Target shapes for synthetic dataset:
+    image: (B, 3, 640, 640) float [0,1]
+    det_cls_target: (B, 8400, num_classes) one-hot  (8400 = 80*80 + 40*40 + 20*20)
+    det_box_target: (B, 8400, 4) normalized [cx,cy,w,h]
+    seg_mask: (B, 1, 160, 160)  (1/4 res, class indices 0=bg, 1=lesion)
+    sev_cont_target: (B, 1) float [0,100]
+    sev_ord_target: (B,) long [0,4]
+    lesion_ratio_target: (B, 1) float [0,1]
+
+### File 4: app/api/verify_pipeline.py
+  5 checks:
+  1. Model builds with VascuDiffNeck, param count < 3.0M
+  2. Forward (2,3,640,640) produces all output keys with correct shapes
+  3. No NaN/Inf in outputs
+  4. Backward: gradients flow through all PME params (raw_m, raw_r, raw_inv_k)
+  5. XAI map: (B, 96, 80, 80), non-trivial values
+  Must exit 0 on success.
+
+### File 5: RUN_TRAINING.txt (project root)
+  Step-by-step: verify -> tensorboard -> train
+
+### File 6: requirements_vascudiff.txt (project root)
+  torch==2.4.1, torchvision==0.19.1, timm==1.0.9, tensorboard==2.17.1
+
+================================================================================
+## 5. VERIFICATION (YOU MUST RUN THIS)
+
+    cd /home/logichub/HarshalPrivate/Projects/collegeProjects/CropGuard/01_LIVE/CropGuard_Final/app/api
+    python verify_pipeline.py
+
+Report the EXACT output. All checks must pass.
+
+================================================================================
+## 6. CRITICAL — DO NOT DO THESE THINGS
+
+  X Do NOT create a complete rewrite of model.py — patch the forward() method
+  X Do NOT change the existing backbone, BiFPNLite, or task heads
+  X Do NOT change output dict keys (det_cls, det_box, det_sizes, cls_logits, etc.)
+  X Do NOT create a web app, UI, React, TypeScript, or browser interface
+  X Do NOT reference local file paths in your code (use relative paths or args)
+  X Do NOT claim success without running verify_pipeline.py
+
+================================================================================
+END OF PROMPT — READ IT ALL, THEN BUILD
+================================================================================

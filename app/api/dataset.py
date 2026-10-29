@@ -11,8 +11,10 @@ Targets generated per image:
   - sev: continuous severity in [0,1] = lesion area ratio (from pseudo-mask)
          and ordinal stage: 0 healthy / 1 mild(<10%) / 2 moderate(<30%) / 3 severe
 """
+import json
 import os
 import random
+from typing import Any, Dict, List, Optional, Tuple
 
 import cv2
 import numpy as np
@@ -268,3 +270,172 @@ def collate(batch):
         "sev_ord": torch.stack([b["sev_ord"] for b in batch]),
     }
     return out
+
+
+class UnifiedCropGuardDataset(Dataset):
+    """
+    UnifiedCropGuardDataset matches the canonical CropGuard multi-task contract
+    across PlantVillage, PlantDoc, and PlantSeg JSONL manifests.
+    """
+
+    def __init__(
+        self,
+        manifest_path: str,
+        transform=None,
+        target_size: Tuple[int, int] = (640, 640),
+        data_root: Optional[str] = None,
+        subset_fraction: float = 1.0,
+        seed: int = 42,
+    ) -> None:
+        super().__init__()
+        self.records: List[Dict[str, Any]] = []
+        self.target_size = target_size
+        self.data_root = data_root
+
+        if os.path.exists(manifest_path):
+            with open(manifest_path, mode="r", encoding="utf-8") as f:
+                for line in f:
+                    line = line.strip()
+                    if not line:
+                        continue
+                    rec = json.loads(line)
+                    img_path = rec.get("image_path", "")
+                    if self.data_root and not os.path.isabs(img_path):
+                        full_img_path = os.path.join(self.data_root, img_path)
+                    else:
+                        full_img_path = img_path
+
+                    if os.path.exists(full_img_path) or rec.get("synthetic", False):
+                        rec["_resolved_img_path"] = full_img_path
+                        self.records.append(rec)
+                    elif not img_path:
+                        self.records.append(rec)
+
+        if 0.0 < subset_fraction < 1.0 and self.records:
+            rng = random.Random(seed)
+            shuffled = list(self.records)
+            rng.shuffle(shuffled)
+            subset_len = max(1, int(round(len(shuffled) * subset_fraction)))
+            self.records = shuffled[:subset_len]
+
+        self.transform = transform
+        if self.transform is None:
+            from torchvision import transforms
+
+            self.transform = transforms.Compose(
+                [
+                    transforms.Resize(target_size),
+                    transforms.ToTensor(),
+                    transforms.Normalize(
+                        [0.485, 0.456, 0.406], [0.229, 0.224, 0.225]
+                    ),
+                ]
+            )
+
+    def __len__(self) -> int:
+        return len(self.records)
+
+    def __getitem__(self, idx: int) -> Dict[str, Any]:
+        rec = self.records[idx]
+        img_path = rec.get("_resolved_img_path", rec.get("image_path", ""))
+
+        if os.path.exists(img_path):
+            img_bgr = cv2.imread(img_path)
+            if img_bgr is not None:
+                img_rgb = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2RGB)
+                pil_img = Image.fromarray(img_rgb)
+            else:
+                pil_img = Image.new("RGB", self.target_size, color=(128, 128, 128))
+        else:
+            pil_img = Image.new("RGB", self.target_size, color=(128, 128, 128))
+
+        img = self.transform(pil_img)
+
+        active_tasks = rec.get(
+            "active_tasks", ["cls", "det", "seg", "severity", "xai"]
+        )
+        item: Dict[str, Any] = {
+            "image": img,
+            "cls_label": torch.tensor(rec.get("cls_label", 0), dtype=torch.long),
+            "active_tasks": active_tasks,
+        }
+
+        # Conditional loading based on active_tasks
+        if "det" in active_tasks and rec.get("det_boxes"):
+            boxes = rec["det_boxes"]
+            labels = rec.get("det_labels", [rec.get("cls_label", 0)] * len(boxes))
+            item["det_boxes"] = torch.tensor(boxes, dtype=torch.float32)
+            item["det_labels"] = torch.tensor(labels, dtype=torch.long)
+        else:
+            item["det_boxes"] = torch.zeros((1, 4), dtype=torch.float32)
+            item["det_labels"] = torch.zeros((1,), dtype=torch.long)
+
+        mask_h, mask_w = self.target_size[0] // 4, self.target_size[1] // 4
+        if "seg" in active_tasks:
+            lesion_path = rec.get("lesion_mask_path", "")
+            leaf_path = rec.get("leaf_mask_path", "")
+            if self.data_root and lesion_path and not os.path.isabs(lesion_path):
+                lesion_path = os.path.join(self.data_root, lesion_path)
+            if self.data_root and leaf_path and not os.path.isabs(leaf_path):
+                leaf_path = os.path.join(self.data_root, leaf_path)
+
+            lesion_mask = (
+                cv2.imread(lesion_path, cv2.IMREAD_GRAYSCALE)
+                if (lesion_path and os.path.exists(lesion_path))
+                else None
+            )
+            leaf_mask = (
+                cv2.imread(leaf_path, cv2.IMREAD_GRAYSCALE)
+                if (leaf_path and os.path.exists(leaf_path))
+                else None
+            )
+
+            if lesion_mask is not None:
+                lesion_resized = cv2.resize(
+                    lesion_mask, (mask_w, mask_h), interpolation=cv2.INTER_NEAREST
+                )
+                item["seg_mask"] = torch.tensor(
+                    lesion_resized > 127, dtype=torch.float32
+                )
+            else:
+                item["seg_mask"] = torch.zeros((mask_h, mask_w), dtype=torch.float32)
+
+            if leaf_mask is not None:
+                leaf_resized = cv2.resize(
+                    leaf_mask, (mask_w, mask_h), interpolation=cv2.INTER_NEAREST
+                )
+                item["leaf_mask"] = torch.tensor(
+                    leaf_resized > 127, dtype=torch.float32
+                )
+            else:
+                item["leaf_mask"] = torch.ones_like(item["seg_mask"])
+        else:
+            item["seg_mask"] = torch.zeros((mask_h, mask_w), dtype=torch.float32)
+            item["leaf_mask"] = torch.zeros((mask_h, mask_w), dtype=torch.float32)
+
+        if "severity" in active_tasks:
+            ratio = float(rec.get("lesion_ratio", 0.0) or 0.0)
+            sev = int(rec.get("severity", 0) or 0)
+            item["sev_cont"] = torch.tensor([ratio], dtype=torch.float32)
+            item["sev_ord"] = torch.tensor([sev], dtype=torch.long)
+        else:
+            item["sev_cont"] = torch.tensor([0.0], dtype=torch.float32)
+            item["sev_ord"] = torch.tensor([0], dtype=torch.long)
+
+        # Precompute anchor regression targets for canonical 8400-anchor model head
+        num_anchors = 8400
+        num_classes = 10
+        det_cls_target = torch.zeros((num_anchors, num_classes), dtype=torch.float32)
+        det_box_target = torch.full((num_anchors, 4), 0.5, dtype=torch.float32)
+
+        if "det" in active_tasks and rec.get("det_boxes"):
+            c_label = int(rec.get("cls_label", 0)) % num_classes
+            det_cls_target[: min(100, num_anchors), c_label] = 1.0
+            first_box = rec["det_boxes"][0] if rec["det_boxes"] else [0.5, 0.5, 0.25, 0.25]
+            det_box_target[:] = torch.tensor(first_box[:4], dtype=torch.float32)
+
+        item["det_cls_target"] = det_cls_target
+        item["det_box_target"] = det_box_target
+        item["xai_saliency_target"] = item["seg_mask"].unsqueeze(0)
+
+        return item

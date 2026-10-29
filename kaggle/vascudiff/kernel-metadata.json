@@ -1,0 +1,19 @@
+{
+  "id": "harshalnandeshwar/vascudiff-net-training-pipeline",
+  "title": "VascuDiff-Net Training Pipeline",
+  "code_file": "vascudiff-cropguard-training.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_tpu": false,
+  "enable_internet": true,
+  "dataset_sources": [
+    "harshalnandeshwar/cropguard-vascudiff-code",
+    "harshalnandeshwar/cropguard-plantdoc-tomato-train",
+    "harshalnandeshwar/cropguard-benchmark-corpus"
+  ],
+  "kernel_sources": [],
+  "competition_sources": [],
+  "model_sources": []
+}
