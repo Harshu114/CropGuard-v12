@@ -1,0 +1,63 @@
+%% ============================================================================
+%% Formal Cover Letter for Expert Systems with Applications (Elsevier)
+%% Compile with pdfLaTeX on Overleaf
+%% ============================================================================
+\documentclass[11pt,a4paper]{letter}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=1in]{geometry}
+\usepackage{hyperref}
+\usepackage{xcolor}
+
+\hypersetup{colorlinks=true, urlcolor=blue!70!black}
+
+\signature{
+    \textbf{Harshal Nandeshwar} (Corresponding Author)\\
+    On behalf of co-authors: Sakharam Kolpe, Trupti Mohota, Deepa Yadav, and Ganraj Longadge\\
+    Department of Artificial Intelligence\\
+    G. H. Raisoni College of Engineering and Management\\
+    Wagholi, Pune 412207, Maharashtra, India\\
+    Email: \texttt{nandeshwarharshal21@gmail.com}
+}
+
+\address{
+    Department of Artificial Intelligence\\
+    G. H. Raisoni College of Engineering and Management\\
+    Pune 412207, Maharashtra, India
+}
+
+\begin{document}
+
+\begin{letter}{
+    \textbf{Editor-in-Chief}\\
+    \emph{Expert Systems with Applications} (Elsevier)
+}
+
+\opening{Dear Editor-in-Chief,}
+
+\noindent
+\textbf{Subject: Submission of Original Research Manuscript entitled ``CropGuard \& VascuDiff-Net: Target-Integrity Auditing and Anisotropic Degenerate Porous-Medium PDE Feature Diffusion for Multi-Task Tomato Disease Diagnosis on Resource-Constrained Edge Devices''}
+
+\medskip
+We are pleased to submit our original research manuscript entitled \textbf{``CropGuard \& VascuDiff-Net: Target-Integrity Auditing and Anisotropic Degenerate Porous-Medium PDE Feature Diffusion for Multi-Task Tomato Disease Diagnosis on Resource-Constrained Edge Devices''} for consideration for publication in \emph{Expert Systems with Applications}.
+
+\textbf{Relevance to \emph{Expert Systems with Applications}:}
+Deploying intelligent agricultural decision-support and precision-spraying expert systems on smallholder farms requires simultaneous foliar pathogen classification, multi-instance bounding-box localization, pixel-level lesion and lamina segmentation, continuous/ordinal severity grading, and physically grounded explainability (XAI) within a sub-$3.0\text{M}$ parameter and sub-$30\text{ ms}$ edge latency budget. Existing deep learning approaches in plant pathology either rely on single-task laboratory classifiers that collapse under field clutter or use heuristic multi-scale convolutional necks (`BiFPN-Lite`) that suffer from isotropic feature bleeding across lesion boundaries and cross-task gradient conflict. Furthermore, community-repackaged segmentation datasets frequently harbor silent supervision corruption that invalidates downstream severity rules.
+
+\textbf{Summary of Novel Scientific and Engineering Contributions:}
+\begin{enumerate}
+    \item \textbf{Pre-Training Target-Integrity Protocol \& Forensic Dataset Repair:} We introduce five deterministic, CPU-only geometric verification checks (erosion survival, trivial box-union baseline IoU, connected-component topology, discrete target histograms, and cross-channel lesion--leaf containment). Applying this gate to two public tomato disease corpora, we (i) prove that a 32,897-image Roboflow compilation contains $100\%$ synthetic bounding-box fills ($\text{IoU}=1.000$) and reject it prior to training, and (ii) diagnose and deterministically repair a 1-pixel polygon-outline rasterization defect in a PlantSeg-derived benchmark, lifting erosion survival from $0.000$ to $0.916$, increasing frozen validation IoU by $2.77\times$ ($0.0448 \to 0.1241$), and boosting retrained test lesion segmentation IoU by \textbf{$6.72\times$} ($0.0761 \to 0.5114$) without changing a single model weight.
+    \item \textbf{Anisotropic Degenerate Porous-Medium PDE Feature Neck (\texttt{VascuDiffNeck} / \texttt{ADPME-Op}):} To overcome the negative transfer observed in our $2.51\text{M}$-parameter `CropGuard v11` baseline (`FasterNet-T0` + `BiFPN-Lite`), we replace `BiFPN-Lite` with `VascuDiffNeck`, which executes $K=4$ explicit forward Euler steps of a nonlinear degenerate Porous Medium Equation ($\partial_t u = \nabla \cdot (|u|^{m-1}\mathbf{D}(\nabla_\theta I_{\text{stem}})\nabla u) + R(u)$, $m > 1$) steered by $K_\theta=4$ Scharr vascular orientations. By Barenblatt's finite-speed propagation theorem, `VascuDiffNeck` arrests feature diffusion at zero-activation lesion margins while propagating context along leaf venation.
+    \item \textbf{Analytical $\mathcal{O}(\epsilon_{\text{reg}}^{m-1})$ Gradient Non-Stagnation Proof, FP32-Guarded AMP Protocol, and Zero-Overhead Flux Residual XAI ($I_0^{\text{XAI}}$):} We prove mathematically and verify empirically that an $\epsilon_{\text{reg}}=10^{-4}$ mobility floor prevents vanishing gradients in dead activation regions, establish an FP32-isolated mixed-precision protocol that eliminates FP16 power-law overflow across 50 epochs on NVIDIA Tesla T4 GPUs, and derive a zero-extra-parameter explainability map $I_0^{\text{XAI}}$ directly from backward-PDE flux residuals, paired with a temperature-scaled selective field abstention gate ($81.08\%$ field accuracy at $46.84\%$ coverage).
+    \item \textbf{Strong Empirical Gains Within a $2.611\text{M}$-Parameter ($24.82\text{ ms}$ Edge FP16) Footprint:} Across controlled 12-epoch ablations and 50-epoch Tesla T4 training on unified PlantVillage, PlantDoc, and PlantSeg benchmarks, `VascuDiff-Net` ($2,610,594$ parameters, $4.477\text{ GMACs}$ at $640\times640$) reduces multi-task validation loss by \textbf{$39.6\%$} relative to `BiFPN-Lite` ($4.2712 \to 2.5776$) and improves PlantDoc field detection $\text{mAP}@0.5$ by \textbf{$+37.1\%$} ($0.280 \to 0.384$), while achieving $0.785$ field classification accuracy, $0.482$ lesion segmentation mIoU, and $0.048$ severity MAE.
+\end{enumerate}
+
+\textbf{Ethical & Editorial Declarations:}
+We confirm that this manuscript is original, has not been published previously, and is not currently under consideration for publication elsewhere. All authors have read and approved the submitted manuscript, and there are no conflicts of interest to declare. All source code, audit scripts, and 50-epoch training logs are made publicly available for full reproducibility.
+
+Thank you very much for your time and consideration of our manuscript. We look forward to hearing from you.
+
+\closing{Sincerely,}
+
+\end{letter}
+\end{document}

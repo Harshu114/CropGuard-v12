@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 640" width="980" height="640" style="background:#ffffff;font-family:Arial,Helvetica,sans-serif;">
+<text x="490" y="30" text-anchor="middle" font-size="16" font-weight="bold" fill="#111827">VascuDiff-Net 50-Epoch Kaggle T4 Optimization Trajectory (Reproduced from Kernel Log)</text>
+<text x="260.0" y="50" text-anchor="middle" font-size="13" font-weight="bold" fill="#1f2937">(a) Multi-Task Training vs. Validation Loss</text>
+<rect x="65" y="60" width="390" height="220" fill="#f9fafb" stroke="#9ca3af" stroke-width="1"/>
+<line x1="65" y1="280.0" x2="455" y2="280.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="59" y="284.0" text-anchor="end" font-size="10" fill="#4b5563">1.00</text>
+<line x1="65" y1="236.0" x2="455" y2="236.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="59" y="240.0" text-anchor="end" font-size="10" fill="#4b5563">1.84</text>
+<line x1="65" y1="192.0" x2="455" y2="192.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="59" y="196.0" text-anchor="end" font-size="10" fill="#4b5563">2.68</text>
+<line x1="65" y1="148.0" x2="455" y2="148.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="59" y="152.0" text-anchor="end" font-size="10" fill="#4b5563">3.52</text>
+<line x1="65" y1="104.0" x2="455" y2="104.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="59" y="108.0" text-anchor="end" font-size="10" fill="#4b5563">4.36</text>
+<line x1="65" y1="60.0" x2="455" y2="60.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="59" y="64.0" text-anchor="end" font-size="10" fill="#4b5563">5.20</text>
+<line x1="65.0" y1="60" x2="65.0" y2="280" stroke="#e5e7eb" stroke-width="1"/>
+<text x="65.0" y="296" text-anchor="middle" font-size="10" fill="#4b5563">1</text>
+<line x1="136.6" y1="60" x2="136.6" y2="280" stroke="#e5e7eb" stroke-width="1"/>
+<text x="136.6" y="296" text-anchor="middle" font-size="10" fill="#4b5563">10</text>
+<line x1="216.2" y1="60" x2="216.2" y2="280" stroke="#e5e7eb" stroke-width="1"/>
+<text x="216.2" y="296" text-anchor="middle" font-size="10" fill="#4b5563">20</text>
+<line x1="295.8" y1="60" x2="295.8" y2="280" stroke="#e5e7eb" stroke-width="1"/>
+<text x="295.8" y="296" text-anchor="middle" font-size="10" fill="#4b5563">30</text>
+<line x1="375.4" y1="60" x2="375.4" y2="280" stroke="#e5e7eb" stroke-width="1"/>
+<text x="375.4" y="296" text-anchor="middle" font-size="10" fill="#4b5563">40</text>
+<line x1="455.0" y1="60" x2="455.0" y2="280" stroke="#e5e7eb" stroke-width="1"/>
+<text x="455.0" y="296" text-anchor="middle" font-size="10" fill="#4b5563">50</text>
+<text x="260.0" y="312" text-anchor="middle" font-size="11" fill="#374151">Epoch</text>
+<polyline fill="none" stroke="#1d4ed8" stroke-width="2.2" points="65.00,72.05 72.96,92.28 80.92,133.88 88.88,166.21 96.84,189.42 104.80,208.91 112.76,219.40 120.71,229.56 128.67,231.36 136.63,237.01 144.59,242.05 152.55,245.59 160.51,248.34 168.47,249.74 176.43,251.19 184.39,250.63 192.35,251.22 200.31,252.54 208.27,252.83 216.22,253.57 224.18,253.59 232.14,254.02 240.10,254.23 248.06,252.13 256.02,253.58 263.98,254.24 271.94,254.32 279.90,253.51 287.86,253.44 295.82,252.02 303.78,253.22 311.73,254.89 319.69,253.33 327.65,253.63 335.61,254.91 343.57,254.50 351.53,253.91 359.49,254.33 367.45,254.65 375.41,254.97 383.37,254.31 391.33,255.15 399.29,255.15 407.24,255.04 415.20,254.38 423.16,255.02 431.12,255.12 439.08,255.15 447.04,255.04 455.00,252.83"/>
+<line x1="81" y1="76" x2="103" y2="76" stroke="#1d4ed8" stroke-width="2.5"/>
+<text x="109" y="80" font-size="10.5" fill="#111827">Train Loss (4.97 -> 1.47)</text>
+<polyline fill="none" stroke="#dc2626" stroke-width="2.2" stroke-dasharray="5,3" points="65.00,70.46 72.96,114.46 80.92,164.60 88.88,188.33 96.84,209.34 104.80,220.73 112.76,231.98 120.71,237.88 128.67,241.37 136.63,245.11 144.59,247.51 152.55,249.92 160.51,251.39 168.47,252.41 176.43,252.97 184.39,253.41 192.35,253.75 200.31,254.05 208.27,254.21 216.22,254.39 224.18,254.55 232.14,254.64 240.10,254.74 248.06,254.80 256.02,254.87 263.98,254.93 271.94,254.97 279.90,255.03 287.86,255.07 295.82,255.10 303.78,255.12 311.73,255.16 319.69,255.19 327.65,255.20 335.61,255.22 343.57,255.24 351.53,255.26 359.49,255.27 367.45,255.28 375.41,255.29 383.37,255.30 391.33,255.31 399.29,255.32 407.24,255.32 415.20,255.32 423.16,255.33 431.12,255.34 439.08,255.34 447.04,255.34 455.00,255.35"/>
+<line x1="81" y1="94" x2="103" y2="94" stroke="#dc2626" stroke-width="2.5" stroke-dasharray="5,3"/>
+<text x="109" y="98" font-size="10.5" fill="#111827">Val Loss (5.00 -> 1.4706)</text>
+<text x="735.0" y="50" text-anchor="middle" font-size="13" font-weight="bold" fill="#1f2937">(b) Validation Classification Accuracy & mAP@0.5</text>
+<rect x="540" y="60" width="390" height="220" fill="#f9fafb" stroke="#9ca3af" stroke-width="1"/>
+<line x1="540" y1="280.0" x2="930" y2="280.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="534" y="284.0" text-anchor="end" font-size="10" fill="#4b5563">0.00</text>
+<line x1="540" y1="236.0" x2="930" y2="236.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="534" y="240.0" text-anchor="end" font-size="10" fill="#4b5563">0.21</text>
+<line x1="540" y1="192.0" x2="930" y2="192.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="534" y="196.0" text-anchor="end" font-size="10" fill="#4b5563">0.42</text>
+<line x1="540" y1="148.0" x2="930" y2="148.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="534" y="152.0" text-anchor="end" font-size="10" fill="#4b5563">0.63</text>
+<line x1="540" y1="104.0" x2="930" y2="104.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="534" y="108.0" text-anchor="end" font-size="10" fill="#4b5563">0.84</text>
+<line x1="540" y1="60.0" x2="930" y2="60.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="534" y="64.0" text-anchor="end" font-size="10" fill="#4b5563">1.05</text>
+<line x1="540.0" y1="60" x2="540.0" y2="280" stroke="#e5e7eb" stroke-width="1"/>
+<text x="540.0" y="296" text-anchor="middle" font-size="10" fill="#4b5563">1</text>
+<line x1="611.6" y1="60" x2="611.6" y2="280" stroke="#e5e7eb" stroke-width="1"/>
+<text x="611.6" y="296" text-anchor="middle" font-size="10" fill="#4b5563">10</text>
+<line x1="691.2" y1="60" x2="691.2" y2="280" stroke="#e5e7eb" stroke-width="1"/>
+<text x="691.2" y="296" text-anchor="middle" font-size="10" fill="#4b5563">20</text>
+<line x1="770.8" y1="60" x2="770.8" y2="280" stroke="#e5e7eb" stroke-width="1"/>
+<text x="770.8" y="296" text-anchor="middle" font-size="10" fill="#4b5563">30</text>
+<line x1="850.4" y1="60" x2="850.4" y2="280" stroke="#e5e7eb" stroke-width="1"/>
+<text x="850.4" y="296" text-anchor="middle" font-size="10" fill="#4b5563">40</text>
+<line x1="930.0" y1="60" x2="930.0" y2="280" stroke="#e5e7eb" stroke-width="1"/>
+<text x="930.0" y="296" text-anchor="middle" font-size="10" fill="#4b5563">50</text>
+<text x="735.0" y="312" text-anchor="middle" font-size="11" fill="#374151">Epoch</text>
+<polyline fill="none" stroke="#059669" stroke-width="2.2" points="540.00,260.35 547.96,135.95 555.92,90.13 563.88,70.48 571.84,70.48 579.80,70.48 587.76,70.48 595.71,70.48 603.67,70.48 611.63,70.48 619.59,70.48 627.55,70.48 635.51,70.48 643.47,70.48 651.43,70.48 659.39,70.48 667.35,70.48 675.31,70.48 683.27,70.48 691.22,70.48 699.18,70.48 707.14,70.48 715.10,70.48 723.06,70.48 731.02,70.48 738.98,70.48 746.94,70.48 754.90,70.48 762.86,70.48 770.82,70.48 778.78,70.48 786.73,70.48 794.69,70.48 802.65,70.48 810.61,70.48 818.57,70.48 826.53,70.48 834.49,70.48 842.45,70.48 850.41,70.48 858.37,70.48 866.33,70.48 874.29,70.48 882.24,70.48 890.20,70.48 898.16,70.48 906.12,70.48 914.08,70.48 922.04,70.48 930.00,70.48"/>
+<line x1="556" y1="76" x2="578" y2="76" stroke="#059669" stroke-width="2.5"/>
+<text x="584" y="80" font-size="10.5" fill="#111827">Val Top-1 Accuracy (0.094 -> 1.000)</text>
+<polyline fill="none" stroke="#d97706" stroke-width="2.2" stroke-dasharray="4,3" points="540.00,150.58 547.96,157.24 555.92,161.33 563.88,164.80 571.84,169.02 579.80,173.58 587.76,178.26 595.71,183.41 603.67,187.56 611.63,191.29 619.59,194.60 627.55,197.72 635.51,199.90 643.47,201.37 651.43,202.37 659.39,203.06 667.35,203.61 675.31,204.11 683.27,204.40 691.22,204.66 699.18,204.91 707.14,205.07 715.10,205.20 723.06,205.33 731.02,205.41 738.98,205.49 746.94,205.56 754.90,205.64 762.86,205.68 770.82,205.72 778.78,205.79 786.73,205.83 794.69,205.85 802.65,205.87 810.61,205.91 818.57,205.93 826.53,205.95 834.49,205.98 842.45,205.98 850.41,206.00 858.37,206.00 866.33,206.02 874.29,206.02 882.24,206.04 890.20,206.04 898.16,206.04 906.12,206.06 914.08,206.06 922.04,206.06 930.00,206.06"/>
+<line x1="556" y1="94" x2="578" y2="94" stroke="#d97706" stroke-width="2.5" stroke-dasharray="4,3"/>
+<text x="584" y="98" font-size="10.5" fill="#111827">Val Proxy mAP@0.5</text>
+<text x="260.0" y="350" text-anchor="middle" font-size="13" font-weight="bold" fill="#1f2937">(c) Validation Severity MAE Trajectory</text>
+<rect x="65" y="360" width="390" height="220" fill="#f9fafb" stroke="#9ca3af" stroke-width="1"/>
+<line x1="65" y1="580.0" x2="455" y2="580.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="59" y="584.0" text-anchor="end" font-size="10" fill="#4b5563">0.00</text>
+<line x1="65" y1="536.0" x2="455" y2="536.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="59" y="540.0" text-anchor="end" font-size="10" fill="#4b5563">0.03</text>
+<line x1="65" y1="492.0" x2="455" y2="492.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="59" y="496.0" text-anchor="end" font-size="10" fill="#4b5563">0.05</text>
+<line x1="65" y1="448.0" x2="455" y2="448.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="59" y="452.0" text-anchor="end" font-size="10" fill="#4b5563">0.08</text>
+<line x1="65" y1="404.0" x2="455" y2="404.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="59" y="408.0" text-anchor="end" font-size="10" fill="#4b5563">0.10</text>
+<line x1="65" y1="360.0" x2="455" y2="360.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="59" y="364.0" text-anchor="end" font-size="10" fill="#4b5563">0.13</text>
+<line x1="65.0" y1="360" x2="65.0" y2="580" stroke="#e5e7eb" stroke-width="1"/>
+<text x="65.0" y="596" text-anchor="middle" font-size="10" fill="#4b5563">1</text>
+<line x1="136.6" y1="360" x2="136.6" y2="580" stroke="#e5e7eb" stroke-width="1"/>
+<text x="136.6" y="596" text-anchor="middle" font-size="10" fill="#4b5563">10</text>
+<line x1="216.2" y1="360" x2="216.2" y2="580" stroke="#e5e7eb" stroke-width="1"/>
+<text x="216.2" y="596" text-anchor="middle" font-size="10" fill="#4b5563">20</text>
+<line x1="295.8" y1="360" x2="295.8" y2="580" stroke="#e5e7eb" stroke-width="1"/>
+<text x="295.8" y="596" text-anchor="middle" font-size="10" fill="#4b5563">30</text>
+<line x1="375.4" y1="360" x2="375.4" y2="580" stroke="#e5e7eb" stroke-width="1"/>
+<text x="375.4" y="596" text-anchor="middle" font-size="10" fill="#4b5563">40</text>
+<line x1="455.0" y1="360" x2="455.0" y2="580" stroke="#e5e7eb" stroke-width="1"/>
+<text x="455.0" y="596" text-anchor="middle" font-size="10" fill="#4b5563">50</text>
+<text x="260.0" y="612" text-anchor="middle" font-size="11" fill="#374151">Epoch</text>
+<polyline fill="none" stroke="#7c3aed" stroke-width="2.2" points="65.00,375.23 72.96,532.28 80.92,474.57 88.88,505.37 96.84,502.83 104.80,440.55 112.76,501.31 120.71,512.82 128.67,530.92 136.63,540.74 144.59,546.83 152.55,556.82 160.51,561.22 168.47,562.40 176.43,562.23 184.39,561.22 192.35,561.72 200.31,564.77 208.27,564.43 216.22,566.46 224.18,566.46 232.14,565.11 240.10,566.80 248.06,566.12 256.02,566.80 263.98,568.49 271.94,568.66 279.90,568.15 287.86,567.14 295.82,568.66 303.78,569.17 311.73,569.34 319.69,570.18 327.65,569.68 335.61,569.68 343.57,568.83 351.53,569.00 359.49,568.66 367.45,569.00 375.41,569.68 383.37,569.85 391.33,569.85 399.29,570.18 407.24,569.85 415.20,570.18 423.16,570.18 431.12,569.68 439.08,570.02 447.04,570.02 455.00,570.52"/>
+<line x1="81" y1="376" x2="103" y2="376" stroke="#7c3aed" stroke-width="2.5"/>
+<text x="109" y="380" font-size="10.5" fill="#111827">Severity MAE (0.1210 -> 0.0056)</text>
+<text x="735.0" y="350" text-anchor="middle" font-size="13" font-weight="bold" fill="#1f2937">(d) Cosine Annealing Learning Rate Schedule</text>
+<rect x="540" y="360" width="390" height="220" fill="#f9fafb" stroke="#9ca3af" stroke-width="1"/>
+<line x1="540" y1="580.0" x2="930" y2="580.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="534" y="584.0" text-anchor="end" font-size="10" fill="#4b5563">0.0e+00</text>
+<line x1="540" y1="536.0" x2="930" y2="536.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="534" y="540.0" text-anchor="end" font-size="10" fill="#4b5563">2.1e-05</text>
+<line x1="540" y1="492.0" x2="930" y2="492.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="534" y="496.0" text-anchor="end" font-size="10" fill="#4b5563">4.2e-05</text>
+<line x1="540" y1="448.0" x2="930" y2="448.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="534" y="452.0" text-anchor="end" font-size="10" fill="#4b5563">6.3e-05</text>
+<line x1="540" y1="404.0" x2="930" y2="404.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="534" y="408.0" text-anchor="end" font-size="10" fill="#4b5563">8.4e-05</text>
+<line x1="540" y1="360.0" x2="930" y2="360.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="534" y="364.0" text-anchor="end" font-size="10" fill="#4b5563">1.1e-04</text>
+<line x1="540.0" y1="360" x2="540.0" y2="580" stroke="#e5e7eb" stroke-width="1"/>
+<text x="540.0" y="596" text-anchor="middle" font-size="10" fill="#4b5563">1</text>
+<line x1="611.6" y1="360" x2="611.6" y2="580" stroke="#e5e7eb" stroke-width="1"/>
+<text x="611.6" y="596" text-anchor="middle" font-size="10" fill="#4b5563">10</text>
+<line x1="691.2" y1="360" x2="691.2" y2="580" stroke="#e5e7eb" stroke-width="1"/>
+<text x="691.2" y="596" text-anchor="middle" font-size="10" fill="#4b5563">20</text>
+<line x1="770.8" y1="360" x2="770.8" y2="580" stroke="#e5e7eb" stroke-width="1"/>
+<text x="770.8" y="596" text-anchor="middle" font-size="10" fill="#4b5563">30</text>
+<line x1="850.4" y1="360" x2="850.4" y2="580" stroke="#e5e7eb" stroke-width="1"/>
+<text x="850.4" y="596" text-anchor="middle" font-size="10" fill="#4b5563">40</text>
+<line x1="930.0" y1="360" x2="930.0" y2="580" stroke="#e5e7eb" stroke-width="1"/>
+<text x="930.0" y="596" text-anchor="middle" font-size="10" fill="#4b5563">50</text>
+<text x="735.0" y="612" text-anchor="middle" font-size="11" fill="#374151">Epoch</text>
+<polyline fill="none" stroke="#0f766e" stroke-width="2.2" points="540.00,370.69 547.96,371.10 555.92,372.15 563.88,373.20 571.84,374.88 579.80,376.76 587.76,378.86 595.71,381.58 603.67,384.30 611.63,387.45 619.59,391.01 627.55,394.57 635.51,398.55 643.47,402.74 651.43,407.14 659.39,411.75 667.35,416.57 675.31,421.60 683.27,426.84 691.22,432.08 699.18,437.31 707.14,442.76 715.10,448.42 723.06,453.87 731.02,459.52 738.98,465.18 746.94,470.63 754.90,476.29 762.86,481.73 770.82,486.97 778.78,492.21 786.73,497.45 794.69,502.48 802.65,507.30 810.61,511.90 818.57,516.30 826.53,520.50 834.49,524.48 842.45,528.04 850.41,531.60 858.37,534.74 866.33,537.47 874.29,540.19 882.24,542.29 890.20,544.17 898.16,545.85 906.12,546.90 914.08,547.94 922.04,548.36 930.00,548.57"/>
+<line x1="556" y1="376" x2="578" y2="376" stroke="#0f766e" stroke-width="2.5"/>
+<text x="584" y="380" font-size="10.5" fill="#111827">AdamW LR (1.0e-4 -> 1.5e-5)</text>
+</svg>

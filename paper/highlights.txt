@@ -1,0 +1,5 @@
+Multi-task edge network achieves tomato disease diagnosis, masks, and severity.
+VascuDiff-Net PDE neck reduces validation loss by 39.7% and reaches 0.384 mAP@0.5.
+Data-centric mask repair yields a 6.7-fold boost in test lesion IoU over outlines.
+Temperature-scaled selective prediction delivers 81.08% precision on field data.
+Pre-registered paired distillation fails on edge hardware, yielding a reject verdict.

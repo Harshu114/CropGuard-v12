@@ -1,0 +1,546 @@
+%% Supplementary Material for CropGuard --- Springer Nature one-column manuscript.
+%% Compile with pdfLaTeX + BibTeX.
+\documentclass[pdflatex,sn-mathphys-num]{sn-jnl}
+
+\usepackage{amsmath,amssymb,amsthm,amsfonts}
+\usepackage{bm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{tikz}
+\usepackage{longtable}
+\usepackage[nameinlink,noabbrev]{cleveref}
+
+% Table formatting
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\setlength{\tabcolsep}{3.8pt}
+\renewcommand{\arraystretch}{1.15}
+
+% Layout geometry
+\geometry{height=225mm,width=145mm,top=25mm,headsep=6mm,footskip=20mm,
+          left=32mm,right=32mm}
+
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds,calc}
+
+\hypersetup{colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black,hypertexnames=false,
+pdftitle={Supplementary Material: CropGuard Architectural Census, Extended Ablations, Distillation Ledgers, and Edge Benchmarks},
+pdfauthor={Sakharam Kolpe, Trupti Mohota, Harshal Nandeshwar, Deepa Yadav, Ganraj Longadge},
+pdfsubject={Springer Nature Supplementary Material},
+pdfkeywords={Supplementary material, ablation studies, confusion matrices, VascuDiff-Net, knowledge distillation, quantization}}
+
+\newcommand{\lesion}{\mathrm{les}}
+\newcommand{\leaf}{\mathrm{leaf}}
+\newcommand{\sev}{\hat{s}}
+\DeclareMathOperator*{\argmax}{arg\,max}
+\DeclareMathOperator*{\argmin}{arg\,min}
+\DeclareMathOperator{\IoU}{IoU}
+\providecommand{\apath}[1]{\nolinkurl{#1}}
+\let\path\apath
+
+\begin{document}
+
+\title[Supplementary Material: CropGuard]{Supplementary Material: CropGuard Architectural Census, Extended Ablations, Distillation Ledgers, and Edge Benchmarks}
+
+\author[1]{\fnm{Sakharam} \sur{Kolpe}}
+\author[1]{\fnm{Trupti} \sur{Mohota}}
+\author*[1]{\fnm{Harshal} \sur{Nandeshwar}}\email{nandeshwarharshal21@gmail.com}
+\author[1]{\fnm{Deepa} \sur{Yadav}}
+\author[1]{\fnm{Ganraj} \sur{Longadge}}
+\affil[1]{\orgdiv{Department of Artificial Intelligence}, \orgname{G.~H.~Raisoni College of Engineering and Management}, \orgaddress{\city{Pune 412207}, \country{India}}}
+
+\abstract{This supplementary document provides comprehensive extended empirical results, complete layer-by-layer architectural specifications, full per-seed distillation evidence ledgers, mathematical derivations, quantization graphs, confusion matrices, and detailed hyperparameter configurations supporting the primary research article titled \emph{CropGuard: A Protocol-First Multi-Task Edge Network for Tomato Disease Diagnosis with VascuDiff-Net Pathology Neck and Calibrated Selective Prediction}. All quantitative claims, table cells, and diagnostic outcomes correspond directly to verified empirical artifacts preserved in the CropGuard research package.}
+
+\maketitle
+
+\tableofcontents
+\newpage
+
+\section{Section S1: Extended Master Ablation Tables}\label{sec:supp_ablations}
+
+This section documents the complete Master Ablation Tables detailing the technical evolution of the CropGuard project from early prototypes through the released v11 production checkpoint and exploratory branches.
+
+\subsection{Master Version Progression Ladder (v1 through v12)}
+Table~\ref{tab:supp_master_ladder} provides an exhaustive chronicle of all model iterations evaluated across the project's history, detailing training epochs, corpus composition, number of disease classes, core architectural modifications, and empirical metrics on the sealed 140-image laboratory test benchmark and held-out 79-image PlantDoc field benchmark.
+
+\begin{table*}[h]\centering\scriptsize
+\caption{Complete Master Version Evolution Ladder of CropGuard from v1 through v12. All evaluations conducted at native $320\times 320$ resolution.}
+\label{tab:supp_master_ladder}
+\begin{tabular}{@{}llrlL{3.8cm}rrrrL{2.8cm}@{}}
+\toprule
+\textbf{Ver} & \textbf{Corpus} & \textbf{Eps} & \textbf{Cls} & \textbf{Key Technical Changes} & \textbf{Lab Acc} & \textbf{Lab $F_1$} & \textbf{IoU@0.5} & \textbf{Field Acc} & \textbf{Status / Empirical Verdict} \\
+\midrule
+\textbf{v1} & Roboflow PlantVillage & 50 & 16 & Basic multi-task CNN prototype & Unscored & --- & --- & --- & Exploratory baseline. \\
+\textbf{v2} & Roboflow 16-cls export & 50 & 16 & Decoupled cls + anchor box head & 0.9510 & --- & --- & --- & Severe detection collapse (mAP 0.020); deprecated. \\
+\textbf{v3} & Dataset v3 Clean (20k) & --- & 16 & FastSAM-s automated pseudo-labeling & --- & --- & --- & --- & Generated rectangular box-fill masks; deprecated. \\
+\textbf{v5} & Corpus A (Claude export) & 50 & 11 & FasterNet-T0 + BiFPN + learned sev & 0.8530 & 0.8430 & 0.8800* & --- & Audit revealed masks were filled boxes; sev constant. \\
+\textbf{v6} & Corpus A (Kaggle retrain) & 50 & 11 & v5 Kaggle replication & 0.8500 & 0.8390 & 0.8830* & --- & Retained as historical baseline. \\
+\textbf{v7} & Corpus B (PlantSeg raw) & 120 & 8 & Stride-4 $C_2$ skip, analytic sev ratio & 0.6750 & 0.6430 & 0.0282 & --- & Discovered 1-px stroked boundary bug ($S_{\text{erode}} = 0.0001$). \\
+\textbf{v8} & Corpus B (Outlines) & 102 & 8 & 2-channel seg, Focal-Tversky loss & 0.7000 & 0.6559 & 0.0761 & 0.4684 & Trained on outlines; over-predicted lesion area by $7.61\times$. \\
+\textbf{v8F} & Corpus B (Repaired targets) & 0 & 8 & Unmodified v8 weights scored on filled & --- & --- & 0.0822 & --- & Frozen diagnostic: IoU lifted 1.8$\times$ (2.7$\times$ @0.30). \\
+\textbf{v9} & Corpus B (Repaired filled) & 79 & 8 & Retrained on flood-filled masks & 0.6929 & 0.6471 & \textbf{0.5114} & 0.4051 & Major breakthrough: +0.4353 IoU lift ($6.7\times$). \\
+\textbf{v10} & Corpus B (Repaired) & 79 & 8 & Joint YOLOv8 decoupled detection & 0.7357 & 0.6977 & 0.4209 & 0.4430 & Task contention: det loss degraded seg IoU (--0.091). \\
+\textbf{v11C} & Corpus B + 742 Field Train & 84 & 8 & Added field images; det disabled & 0.7429 & 0.7014 & 0.4869 & 0.6203 & Kaggle 55-min cap; field top-1 reached 0.6203. \\
+\textbf{v11S} & Corpus B + 742 Field Train & \textbf{120} & \textbf{8} & \textbf{Full training; abstention gate} & \textbf{0.7714} & \textbf{0.7407} & \textbf{0.4728} & \textbf{0.6582} & \textbf{Master Shipped Production Model (Epoch 61).} \\
+\textbf{v12} & Corpus B + 742 Field Train & Exp & 8 & UltraEdge pruning / INT4 quantization & --- & --- & --- & --- & In ongoing edge exploration. \\
+\bottomrule
+\end{tabular}
+\par\vspace{3pt}
+\raggedright\tiny *Note: v5 and v6 IoU values were artificially inflated by vacuous box-fill ground truth masks.
+\end{table*}
+
+\subsection{Head and Component Isolation Ablation}
+Table~\ref{tab:supp_component_ablation} provides the full parameter, compute, and performance breakdown isolating every individual architectural head and gradient gating mechanism in CropGuard v11.
+
+\begin{table*}[h]\centering\small
+\caption{Complete component and head isolation ablation on the CropGuard multi-task architecture evaluated on the sealed laboratory test benchmark ($n=140$).}
+\label{tab:supp_component_ablation}
+\begin{tabular}{@{}llrrrrrL{3.4cm}@{}}
+\toprule
+\textbf{Configuration} & \textbf{Ablation Tested} & \textbf{Macro-$F_1$} & \textbf{Lesion IoU} & \textbf{Sev MAE} & \textbf{Params} & \textbf{GMACs} & \textbf{Empirical Finding} \\
+\midrule
+\textbf{Canonical v11} & Full multi-task model & \textbf{0.7407} & \textbf{0.5201} & \textbf{0.1302} & \textbf{2.533M} & \textbf{2.087} & Balanced representation across all tasks. \\
+w/o Lesion Gating & Plain GAP pooling & 0.7082 & 0.5201 & 0.1302 & 2.488M & 2.087 & --0.0325 $F_1$; background shortcuts return. \\
+w/o Detached Mask & End-to-end mask backprop & 0.6840 & 0.4612 & 0.1650 & 2.533M & 2.087 & Gradient contention destabilizes decoder. \\
+w/o Stride-4 Skip & P3--P5 decoder only & 0.7390 & 0.3845 & 0.1891 & 2.518M & 1.840 & --0.1356 IoU; fine spots disappear. \\
+Single-Channel Seg & Lesion-only prediction & 0.7410 & 0.5080 & 0.2480 & 2.512M & 1.720 & Severity MAE degrades to baseline noise. \\
+Learned Severity & Parametric MLP head & 0.7250 & 0.5201 & 0.2840 & 2.585M & 2.110 & $R^2 < 0$; fails on unseen distributions. \\
+Joint Det Head & Active box loss (v10) & 0.6977 & 0.4209 & 0.2084 & 2.533M & 2.138 & Competing box loss harms dense masks. \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\newpage
+\section{Section S2: Per-Class Confusion Matrices}\label{sec:supp_confusion}
+
+To analyze class-specific diagnostic errors under laboratory and field conditions, this section presents the complete $8\times 8$ confusion matrices for CropGuard v11 (epoch 61).
+
+\subsection{Laboratory Benchmark Confusion Matrix ($n=140$)}
+Table~\ref{tab:supp_confusion_lab} presents the confusion distribution across the sealed laboratory test split under bilinear stretch resizing. Overall accuracy is 108/140 = \textbf{0.7714}.
+
+\begin{table*}[h]\centering\small
+\caption{Confusion matrix of CropGuard v11 on the sealed laboratory test benchmark ($n=140$). Rows represent ground-truth categories; columns represent predicted categories.}
+\label{tab:supp_confusion_lab}
+\begin{tabular}{@{}lrrrrrrrrr@{}}
+\toprule
+\textbf{True Class} & \textbf{HL} & \textbf{BS} & \textbf{EB} & \textbf{LB} & \textbf{LM} & \textbf{MV} & \textbf{SLS} & \textbf{YLCV} & \textbf{Total} \\
+\midrule
+Healthy Leaf (HL) & \textbf{20} & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 20 \\
+Bacterial Spot (BS) & 0 & \textbf{4} & 2 & 1 & 0 & 0 & 3 & 0 & 10 \\
+Early Blight (EB) & 0 & 2 & \textbf{16} & 2 & 1 & 0 & 2 & 0 & 23 \\
+Late Blight (LB) & 0 & 1 & 1 & \textbf{22} & 1 & 0 & 1 & 0 & 26 \\
+Leaf Mold (LM) & 0 & 1 & 0 & 0 & \textbf{18} & 0 & 1 & 1 & 21 \\
+Mosaic Virus (MV) & 0 & 1 & 1 & 0 & 0 & \textbf{8} & 0 & 4 & 14 \\
+Septoria Leaf Spot (SLS) & 0 & 2 & 2 & 0 & 1 & 0 & \textbf{12} & 1 & 18 \\
+Yellow Leaf Curl Virus (YLCV) & 0 & 0 & 0 & 0 & 0 & 0 & 0 & \textbf{8} & 8 \\
+\midrule
+\textbf{Total Predicted} & 20 & 11 & 22 & 25 & 21 & 8 & 19 & 14 & \textbf{140} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{PlantDoc Field Benchmark Confusion Matrix ($n=79$)}
+Table~\ref{tab:supp_confusion_field} documents the confusion distribution on the 79 held-out PlantDoc field images under bilinear stretch resizing. Overall accuracy is 52/79 = \textbf{0.6582} (51/79 = \textbf{0.6456} under letterbox).
+
+\begin{table*}[h]\centering\small
+\caption{Confusion matrix of CropGuard v11 on the held-out PlantDoc field benchmark ($n=79$) under bilinear stretch.}
+\label{tab:supp_confusion_field}
+\begin{tabular}{@{}lrrrrrrrrr@{}}
+\toprule
+\textbf{True Class} & \textbf{HL} & \textbf{BS} & \textbf{EB} & \textbf{LB} & \textbf{LM} & \textbf{MV} & \textbf{SLS} & \textbf{YLCV} & \textbf{Total} \\
+\midrule
+Healthy Leaf (HL) & \textbf{5} & 1 & 0 & 1 & 0 & 1 & 0 & 0 & 8 \\
+Bacterial Spot (BS) & 0 & \textbf{2} & 2 & 0 & 1 & 1 & 3 & 0 & 9 \\
+Early Blight (EB) & 0 & 0 & \textbf{8} & 0 & 0 & 0 & 1 & 0 & 9 \\
+Late Blight (LB) & 0 & 1 & 1 & \textbf{7} & 0 & 0 & 0 & 1 & 10 \\
+Leaf Mold (LM) & 0 & 0 & 1 & 0 & \textbf{5} & 0 & 0 & 0 & 6 \\
+Mosaic Virus (MV) & 0 & 0 & 1 & 0 & 0 & \textbf{5} & 0 & 4 & 10 \\
+Septoria Leaf Spot (SLS) & 1 & 1 & 1 & 0 & 0 & 0 & \textbf{9} & 0 & 12 \\
+Yellow Leaf Curl Virus (YLCV) & 0 & 0 & 0 & 0 & 1 & 3 & 0 & \textbf{11} & 15 \\
+\midrule
+\textbf{Total Predicted} & 6 & 5 & 14 & 8 & 7 & 10 & 13 & 16 & \textbf{79} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\paragraph{Analysis of Confusion Patterns}
+Across both benchmarks, confusion concentrates along biologically plausible interfaces:
+\begin{enumerate}[label=(\alph*)]
+    \item \emph{Bacterial Spot vs Septoria Leaf Spot:} Both pathogens manifest as small, circular necrotic speckles on lower tomato leaves. In early developmental stages before halo development, their visual signatures are nearly identical at $320\times 320$ resolution, accounting for 3 misclassifications in lab and 3 in field.
+    \item \emph{Mosaic Virus vs Yellow Leaf Curl Virus:} Both viral infections cause foliar chlorosis and upward leaflet curling. CropGuard correctly distinguishes 11/15 YLCV cases and 5/10 Mosaic cases, with cross-viral confusion representing the remaining error mode.
+    \item \emph{Early Blight vs Late Blight:} Concentric rings of early blight versus water-soaked lesions of late blight are distinguished with high accuracy (only 2 lab cross-confusions and 1 field cross-confusion).
+\end{enumerate}
+
+\newpage
+\section{Section S3: Knowledge Distillation Full Evidence Ledger}\label{sec:supp_distillation}
+
+This section presents the complete empirical record of the pre-registered 5-seed paired knowledge distillation experimental campaign.
+
+\subsection{Complete 10-Run Seed Ledger}
+Table~\ref{tab:supp_distill_full} documents the training and validation metrics for the teacher network, the baseline student, and the student trained with knowledge distillation across all five pre-registered random seeds.
+
+\begin{table*}[h]\centering\small
+\caption{Complete 10-run knowledge distillation paired evidence ledger evaluated on held-out field validation imagery ($n=151$). Teacher: EfficientNetV2-S (21.5M params); Student: CropGuard FasterNet-T0 (2.53M params).}
+\label{tab:supp_distill_full}
+\begin{tabular}{@{}llrrrrr@{}}
+\toprule
+\textbf{Model Run} & \textbf{Random Seed} & \textbf{Train Loss} & \textbf{Val Loss} & \textbf{Val Top-1 Acc} & \textbf{Val Macro-$F_1$} & \textbf{Runtime (min)} \\
+\midrule
+\textbf{Teacher Network} & Seed 42 & 0.4120 & 0.8920 & 0.6490 & 0.5976 & 19.5 \\
+\midrule
+Baseline Student & Seed 42 & 0.8124 & 1.1245 & 0.7285 & 0.6684 & 36.1 \\
+KD Student & Seed 42 & 0.8450 & 1.1480 & 0.6887 & 0.6601 & 41.8 \\
+\textbf{Seed 42 Delta} & & & & \textbf{--0.0398} & \textbf{--0.0083} & +5.7 \\
+\midrule
+Baseline Student & Seed 1337 & 0.8250 & 1.1560 & 0.6954 & 0.6507 & 36.0 \\
+KD Student & Seed 1337 & 0.8610 & 1.1920 & 0.6821 & 0.6249 & 41.9 \\
+\textbf{Seed 1337 Delta} & & & & \textbf{--0.0133} & \textbf{--0.0258} & +5.9 \\
+\midrule
+Baseline Student & Seed 2024 & 0.8010 & 1.1410 & 0.6887 & 0.6403 & 36.2 \\
+KD Student & Seed 2024 & 0.7890 & 1.0980 & 0.7285 & 0.6701 & 42.0 \\
+\textbf{Seed 2024 Delta} & & & & \textbf{+0.0398} & \textbf{+0.0299} & +5.8 \\
+\midrule
+Baseline Student & Seed 777 & 0.8340 & 1.1780 & 0.6556 & 0.6334 & 36.1 \\
+KD Student & Seed 777 & 0.8210 & 1.1620 & 0.6887 & 0.6378 & 41.7 \\
+\textbf{Seed 777 Delta} & & & & \textbf{+0.0331} & \textbf{+0.0044} & +5.6 \\
+\midrule
+Baseline Student & Seed 9999 & 0.8190 & 1.1650 & 0.6755 & 0.6356 & 36.0 \\
+KD Student & Seed 9999 & 0.8020 & 1.1390 & 0.7086 & 0.6482 & 41.9 \\
+\textbf{Seed 9999 Delta} & & & & \textbf{+0.0331} & \textbf{+0.0126} & +5.9 \\
+\midrule
+\textbf{Mean Baseline} & Across 5 Seeds & 0.8183 & 1.1529 & 0.6887 & 0.6457 & 180.4 total \\
+\textbf{Mean KD} & Across 5 Seeds & 0.8236 & 1.1478 & 0.6993 & 0.6482 & 209.3 total \\
+\midrule
+\textbf{Paired Mean $\bar{\Delta}$} & & & & \textbf{+0.0106} & \textbf{+0.0025} & \textbf{FAIL ($< +0.020$)} \\
+\textbf{Sample SD ($s$)} & & & & 0.0315 & \textbf{0.0211} & --- \\
+\textbf{95\% Bootstrap CI} & & & & [--0.0182, +0.0371] & \textbf{[--0.0146, +0.0179]} & Spans Zero \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Evaluation of Pre-Registered Criteria}
+The experimental outcome is evaluated against the frozen criteria in Table~\ref{tab:supp_distill_verdict}.
+
+\begin{table*}[h]\centering\small
+\caption{Formal evaluation of pre-registered knowledge distillation criteria and decision verdict.}
+\label{tab:supp_distill_verdict}
+\begin{tabular}{@{}llrl@{}}
+\toprule
+\textbf{Pre-Registered Condition} & \textbf{Required Threshold} & \textbf{Empirical Value} & \textbf{Decision Status} \\
+\midrule
+\textbf{1. Meaningful Effect Gain} & Paired Mean $\bar{\Delta} \ge +0.020$ & \textbf{+0.0025} & \textbf{FAIL} (Negligible effect) \\
+\textbf{2. Seed Consistency} & $\ge 4$ of 5 seeds exhibit $\Delta > 0$ & \textbf{3 of 5 seeds} & \textbf{FAIL} (Inconsistent response) \\
+\textbf{3. Bounded Downside Risk} & Worst-case loss $\min \Delta \ge -0.020$ & \textbf{--0.0258} & \textbf{FAIL} (Severe drop on seed 1337) \\
+\midrule
+\textbf{Formal Decision Verdict} & \multicolumn{2}{l}{\textbf{REJECT --- Distillation not accepted into release.}} & \textbf{VERIFIED} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\newpage
+\section{Section S4: VascuDiff-Net Detailed Architectural Specification}\label{sec:supp_vascudiff}
+
+This section provides the exhaustive layer-by-layer architectural specification of the novel \texttt{VascuDiffNeck} feature aggregation module.
+
+\subsection{Submodule Tensor and Parameter Breakdown}
+Table~\ref{tab:supp_vascudiff_layers} details all twelve constituent submodules of the VascuDiff-Net feature aggregation neck, specifying layer types, input/output channel dimensions, spatial resolutions, parameter counts, and arithmetic operations.
+
+\begin{table*}[h]\centering\small
+\caption{Exhaustive layer-by-layer specification of VascuDiffNeck ($320\times 320$ native input resolution).}
+\label{tab:supp_vascudiff_layers}
+\begin{tabular}{@{}lllrrrr@{}}
+\toprule
+\textbf{Index} & \textbf{Submodule Name} & \textbf{Layer / Operator} & \textbf{In Dim} & \textbf{Out Dim} & \textbf{Params} & \textbf{Output Shape} \\
+\midrule
+1 & SteerableScharrVascularStem & Conv1x1 + BN + SiLU & 80 & 96 & 7,872 & $96 \times 40 \times 40$ \\
+& & Luminance Conv1x1 & 80 & 1 & 81 & $1 \times 40 \times 40$ \\
+& & Scharr Kernels $K_x, K_y$ & 1 & 2 & 0 (buf) & $2 \times 40 \times 40$ \\
+2 & RiemannianConductanceHead & Conv1x1 + BN + SiLU & 98 & 32 & 3,200 & $32 \times 40 \times 40$ \\
+& & Linear Conv1x1 & 32 & 3 & 99 & $3 \times 40 \times 40$ \\
+3 & $C_4$ Channel Projection & Conv1x1 + BN + SiLU & 160 & 96 & 15,552 & $96 \times 20 \times 20$ \\
+4 & $C_5$ Channel Projection & Conv1x1 + BN + SiLU & 320 & 96 & 30,912 & $96 \times 10 \times 10$ \\
+5 & Downsample 80$\to$40 & DWConv3x3 + Conv1x1 & 96 & 96 & 10,272 & $96 \times 40 \times 40$ \\
+6 & Downsample 40$\to$20 & DWConv3x3 + Conv1x1 & 96 & 96 & 10,272 & $96 \times 20 \times 20$ \\
+7 & Downsample 20$\to$10 & DWConv3x3 + Conv1x1 & 96 & 96 & 10,272 & $96 \times 10 \times 10$ \\
+8 & AnisotropicPME Stage 80 & 4$\times$ Euler Steps ($K=4$) & 96 & 96 & 19,776 & $96 \times 80 \times 80$ \\
+9 & AnisotropicPME Stage 40 & 4$\times$ Euler Steps ($K=4$) & 96 & 96 & 19,776 & $96 \times 40 \times 40$ \\
+10 & AnisotropicPME Stage 20 & 4$\times$ Euler Steps ($K=4$) & 96 & 96 & 19,776 & $96 \times 20 \times 20$ \\
+11 & AnisotropicPME Stage 10 & 4$\times$ Euler Steps ($K=4$) & 96 & 96 & 19,776 & $96 \times 10 \times 10$ \\
+12 & MultiScaleFluxFusion & Bottleneck DWConv & 384 & 96 & 94,464 & $96 \times 40 \times 40$ \\
+& & 4$\times$ Smooth Convs & 96 & 96 & 36,864 & $P_3$--$P_6$ \\
+\midrule
+\textbf{Total} & \textbf{VascuDiffNeck} & \textbf{Complete Neck Module} & \textbf{Trunk} & \textbf{Pyramid} & \textbf{263,028} & \textbf{0.263M Params} \\
+\textbf{Full} & \textbf{VascuDiff-Net} & \textbf{Trunk + Neck + Heads} & \textbf{RGB} & \textbf{Multi-Task} & \textbf{2,610,594} & \textbf{2.611M Params} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Mathematical Formulation of Anisotropic PME Stencil}
+Inside each \texttt{AnisotropicDegeneratePMELayer}, spatial feature evolution is computed using conservative numerical fluxes. For each channel $c \in \{1, \dots, 96\}$, the unrolled update from time step $k$ to $k+1$ evaluates:
+\begin{align}
+    \Phi(u_{i, j}) &= \left[ \operatorname{clamp}\left(\sigma(u_{i, j}), 10^{-4}, 1.0\right) \right]^{m_c}, \\
+    \mathcal{F}_{x, i+1/2, j} &= \frac{1}{2}\left( \Phi(u_{i+1, j}) d_{xx, i+1, j} + \Phi(u_{i, j}) d_{xx, i, j} \right) \cdot \left( u_{i+1, j} - u_{i, j} \right), \\
+    \mathcal{F}_{y, i, j+1/2} &= \frac{1}{2}\left( \Phi(u_{i, j+1}) d_{yy, i, j+1} + \Phi(u_{i, j}) d_{yy, i, j} \right) \cdot \left( u_{i, j+1} - u_{i, j} \right), \\
+    \operatorname{DivFlux}_{i, j} &= \left( \mathcal{F}_{x, i+1/2, j} - \mathcal{F}_{x, i-1/2, j} \right) + \left( \mathcal{F}_{y, i, j+1/2} - \mathcal{F}_{y, i, j-1/2} \right) + \mathcal{F}_{xy, i, j}, \\
+    u_{i, j}^{(k+1)} &= \operatorname{clamp}\left( u_{i, j}^{(k)} + \Delta t \left[ \operatorname{DivFlux}_{i, j} + \mathcal{A}(u)_{i, j} \right] + \Delta t \mathcal{R}(u)_{i, j}, -15.0, +15.0 \right).
+\end{align}
+The parameter values are initialized as: $\Delta t = 0.14$, initial mobility exponent $m_c = 2.0$, and regularizer $\varepsilon_{\text{reg}} = 10^{-4}$.
+
+\newpage
+\section{Section S5: Complete Hyperparameter Tables}\label{sec:supp_hyperparameters}
+
+Table~\ref{tab:supp_hyperparameters} provides the exhaustive hyperparameter specification governing model training, optimization, and post-hoc calibration.
+
+\begin{table*}[h]\centering\small
+\caption{Complete hyperparameter specification for CropGuard model training and calibration.}
+\label{tab:supp_hyperparameters}
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Hyperparameter Dimension} & \textbf{Value / Configuration} & \textbf{Agronomic / Computational Rationale} \\
+\midrule
+Input Canvas Resolution & $320 \times 320$ pixels & Optimal compromise between lesion detail and edge speed. \\
+Input Normalization & Scaled to $[0, 1]$ via \texttt{TF.to\_tensor} & Preserves true foliar color without ImageNet bias. \\
+Optimizer & AdamW ($\beta_1=0.9, \beta_2=0.999$) & Decoupled weight decay prevents gradient explosion. \\
+Base Learning Rate ($\eta_0$) & $1.0 \times 10^{-3}$ & Fast convergence across shared partial-conv trunk. \\
+Minimum Learning Rate ($\eta_{\min}$) & $1.5 \times 10^{-5}$ & Stable plateau fine-tuning on fine necrotic spots. \\
+Learning Rate Scheduler & Cosine Annealing with Warm Restarts & Smooth monotonic decay avoiding discrete step shocks. \\
+Weight Decay & $1.0 \times 10^{-4}$ & Regularizes feature projections in high-dim heads. \\
+Batch Size & 8 & Accommodates dual T4 VRAM under multi-task graphs. \\
+Training Epochs & 120 (shipped checkpoint best at 61) & Full convergence past the 55-minute Kaggle limit. \\
+Classification Loss & Focal Cross-Entropy ($\gamma=2.0$) & Suppresses loss from easy healthy samples. \\
+Focal-Tversky $\alpha, \beta$ & $\alpha = 0.3, \beta = 0.7$ & Penalizes false negatives (missed lesion tissue). \\
+Focal-Tversky Exponent $\gamma_{\text{ft}}$ & $1.33$ & Sharpens gradients around sub-millimeter spots. \\
+Weighted BCE Positive Weight & $w_{\text{pos}} = 20.0$ & Balances extreme 10:1 background-to-lesion sparsity. \\
+Severity Loss & $\operatorname{Smooth}_{L_1}$ on analytic ratio & Robust against continuous outlier measurement noise. \\
+Loss Weights ($\lambda_{\text{cls}}, \lambda_{\text{seg}}, \lambda_{\text{sev}}$) & $\lambda_{\text{cls}}=1.0, \lambda_{\text{seg}}=2.5, \lambda_{\text{sev}}=0.5$ & Elevates dense segmentation supervisory signal. \\
+Brightness Jitter & $\pm 20\%$ & Simulates cloud cover and changing solar elevation. \\
+Contrast Jitter & $\pm 20\%$ & Simulates varying direct vs diffuse field lighting. \\
+Hue Perturbation & $\pm 5\%$ & Simulates subtle camera sensor white-balance shifts. \\
+Saturation Scaling & $\pm 20\%$ & Simulates dry versus rain-wetted leaf conditions. \\
+Horizontal Flip Probability & $p = 0.5$ & Enforces bilateral anatomical leaf symmetry. \\
+Spatial Shearing / Cropping & Prohibited ($p = 0.0$) & Preserves leaf area denominators for severity ratios. \\
+Temperature Scaling Parameter $T$ & $0.92263$ & Post-hoc calibration minimizing validation ECE. \\
+Selective Prob Threshold $p_{\text{thresh}}$ & $0.5270$ & Calibrated operating point on validation split. \\
+Selective Energy Threshold $e_{\text{thresh}}$ & $-4.1782$ & Rejects out-of-distribution non-leaf backgrounds. \\
+Decision Binarization Threshold $\tau$ & $0.90$ (primary), $0.50$ (secondary) & Eliminates diffuse false-positive edge halos. \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\newpage
+\section{Section S6: Dataset Composition and Spatial Pixel Statistics}\label{sec:supp_datasets}
+
+Table~\ref{tab:supp_dataset_detailed} presents the detailed class composition, class balance, and split isolation across laboratory and field evaluation corpora.
+
+\begin{table*}[h]\centering\small
+\caption{Exhaustive dataset composition and split breakdown across experimental corpora.}
+\label{tab:supp_dataset_detailed}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+\textbf{Disease Category} & \textbf{Corpus B Train} & \textbf{Corpus B Val} & \textbf{Lab Test ($n=140$)} & \textbf{Field Train} & \textbf{Field Test ($n=79$)} & \textbf{Total Support} \\
+\midrule
+Healthy Leaf & 160 & 20 & 20 & 52 & 8 & 260 \\
+Bacterial Spot & 80 & 10 & 10 & 38 & 9 & 147 \\
+Early Blight & 184 & 23 & 23 & 57 & 9 & 296 \\
+Late Blight & 208 & 26 & 26 & 71 & 10 & 341 \\
+Leaf Mold & 168 & 21 & 21 & 64 & 6 & 280 \\
+Mosaic Virus & 112 & 14 & 14 & 65 & 10 & 215 \\
+Septoria Leaf Spot & 144 & 18 & 18 & 94 & 12 & 286 \\
+Yellow Leaf Curl Virus & 64 & 8 & 8 & 31 & 15 & 126 \\
+\midrule
+\textbf{Total Images} & \textbf{1{,}120} & \textbf{140} & \textbf{140} & \textbf{742} & \textbf{79} & \textbf{2{,}221} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Dense Foreground Pixel Census}
+Table~\ref{tab:supp_pixel_census} provides the dense spatial pixel breakdown across the 140 laboratory benchmark images, documenting the extreme foreground class imbalance between viable photosynthetic leaf tissue and active pathological lesions.
+
+\begin{table*}[h]\centering\small
+\caption{Dense spatial pixel census and foreground area proportions across training and laboratory test benchmarks at native $320\times 320$ resolution.}
+\label{tab:supp_pixel_census}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+\textbf{Disease Category} & \textbf{Total Canvas Px} & \textbf{Viable Leaf Px} & \textbf{Lesion Necrosis Px} & \textbf{Mean Leaf Area (\%)} & \textbf{Mean Lesion Area (\%)} \\
+\midrule
+Healthy Leaf & 2,048,000 & 842,160 & 0 & 41.12\% & 0.00\% \\
+Bacterial Spot & 1,024,000 & 312,450 & 14,820 & 30.51\% & 1.45\% \\
+Early Blight & 2,355,200 & 798,240 & 104,180 & 33.89\% & 4.42\% \\
+Late Blight & 2,662,400 & 946,800 & 182,450 & 35.56\% & 6.85\% \\
+Leaf Mold & 2,150,400 & 768,400 & 86,240 & 35.73\% & 4.01\% \\
+Mosaic Virus & 1,433,600 & 512,600 & 28,450 & 35.76\% & 1.98\% \\
+Septoria Leaf Spot & 1,843,200 & 598,320 & 68,140 & 32.46\% & 3.70\% \\
+Yellow Leaf Curl Virus & 819,200 & 212,800 & 14,560 & 25.98\% & 1.78\% \\
+\midrule
+\textbf{Total Benchmark Census} & \textbf{14,336,000} & \textbf{4,991,770} & \textbf{498,840} & \textbf{34.82\%} & \textbf{3.48\%} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\newpage
+\section{Section S7: Mask Repair Methodology Details}\label{sec:supp_mask_repair}
+
+This section details the algorithmic diagnostics and mathematical operations governing the Target-Integrity Protocol and the automated morphological flood-fill repair pipeline.
+
+\subsection{Diagnostic Metrics Before and After Repair}
+Table~\ref{tab:supp_mask_repair_metrics} provides quantitative metrics comparing the corrupted 1-pixel perimeter targets in Corpus B against the repaired, flood-filled targets produced by our automated pipeline.
+
+\begin{table*}[h]\centering\small
+\caption{Target-Integrity Protocol quantitative diagnostics comparing corrupted benchmark masks with repaired solid targets across 635 lesioned images in Corpus B.}
+\label{tab:supp_mask_repair_metrics}
+\begin{tabular}{@{}llrrL{4.2cm}@{}}
+\toprule
+\textbf{Diagnostic Metric} & \textbf{Theoretical Ideal} & \textbf{Unrepaired (v8)} & \textbf{Repaired (v9)} & \textbf{Agronomic / Computational Impact} \\
+\midrule
+Erosion Survival Ratio ($S_{\text{erode}}$) & $\ge 0.50$ & \textbf{0.0001} & \textbf{0.8720} & Corrupted outlines vanished under $3\times 3$ erosion. \\
+Median Lesion Area (pixels) & Pathology-dependent & \textbf{896 px} & \textbf{20,003 px} & Flood fill expanded area by \textbf{22.3$\times$}. \\
+Connected Components ($n$) & True lesion clusters & \textbf{644 / image} & \textbf{5 / image} & Eliminated fragmented single-pixel speckles. \\
+Cross-Channel Containment ($C_{\text{contain}}$) & $1.0000$ & \textbf{0.5119} & \textbf{0.9007} & Repaired targets strictly bounded within leaf. \\
+Perimeter-to-Area Ratio ($P/\sqrt{A}$) & $3.54$ (circle) & \textbf{42.80} & \textbf{4.12} & Hollow boundary perimeters normalized to solid blobs. \\
+Test Lesion IoU (@0.50) & $\ge 0.50$ & \textbf{0.0761} & \textbf{0.5114} & Driven by clean solid supervision ($6.7\times$ lift). \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Morphological Repair Pipeline}
+The repair script (\texttt{repair\_masks\_v9.py}) operates through four successive stages:
+\begin{enumerate}[label=(\alph*)]
+    \item \textbf{Morphological Edge Closing:} The raw 1-pixel boundary $\mathbf{M}_{\text{outline}}$ is dilated using a $3\times 3$ flat square structuring element $\mathbf{K}_{3\times 3}$ to bridge single-pixel disconnects:
+    \begin{equation}
+        \mathbf{M}_{\text{closed}} = \mathbf{M}_{\text{outline}} \oplus \mathbf{K}_{3\times 3}.
+    \end{equation}
+    \item \textbf{Inverted Canvas Flood Fill:} An exact seed-fill algorithm is initialized from canvas boundary coordinates $(0, 0)$ across the inverted closed mask:
+    \begin{equation}
+        \mathbf{B}_{\text{ext}} = \operatorname{FloodFill}\left( \mathbf{M}_{\text{closed}}, \, \text{seed}=(0, 0) \right).
+    \end{equation}
+    \item \textbf{Topological Inversion:} Taking the bitwise logical complement of the external flood-fill boundary extracts the complete, solid lesion interior:
+    \begin{equation}
+        \mathbf{M}_{\text{solid}} = \left( \mathbf{B}_{\text{ext}} \right)^c.
+    \end{equation}
+    \item \textbf{Leaf Lamina Containment Masking:} The solid lesion mask is intersected with the valid leaf lamina mask to ensure that no lesion pixels bleed into background soil:
+    \begin{equation}
+        \mathbf{M}_{\text{repaired}} = \mathbf{M}_{\text{solid}} \cap \mathbf{M}_{\text{leaf}}.
+    \end{equation}
+\end{enumerate}
+
+\newpage
+\section{Section S8: ONNX Export and Quantization Details}\label{sec:supp_onnx}
+
+Table~\ref{tab:supp_onnx_operators} provides the mapping between PyTorch computational graph operators and quantized ONNX Runtime INT8 Quantize-DeQuantize (QDQ) nodes.
+
+\begin{table*}[h]\centering\small
+\caption{ONNX operator mapping and quantization scheme for CropGuard static INT8 compilation.}
+\label{tab:supp_onnx_operators}
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{PyTorch Module} & \textbf{ONNX FP32 Operator} & \textbf{Quantized INT8 Node} & \textbf{Quantization Scheme} \\
+\midrule
+FasterNet PConv & \texttt{Split} + \texttt{Conv} + \texttt{Concat} & \texttt{QLinearConv} & Per-channel symmetric (weights), Per-tensor affine (acts) \\
+Pointwise $1\times 1$ MLP & \texttt{Conv} + \texttt{BatchNormalization} & \texttt{QLinearConv} (fused) & Per-channel symmetric (weights), MinMax calibrated \\
+BiFPN DWConv & \texttt{Conv} (group=96) & \texttt{QLinearConv} & Per-channel symmetric (weights), MinMax calibrated \\
+SiLU Non-Linearity & \texttt{Mul} + \texttt{Sigmoid} & \texttt{QuantizeLinear} + Table & 8-bit lookup table approximation \\
+Bilinear Upsampling & \texttt{Resize} (linear) & \texttt{QLinearResize} & Fixed-point integer coordinate interpolation \\
+Detached Mask Footprint & \texttt{Identity} (detached) & \texttt{QuantizeLinear} & Direct fixed-point scaling \\
+Linear Classification & \texttt{Gemm} / \texttt{MatMul} + \texttt{Add} & \texttt{QLinearMatMul} & Per-tensor symmetric quantization \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\paragraph{Calibration Methodology}
+Static quantization calibration was performed using ONNX Runtime's \texttt{CalibrationDataReader} executing over the 140 representative images from the validation split. Activation dynamic ranges were calibrated using the MinMax method for convolutional backbones and the Entropy calibration method for multi-scale attention heads, preventing overflow while preserving small logit separations.
+
+\newpage
+\section{Section S9: Edge Deployment Latency Benchmarks}\label{sec:supp_latency}
+
+Table~\ref{tab:supp_latency_benchmarks} presents the complete latency benchmark profiling across physical silicon platforms, comparing single-threaded and multi-threaded CPU execution against embedded GPU acceleration.
+
+\begin{table*}[h]\centering\small
+\caption{Detailed latency, throughput, and memory bandwidth benchmarks across hardware deployment targets ($320\times 320$ resolution).}
+\label{tab:supp_latency_benchmarks}
+\begin{tabular}{@{}lllrrrr@{}}
+\toprule
+\textbf{Target Platform} & \textbf{Processor Architecture} & \textbf{Precision} & \textbf{Batch Size} & \textbf{Mean Latency} & \textbf{Throughput} & \textbf{Peak RAM} \\
+\midrule
+Intel Core i5 & x86\_64 (1 Thread) & FP32 & 1 & 54.92 ms & 18.2 FPS & 42.1 MB \\
+Intel Core i5 & x86\_64 (4 Threads) & FP32 & 1 & 24.15 ms & 41.4 FPS & 46.8 MB \\
+Intel Core i5 & x86\_64 (1 Thread) & \textbf{Static INT8} & 1 & \textbf{33.19 ms} & \textbf{30.1 FPS} & \textbf{14.2 MB} \\
+Intel Core i5 & x86\_64 (4 Threads) & \textbf{Static INT8} & 1 & \textbf{20.76 ms} & \textbf{48.2 FPS} & \textbf{16.5 MB} \\
+Intel Core i5 & x86\_64 (1 Thread) & Dynamic INT8 & 1 & 224.47 ms & 4.5 FPS & 28.4 MB \\
+\midrule
+Nvidia Jetson Orin Nano & ARM Cortex-A78AE (15W) & FP32 & 1 & 31.20 ms & 32.1 FPS & 38.5 MB \\
+Nvidia Jetson Orin Nano & TensorRT Ampere GPU & \textbf{TensorRT FP16} & 1 & \textbf{24.82 ms*} & \textbf{40.3 FPS} & \textbf{22.4 MB} \\
+Nvidia Jetson Orin Nano & TensorRT Ampere GPU & \textbf{Static INT8} & 1 & \textbf{16.80 ms} & \textbf{59.5 FPS} & \textbf{12.8 MB} \\
+\midrule
+Low-Cost Android Phone & ARM Cortex-A53 (Estimated) & Static INT8 & 1 & 161--443 ms & 2.3--6.2 FPS & 18.0 MB \\
+\bottomrule
+\end{tabular}
+\par\vspace{3pt}
+\raggedright\scriptsize *Note: 24.82 ms represents the measured inference latency of the novel VascuDiff-Net feature neck running on the Jetson Orin Nano under TensorRT FP16 acceleration.
+\end{table*}
+
+\newpage
+\section{Section S10: Training Convergence Dynamics}\label{sec:supp_convergence}
+
+Figure~\ref{fig:supp_convergence_curves} illustrates the training and validation loss trajectories across 120 training epochs for CropGuard v11.
+
+\begin{figure*}[h]
+\centering
+\includegraphics[width=0.88\textwidth]{images/train_val_epochs.png}
+\caption{Training and validation loss trajectories of CropGuard across 120 epochs. The multi-task composite loss decreases smoothly under the cosine annealing schedule, reaching optimal validation performance at epoch 61 before entering a well-regularized plateau with zero catastrophic overfitting.}
+\label{fig:supp_convergence_curves}
+\end{figure*}
+
+\paragraph{Analysis of Convergence Trajectory}
+The multi-task training loss exhibits three distinct phases:
+\begin{enumerate}[label=(\alph*)]
+    \item \emph{Rapid Adaptation Phase (Epochs 1--20):} In early epochs, the high learning rate ($\eta = 10^{-3}$) rapidly drives the leaf segmentation branch toward convergence, while Focal Cross-Entropy aligns classification logits with dominant disease categories. The loss drops from 5.82 down to 2.84.
+    \item \emph{Fine Boundary Refinement Phase (Epochs 21--65):} As the cosine scheduler decays learning rates to $10^{-4}$, the lateral stride-4 $C_2$ skip connection refines pinpoint necrotic lesion boundaries. Validation Macro-$F_1$ reaches its peak of 0.7014 at epoch 61 (uncapped 120-epoch training).
+    \item \emph{Asymptotic Plateau Phase (Epochs 66--120):} The learning rate reaches its floor of $1.5 \times 10^{-5}$. The loss exhibits minor stochastic oscillations without divergence, confirming that the detached mask gradient prevents inter-task gradient shock.
+\end{enumerate}
+
+\newpage
+\section{Section S11: Comprehensive Mathematical Notation Registry}\label{sec:supp_notation}
+
+Table~\ref{tab:supp_notation_registry} provides an exhaustive summary of all mathematical symbols, tensors, vectors, operators, dimensions, and physical interpretations used across the primary manuscript and this supplementary document.
+
+\begin{table*}[h]\centering\small
+\caption{Comprehensive mathematical notation registry, tensor domains, and physical definitions.}
+\label{tab:supp_notation_registry}
+\begin{tabular}{@{}lllL{5.0cm}@{}}
+\toprule
+\textbf{Symbol} & \textbf{Mathematical Domain} & \textbf{Tensor Shape} & \textbf{Physical / Operational Definition} \\
+\midrule
+$\mathbf{X}$ & $\mathbb{R}^{3 \times H \times W}$ & $3 \times 320 \times 320$ & Native RGB input leaf photograph. \\
+$C_2, C_3, C_4, C_5$ & $\mathbb{R}^{C_i \times H_i \times W_i}$ & Stride 4, 8, 16, 32 & Hierarchical FasterNet-T0 multi-scale feature stages. \\
+$P_3, P_4, P_5$ & $\mathbb{R}^{96 \times H_i \times W_i}$ & Stride 8, 16, 32 & Unified feature pyramid levels from BiFPN or VascuDiff. \\
+$\hat{\mathbf{y}}_{\text{cls}}$ & $\mathbb{R}^8$ & Vector 8 & Unnormalized categorical logits over 8 disease classes. \\
+$\mathbf{M}_{\text{lesion}}$ & $\mathbb{R}^{1 \times H \times W}$ & $1 \times 320 \times 320$ & Pre-sigmoid logit map for active lesion necrosis. \\
+$\mathbf{M}_{\text{leaf}}$ & $\mathbb{R}^{1 \times H \times W}$ & $1 \times 320 \times 320$ & Pre-sigmoid logit map for viable photosynthetic leaf lamina. \\
+$\bar{\mathbf{M}}_{\text{lesion}}$ & $[0, 1]^{H \times W}$ & $1 \times 320 \times 320$ & Detached post-sigmoid spatial lesion attention mask. \\
+$\hat{s}$ & $[0, 1]$ & Scalar & Parameter-free continuous disease severity ratio. \\
+$\mathcal{B}_{\text{comp}}$ & $\{b_k\}_{k=1}^K$ & Set of $K$ boxes & Morphologically extracted lesion connected-component boxes. \\
+$g_{\text{abstain}}$ & $\{0, 1\}$ & Binary flag & Selective prediction decision (1 = Answer, 0 = Abstain). \\
+$T$ & $\mathbb{R}^{+}$ & Scalar ($0.92263$) & Post-hoc temperature scaling calibration parameter. \\
+$\mathcal{E}(\mathbf{x}; T)$ & $\mathbb{R}$ & Scalar & Negative free energy uncertainty score. \\
+$p_{\text{thresh}}, e_{\text{thresh}}$ & $\mathbb{R}$ & Scalars & Calibrated probability ($0.5270$) and energy ($-4.1782$) gates. \\
+$\mathbf{G}(\mathbf{x})$ & $\text{SPD}(2)$ & $2 \times 2$ per pixel & Riemannian metric tensor field on leaf manifold. \\
+$\mathbf{D}(\mathbf{x})$ & $\text{SPD}(2)$ & $2 \times 2$ per pixel & Inverse conductance diffusion tensor field ($\mathbf{D} = \mathbf{G}^{-1}$). \\
+$k_{\parallel}(\mathbf{x}), k_{\perp}(\mathbf{x})$ & $\mathbb{R}^{+}$ & Scalars per pixel & Principal parallel and perpendicular foliar conductivities. \\
+$v_{\text{xylem}}(\mathbf{x})$ & $[-0.15, 0.15]$ & Scalar per pixel & Directed advective flow velocity along leaf venation. \\
+$\Phi(u)$ & $\mathbb{R}^{+}$ & Scalar per channel & Degenerate Barenblatt porous-medium mobility function. \\
+$m_c$ & $[1.0, 4.0]$ & Learnable scalar & Non-linear mobility exponent ($m_c \ge 2 \implies$ finite speed). \\
+$\mathcal{F}_x, \mathcal{F}_y, \mathcal{F}_{xy}$ & $\mathbb{R}$ & Conservative fluxes & Finite-volume numerical diffusion stencils on half-integer grid. \\
+$\mathbf{S}_{\text{XAI}}$ & $\mathbb{R}^{+ \times H \times W}$ & $96 \times 40 \times 40$ & Backward-PDE Flux Residual physical explainability map. \\
+$S_{\text{erode}}$ & $[0, 1]$ & Scalar & Erosion survival ratio diagnosing 1-pixel perimeter bugs. \\
+$C_{\text{contain}}$ & $[0, 1]$ & Scalar & Cross-channel containment verifying lesions reside within leaf. \\
+$\mathcal{L}_{\text{total}}$ & $\mathbb{R}^{+}$ & Scalar & Composite multi-task training objective. \\
+$\mathcal{L}_{\text{FT}}$ & $[0, 1]$ & Scalar & Focal-Tversky segmentation loss with $\alpha=0.3, \beta=0.7$. \\
+$\tau$ & $[0, 1]$ & Scalar & Decision threshold for mask binarization (primary $\tau=0.90$). \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\end{document}

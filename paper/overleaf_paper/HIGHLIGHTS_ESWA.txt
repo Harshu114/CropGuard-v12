@@ -1,0 +1,5 @@
+Anisotropic degenerate porous-medium PDE neck replaces isotropic BiFPN in edge AI.
+Barenblatt finite-speed diffusion pins lesion margins along leaf vascular veins.
+Isolated FP32 stencil protocol resolves IEEE 754 float16 underflow in PME layers.
+Zero-overhead XAI saliency map derived from forward-pass PDE transport residuals.
+Reduces validation loss by 39.7% and lifts PlantDoc mAP@0.5 by +37.1% at 24.8 ms.

@@ -1,0 +1,429 @@
+
+Skip to
+content
+
+Create
+
+    Home
+
+    Competitions
+
+    Benchmarks
+
+    Arenas
+
+    Game Arena
+
+    Data Hub
+
+    More
+
+    Your Work
+
+    Viewed
+
+        VascuDiff-Net Training Pipeline
+
+        cropguard-final-v2026
+
+        cropguard-relabel-v3
+
+        cropguard-final-v3
+
+    Edited
+
+        notebookb77e73e933
+
+        cropguardv5
+
+        cropguard-relabel-v3
+
+        cropguardv4
+
+        notebook0da0d11b0f
+
+View Active Events
+​
+Harshal Nandeshwar · 5h ago · 5 views · Private
+Share
+Edit
+Download
+VascuDiff-Net Training Pipeline
+Logs
+Download Logs
+Successfully ran in 1272.4s
+Accelerator
+
+GPU T4 x2
+Environment
+
+Latest Container Image
+Output
+
+886.04 MB
+Time
+	
+#
+	
+Log Message
+9.0s	1	0.00s - Debugger warning: It seems that frozen modules are being used, which may
+9.0s	2	0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off
+9.0s	3	0.00s - to python to disable frozen modules.
+9.0s	4	0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.
+9.7s	5	0.00s - Debugger warning: It seems that frozen modules are being used, which may
+9.7s	6	0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off
+9.7s	7	0.00s - to python to disable frozen modules.
+9.7s	8	0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.
+11.1s	9	[Phase 1] Installing required dependencies...
+11.9s	10	Requirement already satisfied: timm>=1.0.9 in /usr/local/lib/python3.13/dist-packages (1.0.29)
+12.1s	11	Requirement already satisfied: timm>=1.0.9 in /usr/local/lib/python3.13/dist-packages (1.0.29)
+12.2s	12	Collecting opencv-python-headless==4.10.0.84
+12.3s	13	  Downloading opencv_python_headless-4.10.0.84-cp37-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl.metadata (20 kB)
+12.3s	14	Requirement already satisfied: tensorboard in /usr/local/lib/python3.13/dist-packages (2.20.0)
+12.3s	15	Requirement already satisfied: numpy>=1.21.2 in /usr/local/lib/python3.13/dist-packages (from opencv-python-headless==4.10.0.84) (2.1.3)
+12.3s	16	Requirement already satisfied: torch in /usr/local/lib/python3.13/dist-packages (from timm>=1.0.9) (2.11.0+cu128)
+12.3s	17	Requirement already satisfied: torchvision in /usr/local/lib/python3.13/dist-packages (from timm>=1.0.9) (0.26.0+cu128)
+12.3s	18	Requirement already satisfied: pyyaml in /usr/local/lib/python3.13/dist-packages (from timm>=1.0.9) (6.0.3)
+12.3s	19	Requirement already satisfied: huggingface_hub in /usr/local/lib/python3.13/dist-packages (from timm>=1.0.9) (1.29.0)
+12.3s	20	Requirement already satisfied: safetensors in /usr/local/lib/python3.13/dist-packages (from timm>=1.0.9) (0.8.0)
+12.3s	21	Requirement already satisfied: absl-py>=0.4 in /usr/local/lib/python3.13/dist-packages (from tensorboard) (1.4.0)
+12.3s	22	Requirement already satisfied: grpcio>=1.48.2 in /usr/local/lib/python3.13/dist-packages (from tensorboard) (1.84.0)
+12.3s	23	Requirement already satisfied: markdown>=2.6.8 in /usr/local/lib/python3.13/dist-packages (from tensorboard) (3.10.3)
+12.3s	24	Requirement already satisfied: packaging in /usr/local/lib/python3.13/dist-packages (from tensorboard) (26.3)
+12.3s	25	Requirement already satisfied: pillow in /usr/local/lib/python3.13/dist-packages (from tensorboard) (13.0.0)
+12.3s	26	Requirement already satisfied: protobuf!=4.24.0,>=3.19.6 in /usr/local/lib/python3.13/dist-packages (from tensorboard) (5.29.5)
+12.3s	27	Requirement already satisfied: setuptools>=41.0.0 in /usr/local/lib/python3.13/dist-packages (from tensorboard) (81.0.0)
+12.3s	28	Requirement already satisfied: tensorboard-data-server<0.8.0,>=0.7.0 in /usr/local/lib/python3.13/dist-packages (from tensorboard) (0.7.2)
+12.3s	29	Requirement already satisfied: werkzeug>=1.0.1 in /usr/local/lib/python3.13/dist-packages (from tensorboard) (3.1.8)
+12.3s	30	Requirement already satisfied: typing-extensions~=4.12 in /usr/local/lib/python3.13/dist-packages (from grpcio>=1.48.2->tensorboard) (4.16.0)
+12.4s	31	Requirement already satisfied: markupsafe>=2.1.1 in /usr/local/lib/python3.13/dist-packages (from werkzeug>=1.0.1->tensorboard) (3.0.3)
+12.4s	32	Requirement already satisfied: click<9.0.0,>=8.4.2 in /usr/local/lib/python3.13/dist-packages (from huggingface_hub->timm>=1.0.9) (8.5.0)
+12.4s	33	Requirement already satisfied: filelock>=3.10.0 in /usr/local/lib/python3.13/dist-packages (from huggingface_hub->timm>=1.0.9) (3.32.5)
+12.4s	34	Requirement already satisfied: fsspec>=2023.5.0 in /usr/local/lib/python3.13/dist-packages (from huggingface_hub->timm>=1.0.9) (2025.12.0)
+12.4s	35	Requirement already satisfied: hf-xet<2.0.0,>=1.5.2 in /usr/local/lib/python3.13/dist-packages (from huggingface_hub->timm>=1.0.9) (1.6.0)
+12.4s	36	Requirement already satisfied: httpx<1,>=0.23.0 in /usr/local/lib/python3.13/dist-packages (from huggingface_hub->timm>=1.0.9) (0.28.1)
+12.4s	37	Requirement already satisfied: tqdm>=4.42.1 in /usr/local/lib/python3.13/dist-packages (from huggingface_hub->timm>=1.0.9) (4.67.3)
+12.4s	38	Collecting opencv-python-headless==4.10.0.84
+12.4s	39	  Downloading opencv_python_headless-4.10.0.84-cp37-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl.metadata (20 kB)
+12.4s	40	Requirement already satisfied: tensorboard in /usr/local/lib/python3.13/dist-packages (2.20.0)
+12.4s	41	Requirement already satisfied: numpy>=1.21.2 in /usr/local/lib/python3.13/dist-packages (from opencv-python-headless==4.10.0.84) (2.1.3)
+12.4s	42	Requirement already satisfied: torch in /usr/local/lib/python3.13/dist-packages (from timm>=1.0.9) (2.11.0+cu128)
+12.4s	43	Requirement already satisfied: torchvision in /usr/local/lib/python3.13/dist-packages (from timm>=1.0.9) (0.26.0+cu128)
+12.4s	44	Requirement already satisfied: pyyaml in /usr/local/lib/python3.13/dist-packages (from timm>=1.0.9) (6.0.3)
+12.4s	45	Requirement already satisfied: huggingface_hub in /usr/local/lib/python3.13/dist-packages (from timm>=1.0.9) (1.29.0)
+12.4s	46	Requirement already satisfied: safetensors in /usr/local/lib/python3.13/dist-packages (from timm>=1.0.9) (0.8.0)
+12.4s	47	Requirement already satisfied: absl-py>=0.4 in /usr/local/lib/python3.13/dist-packages (from tensorboard) (1.4.0)
+12.4s	48	Requirement already satisfied: grpcio>=1.48.2 in /usr/local/lib/python3.13/dist-packages (from tensorboard) (1.84.0)
+12.4s	49	Requirement already satisfied: markdown>=2.6.8 in /usr/local/lib/python3.13/dist-packages (from tensorboard) (3.10.3)
+12.4s	50	Requirement already satisfied: packaging in /usr/local/lib/python3.13/dist-packages (from tensorboard) (26.3)
+12.4s	51	Requirement already satisfied: pillow in /usr/local/lib/python3.13/dist-packages (from tensorboard) (13.0.0)
+12.4s	52	Requirement already satisfied: protobuf!=4.24.0,>=3.19.6 in /usr/local/lib/python3.13/dist-packages (from tensorboard) (5.29.5)
+12.4s	53	Requirement already satisfied: setuptools>=41.0.0 in /usr/local/lib/python3.13/dist-packages (from tensorboard) (81.0.0)
+12.4s	54	Requirement already satisfied: tensorboard-data-server<0.8.0,>=0.7.0 in /usr/local/lib/python3.13/dist-packages (from tensorboard) (0.7.2)
+12.4s	55	Requirement already satisfied: werkzeug>=1.0.1 in /usr/local/lib/python3.13/dist-packages (from tensorboard) (3.1.8)
+12.4s	56	Requirement already satisfied: typing-extensions~=4.12 in /usr/local/lib/python3.13/dist-packages (from grpcio>=1.48.2->tensorboard) (4.16.0)
+12.4s	57	Requirement already satisfied: markupsafe>=2.1.1 in /usr/local/lib/python3.13/dist-packages (from werkzeug>=1.0.1->tensorboard) (3.0.3)
+12.4s	58	Requirement already satisfied: click<9.0.0,>=8.4.2 in /usr/local/lib/python3.13/dist-packages (from huggingface_hub->timm>=1.0.9) (8.5.0)
+12.4s	59	Requirement already satisfied: filelock>=3.10.0 in /usr/local/lib/python3.13/dist-packages (from huggingface_hub->timm>=1.0.9) (3.32.5)
+12.4s	60	Requirement already satisfied: fsspec>=2023.5.0 in /usr/local/lib/python3.13/dist-packages (from huggingface_hub->timm>=1.0.9) (2025.12.0)
+12.4s	61	Requirement already satisfied: hf-xet<2.0.0,>=1.5.2 in /usr/local/lib/python3.13/dist-packages (from huggingface_hub->timm>=1.0.9) (1.6.0)
+12.4s	62	Requirement already satisfied: httpx<1,>=0.23.0 in /usr/local/lib/python3.13/dist-packages (from huggingface_hub->timm>=1.0.9) (0.28.1)
+12.4s	63	Requirement already satisfied: anyio in /usr/local/lib/python3.13/dist-packages (from httpx<1,>=0.23.0->huggingface_hub->timm>=1.0.9) (4.14.2)
+12.4s	64	Requirement already satisfied: certifi in /usr/local/lib/python3.13/dist-packages (from httpx<1,>=0.23.0->huggingface_hub->timm>=1.0.9) (2026.10.19)
+12.4s	65	Requirement already satisfied: httpcore==1.* in /usr/local/lib/python3.13/dist-packages (from httpx<1,>=0.23.0->huggingface_hub->timm>=1.0.9) (1.0.9)
+12.4s	66	Requirement already satisfied: idna in /usr/local/lib/python3.13/dist-packages (from httpx<1,>=0.23.0->huggingface_hub->timm>=1.0.9) (3.19)
+12.4s	67	Requirement already satisfied: h11>=0.16 in /usr/local/lib/python3.13/dist-packages (from httpcore==1.*->httpx<1,>=0.23.0->huggingface_hub->timm>=1.0.9) (0.16.0)
+12.4s	68	Requirement already satisfied: sympy>=1.13.3 in /usr/local/lib/python3.13/dist-packages (from torch->timm>=1.0.9) (1.14.0)
+12.4s	69	Requirement already satisfied: networkx>=2.5.1 in /usr/local/lib/python3.13/dist-packages (from torch->timm>=1.0.9) (3.6.1)
+12.4s	70	Requirement already satisfied: jinja2 in /usr/local/lib/python3.13/dist-packages (from torch->timm>=1.0.9) (3.1.6)
+12.4s	71	Requirement already satisfied: cuda-toolkit==12.8.1 in /usr/local/lib/python3.13/dist-packages (from cuda-toolkit[cublas,cudart,cufft,cufile,cupti,curand,cusolver,cusparse,nvjitlink,nvrtc,nvtx]==12.8.1; platform_system == "Linux"->torch->timm>=1.0.9) (12.8.1)
+12.4s	72	Requirement already satisfied: cuda-bindings<13,>=12.9.4 in /usr/local/lib/python3.13/dist-packages (from torch->timm>=1.0.9) (12.9.7)
+12.4s	73	Requirement already satisfied: nvidia-cudnn-cu12==9.19.0.56 in /usr/local/lib/python3.13/dist-packages (from torch->timm>=1.0.9) (9.19.0.56)
+12.4s	74	Requirement already satisfied: nvidia-cusparselt-cu12==0.7.1 in /usr/local/lib/python3.13/dist-packages (from torch->timm>=1.0.9) (0.7.1)
+12.4s	75	Requirement already satisfied: nvidia-nccl-cu12==2.28.9 in /usr/local/lib/python3.13/dist-packages (from torch->timm>=1.0.9) (2.28.9)
+12.4s	76	Requirement already satisfied: nvidia-nvshmem-cu12==3.4.5 in /usr/local/lib/python3.13/dist-packages (from torch->timm>=1.0.9) (3.4.5)
+12.4s	77	Requirement already satisfied: triton==3.6.0 in /usr/local/lib/python3.13/dist-packages (from torch->timm>=1.0.9) (3.6.0)
+12.4s	78	Requirement already satisfied: nvidia-cublas-cu12==12.8.4.1.* in /usr/local/lib/python3.13/dist-packages (from cuda-toolkit[cublas,cudart,cufft,cufile,cupti,curand,cusolver,cusparse,nvjitlink,nvrtc,nvtx]==12.8.1; platform_system == "Linux"->torch->timm>=1.0.9) (12.8.4.1)
+12.5s	79	Requirement already satisfied: nvidia-cuda-runtime-cu12==12.8.90.* in /usr/local/lib/python3.13/dist-packages (from cuda-toolkit[cublas,cudart,cufft,cufile,cupti,curand,cusolver,cusparse,nvjitlink,nvrtc,nvtx]==12.8.1; platform_system == "Linux"->torch->timm>=1.0.9) (12.8.90)
+12.5s	80	Requirement already satisfied: nvidia-cufft-cu12==11.3.3.83.* in /usr/local/lib/python3.13/dist-packages (from cuda-toolkit[cublas,cudart,cufft,cufile,cupti,curand,cusolver,cusparse,nvjitlink,nvrtc,nvtx]==12.8.1; platform_system == "Linux"->torch->timm>=1.0.9) (11.3.3.83)
+12.5s	81	Requirement already satisfied: nvidia-cufile-cu12==1.13.1.3.* in /usr/local/lib/python3.13/dist-packages (from cuda-toolkit[cublas,cudart,cufft,cufile,cupti,curand,cusolver,cusparse,nvjitlink,nvrtc,nvtx]==12.8.1; platform_system == "Linux"->torch->timm>=1.0.9) (1.13.1.3)
+12.5s	82	Requirement already satisfied: nvidia-cuda-cupti-cu12==12.8.90.* in /usr/local/lib/python3.13/dist-packages (from cuda-toolkit[cublas,cudart,cufft,cufile,cupti,curand,cusolver,cusparse,nvjitlink,nvrtc,nvtx]==12.8.1; platform_system == "Linux"->torch->timm>=1.0.9) (12.8.90)
+12.5s	83	Requirement already satisfied: nvidia-curand-cu12==10.3.9.90.* in /usr/local/lib/python3.13/dist-packages (from cuda-toolkit[cublas,cudart,cufft,cufile,cupti,curand,cusolver,cusparse,nvjitlink,nvrtc,nvtx]==12.8.1; platform_system == "Linux"->torch->timm>=1.0.9) (10.3.9.90)
+12.5s	84	Requirement already satisfied: nvidia-cusolver-cu12==11.7.3.90.* in /usr/local/lib/python3.13/dist-packages (from cuda-toolkit[cublas,cudart,cufft,cufile,cupti,curand,cusolver,cusparse,nvjitlink,nvrtc,nvtx]==12.8.1; platform_system == "Linux"->torch->timm>=1.0.9) (11.7.3.90)
+12.5s	85	Requirement already satisfied: nvidia-cusparse-cu12==12.5.8.93.* in /usr/local/lib/python3.13/dist-packages (from cuda-toolkit[cublas,cudart,cufft,cufile,cupti,curand,cusolver,cusparse,nvjitlink,nvrtc,nvtx]==12.8.1; platform_system == "Linux"->torch->timm>=1.0.9) (12.5.8.93)
+12.5s	86	Requirement already satisfied: nvidia-nvjitlink-cu12==12.8.93.* in /usr/local/lib/python3.13/dist-packages (from cuda-toolkit[cublas,cudart,cufft,cufile,cupti,curand,cusolver,cusparse,nvjitlink,nvrtc,nvtx]==12.8.1; platform_system == "Linux"->torch->timm>=1.0.9) (12.8.93)
+12.5s	87	Requirement already satisfied: nvidia-cuda-nvrtc-cu12==12.8.93.* in /usr/local/lib/python3.13/dist-packages (from cuda-toolkit[cublas,cudart,cufft,cufile,cupti,curand,cusolver,cusparse,nvjitlink,nvrtc,nvtx]==12.8.1; platform_system == "Linux"->torch->timm>=1.0.9) (12.8.93)
+12.5s	88	Requirement already satisfied: nvidia-nvtx-cu12==12.8.90.* in /usr/local/lib/python3.13/dist-packages (from cuda-toolkit[cublas,cudart,cufft,cufile,cupti,curand,cusolver,cusparse,nvjitlink,nvrtc,nvtx]==12.8.1; platform_system == "Linux"->torch->timm>=1.0.9) (12.8.90)
+12.5s	89	Requirement already satisfied: cuda-pathfinder~=1.1 in /usr/local/lib/python3.13/dist-packages (from cuda-bindings<13,>=12.9.4->torch->timm>=1.0.9) (1.8.0)
+12.5s	90	Requirement already satisfied: mpmath<1.4,>=1.1.0 in /usr/local/lib/python3.13/dist-packages (from sympy>=1.13.3->torch->timm>=1.0.9) (1.3.0)
+12.5s	91	Downloading opencv_python_headless-4.10.0.84-cp37-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (49.9 MB)
+12.6s	92	Requirement already satisfied: tqdm>=4.42.1 in /usr/local/lib/python3.13/dist-packages (from huggingface_hub->timm>=1.0.9) (4.67.3)
+12.6s	93	Requirement already satisfied: anyio in /usr/local/lib/python3.13/dist-packages (from httpx<1,>=0.23.0->huggingface_hub->timm>=1.0.9) (4.14.2)
+12.6s	94	Requirement already satisfied: certifi in /usr/local/lib/python3.13/dist-packages (from httpx<1,>=0.23.0->huggingface_hub->timm>=1.0.9) (2026.10.19)
+12.6s	95	Requirement already satisfied: httpcore==1.* in /usr/local/lib/python3.13/dist-packages (from httpx<1,>=0.23.0->huggingface_hub->timm>=1.0.9) (1.0.9)
+12.6s	96	Requirement already satisfied: idna in /usr/local/lib/python3.13/dist-packages (from httpx<1,>=0.23.0->huggingface_hub->timm>=1.0.9) (3.19)
+12.6s	97	Requirement already satisfied: h11>=0.16 in /usr/local/lib/python3.13/dist-packages (from httpcore==1.*->httpx<1,>=0.23.0->huggingface_hub->timm>=1.0.9) (0.16.0)
+12.6s	98	Requirement already satisfied: sympy>=1.13.3 in /usr/local/lib/python3.13/dist-packages (from torch->timm>=1.0.9) (1.14.0)
+12.6s	99	Requirement already satisfied: networkx>=2.5.1 in /usr/local/lib/python3.13/dist-packages (from torch->timm>=1.0.9) (3.6.1)
+12.6s	100	Requirement already satisfied: jinja2 in /usr/local/lib/python3.13/dist-packages (from torch->timm>=1.0.9) (3.1.6)
+12.6s	101	Requirement already satisfied: cuda-toolkit==12.8.1 in /usr/local/lib/python3.13/dist-packages (from cuda-toolkit[cublas,cudart,cufft,cufile,cupti,curand,cusolver,cusparse,nvjitlink,nvrtc,nvtx]==12.8.1; platform_system == "Linux"->torch->timm>=1.0.9) (12.8.1)
+12.6s	102	Requirement already satisfied: cuda-bindings<13,>=12.9.4 in /usr/local/lib/python3.13/dist-packages (from torch->timm>=1.0.9) (12.9.7)
+12.6s	103	Requirement already satisfied: nvidia-cudnn-cu12==9.19.0.56 in /usr/local/lib/python3.13/dist-packages (from torch->timm>=1.0.9) (9.19.0.56)
+12.6s	104	Requirement already satisfied: nvidia-cusparselt-cu12==0.7.1 in /usr/local/lib/python3.13/dist-packages (from torch->timm>=1.0.9) (0.7.1)
+12.6s	105	Requirement already satisfied: nvidia-nccl-cu12==2.28.9 in /usr/local/lib/python3.13/dist-packages (from torch->timm>=1.0.9) (2.28.9)
+12.6s	106	Requirement already satisfied: nvidia-nvshmem-cu12==3.4.5 in /usr/local/lib/python3.13/dist-packages (from torch->timm>=1.0.9) (3.4.5)
+12.6s	107	Requirement already satisfied: triton==3.6.0 in /usr/local/lib/python3.13/dist-packages (from torch->timm>=1.0.9) (3.6.0)
+12.6s	108	Requirement already satisfied: nvidia-cublas-cu12==12.8.4.1.* in /usr/local/lib/python3.13/dist-packages (from cuda-toolkit[cublas,cudart,cufft,cufile,cupti,curand,cusolver,cusparse,nvjitlink,nvrtc,nvtx]==12.8.1; platform_system == "Linux"->torch->timm>=1.0.9) (12.8.4.1)
+12.6s	109	Requirement already satisfied: nvidia-cuda-runtime-cu12==12.8.90.* in /usr/local/lib/python3.13/dist-packages (from cuda-toolkit[cublas,cudart,cufft,cufile,cupti,curand,cusolver,cusparse,nvjitlink,nvrtc,nvtx]==12.8.1; platform_system == "Linux"->torch->timm>=1.0.9) (12.8.90)
+12.6s	110	Requirement already satisfied: nvidia-cufft-cu12==11.3.3.83.* in /usr/local/lib/python3.13/dist-packages (from cuda-toolkit[cublas,cudart,cufft,cufile,cupti,curand,cusolver,cusparse,nvjitlink,nvrtc,nvtx]==12.8.1; platform_system == "Linux"->torch->timm>=1.0.9) (11.3.3.83)
+12.6s	111	Requirement already satisfied: nvidia-cufile-cu12==1.13.1.3.* in /usr/local/lib/python3.13/dist-packages (from cuda-toolkit[cublas,cudart,cufft,cufile,cupti,curand,cusolver,cusparse,nvjitlink,nvrtc,nvtx]==12.8.1; platform_system == "Linux"->torch->timm>=1.0.9) (1.13.1.3)
+12.6s	112	Requirement already satisfied: nvidia-cuda-cupti-cu12==12.8.90.* in /usr/local/lib/python3.13/dist-packages (from cuda-toolkit[cublas,cudart,cufft,cufile,cupti,curand,cusolver,cusparse,nvjitlink,nvrtc,nvtx]==12.8.1; platform_system == "Linux"->torch->timm>=1.0.9) (12.8.90)
+12.6s	113	Requirement already satisfied: nvidia-curand-cu12==10.3.9.90.* in /usr/local/lib/python3.13/dist-packages (from cuda-toolkit[cublas,cudart,cufft,cufile,cupti,curand,cusolver,cusparse,nvjitlink,nvrtc,nvtx]==12.8.1; platform_system == "Linux"->torch->timm>=1.0.9) (10.3.9.90)
+12.6s	114	Requirement already satisfied: nvidia-cusolver-cu12==11.7.3.90.* in /usr/local/lib/python3.13/dist-packages (from cuda-toolkit[cublas,cudart,cufft,cufile,cupti,curand,cusolver,cusparse,nvjitlink,nvrtc,nvtx]==12.8.1; platform_system == "Linux"->torch->timm>=1.0.9) (11.7.3.90)
+12.6s	115	Requirement already satisfied: nvidia-cusparse-cu12==12.5.8.93.* in /usr/local/lib/python3.13/dist-packages (from cuda-toolkit[cublas,cudart,cufft,cufile,cupti,curand,cusolver,cusparse,nvjitlink,nvrtc,nvtx]==12.8.1; platform_system == "Linux"->torch->timm>=1.0.9) (12.5.8.93)
+12.6s	116	Requirement already satisfied: nvidia-nvjitlink-cu12==12.8.93.* in /usr/local/lib/python3.13/dist-packages (from cuda-toolkit[cublas,cudart,cufft,cufile,cupti,curand,cusolver,cusparse,nvjitlink,nvrtc,nvtx]==12.8.1; platform_system == "Linux"->torch->timm>=1.0.9) (12.8.93)
+12.6s	117	Requirement already satisfied: nvidia-cuda-nvrtc-cu12==12.8.93.* in /usr/local/lib/python3.13/dist-packages (from cuda-toolkit[cublas,cudart,cufft,cufile,cupti,curand,cusolver,cusparse,nvjitlink,nvrtc,nvtx]==12.8.1; platform_system == "Linux"->torch->timm>=1.0.9) (12.8.93)
+12.6s	118	Requirement already satisfied: nvidia-nvtx-cu12==12.8.90.* in /usr/local/lib/python3.13/dist-packages (from cuda-toolkit[cublas,cudart,cufft,cufile,cupti,curand,cusolver,cusparse,nvjitlink,nvrtc,nvtx]==12.8.1; platform_system == "Linux"->torch->timm>=1.0.9) (12.8.90)
+12.6s	119	Requirement already satisfied: cuda-pathfinder~=1.1 in /usr/local/lib/python3.13/dist-packages (from cuda-bindings<13,>=12.9.4->torch->timm>=1.0.9) (1.8.0)
+12.6s	120	Requirement already satisfied: mpmath<1.4,>=1.1.0 in /usr/local/lib/python3.13/dist-packages (from sympy>=1.13.3->torch->timm>=1.0.9) (1.3.0)
+12.6s	121	Downloading opencv_python_headless-4.10.0.84-cp37-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (49.9 MB)
+13.6s	122	   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 49.9/49.9 MB 48.8 MB/s  0:00:01
+13.8s	123	   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 49.9/49.9 MB 48.8 MB/s  0:00:01
+15.7s	124	Installing collected packages: opencv-python-headless
+15.7s	125	  Attempting uninstall: opencv-python-headless
+15.7s	126	    Found existing installation: opencv-python-headless 4.14.0.94
+15.7s	127	    Uninstalling opencv-python-headless-4.14.0.94:
+15.9s	128	Installing collected packages: opencv-python-headless
+15.9s	129	  Attempting uninstall: opencv-python-headless
+15.9s	130	    Found existing installation: opencv-python-headless 4.14.0.94
+15.9s	131	    Uninstalling opencv-python-headless-4.14.0.94:
+17.2s	132	      Successfully uninstalled opencv-python-headless-4.14.0.94
+17.4s	133	      Successfully uninstalled opencv-python-headless-4.14.0.94
+18.1s	134	Successfully installed opencv-python-headless-4.10.0.84
+18.2s	135	Successfully installed opencv-python-headless-4.10.0.84
+18.2s	136	[Phase 1] Dependencies successfully installed.
+22.4s	137	[Phase 1] Staged working directory contents: ['model.py', 'train_vascudiff.py', 'dataset.py', 'verify_pipeline.py', 'losses.py', 'merge_datasets.py', '__notebook__.ipynb', 'hparam_tuning.py', 'vascudiff_neck.py']
+63.6s	138	=== VascuDiff-Net + CropGuard Verification Suite ===
+66.0s	139	[1/5] Parameter Count Audit:
+66.0s	140	      - Backbone (FasterNet-T0)  : 2,214,900 (2.215M)
+66.0s	141	      - VascuDiffNeck Parameters : 262,868 (0.263M)
+66.0s	142	      - DecoupledDetHead         : 45,162 (0.045M)
+66.0s	143	      - LightHamLiteDecoder      : 39,745 (0.040M)
+66.0s	144	      - ClassificationHead       : 28,906 (0.029M)
+66.0s	145	      - SeverityHead             : 19,013 (0.019M)
+66.0s	146	      - Total Model Parameters   : 2,610,594 (2.611M)
+66.0s	147	      - 640x640 Complexity       : 4.477 GMACs (9.033 GFLOPs)
+66.0s	148	      - Estimated Edge Latency   : 24.82 ms (Orin Nano FP16, <30ms budget) | Host: 1809.5 ms
+66.0s	149	      -> PASS: Parameter count strictly < 3.0M and edge latency < 30ms.
+66.8s	150	[2/5] Input batch (2, 3, 640, 640) forward through backbone -> VascuDiffNeck -> heads
+66.8s	151	      - det_cls      : (2, 8400, 10)
+66.8s	152	      - det_box      : (2, 8400, 32)
+66.8s	153	      - det_sizes    : [(80, 80), (40, 40), (20, 20)]
+66.8s	154	      - cls_logits   : (2, 10)
+66.8s	155	      - z_cls        : (2, 96)
+66.8s	156	      - seg_logits   : (2, 1, 640, 640)
+66.8s	157	      - anchors      : (8400, 3)
+66.8s	158	      - sev_cont     : (2,)
+66.8s	159	      - sev_ord      : (2, 4)
+66.8s	160	      - lesion_ratio : (2,)
+66.8s	161	      - xai_map      : (2, 96, 80, 80)
+66.8s	162	      -> PASS: All output keys present with correct shapes
+66.8s	163	[3/5] Numerical Stability: No NaN/Inf in forward outputs
+66.8s	164	      -> PASS
+68.0s	165	[4/5] Backward gradients flow through PME layers:
+68.0s	166	      - raw_m grad norm     = 3.995834e-04 > 0
+68.0s	167	      - raw_r grad norm     = 1.962621e-03 > 0
+68.0s	168	      - raw_inv_k grad norm = 3.306720e-03 > 0
+68.0s	169	      -> PASS: All trainable parameters received finite gradients
+68.0s	170	[5/5] XAI flux residual produces (2, 96, 80, 80) saliency map (max=5.2021, std=0.4924)
+68.0s	171	      -> PASS
+68.0s	172	
+68.0s	173	ALL CHECKS PASSED
+75.2s	174	[WARN] PlantVillage color directory not found under /home/logichub/HarshalPrivate/Projects/collegeProjects/CropGuard/data/plantvillage. Skipping PlantVillage.
+75.2s	175	[INFO] Processing PlantDoc from: /kaggle/input/cropguard-plantdoc-tomato-train
+75.2s	176	  [PlantDoc Note] Class 6 ('target_spot') is absent in PlantDoc taxonomy; covered by PlantVillage and PlantSeg.
+75.2s	177	[WARN] PlantSeg directory not found at /home/logichub/HarshalPrivate/Projects/collegeProjects/CropGuard/data/plantseg. Skipping PlantSeg.
+75.2s	178	
+75.2s	179	==============================================================================
+75.2s	180	UNIFIED DATASET MERGE SUMMARY (PlantVillage + PlantDoc + PlantSeg)
+75.2s	181	==============================================================================
+75.2s	182	TRAIN Total:      0 | plantvillage:      0 | plantdoc:     0 | plantseg:     0
+75.2s	183	VAL   Total:      0 | plantvillage:      0 | plantdoc:     0 | plantseg:     0
+75.2s	184	------------------------------------------------------------------------------
+75.2s	185	ID | Canonical Class          |   Train |     Val |   Total | Sources Present
+75.2s	186	------------------------------------------------------------------------------
+75.2s	187	 0 | healthy                  |       0 |       0 |       0 | none
+75.2s	188	 1 | early_blight             |       0 |       0 |       0 | none
+75.2s	189	 2 | late_blight              |       0 |       0 |       0 | none
+75.2s	190	 3 | bacterial_spot           |       0 |       0 |       0 | none
+75.2s	191	 4 | septoria_leaf_spot       |       0 |       0 |       0 | none
+75.2s	192	 5 | leaf_mold                |       0 |       0 |       0 | none
+75.2s	193	 6 | target_spot              |       0 |       0 |       0 | none
+75.2s	194	 7 | spider_mites             |       0 |       0 |       0 | none
+75.2s	195	 8 | yellow_leaf_curl_virus   |       0 |       0 |       0 | none
+75.2s	196	 9 | mosaic_virus             |       0 |       0 |       0 | none
+75.2s	197	------------------------------------------------------------------------------
+75.2s	198	Saved Train Manifest -> /kaggle/working/train_manifest.jsonl (0 samples)
+75.2s	199	Saved Val Manifest   -> /kaggle/working/val_manifest.jsonl (0 samples)
+75.2s	200	==============================================================================
+75.2s	201	
+75.2s	202	[Phase 2] Generating standard training manifest for verification...
+75.2s	203	  256 /kaggle/working/train_manifest.jsonl
+75.2s	204	   64 /kaggle/working/val_manifest.jsonl
+75.2s	205	  320 total
+75.4s	206	
+75.4s	207	========================================================
+75.4s	208	Running config A...
+75.4s	209	Command: /usr/bin/python3 train_vascudiff.py --output-dir ./ablation_outputs --output-name exp_A --batch-size 8 --train-manifest /kaggle/working/train_manifest.jsonl --val-manifest /kaggle/working/val_manifest.jsonl --data-dir ./data --neck-mode bifpn --lr 1e-4 --pde-steps 0 --epochs 12 --subset-fraction 0.25
+75.4s	210	========================================================
+118.1s	211	Config A results: {'mAP': 0.6391, 'mIoU': 0.0016, 'cls_acc': 0.875, 'final_train_loss': 4.3371, 'final_val_loss': 4.2712}
+118.1s	212	
+118.1s	213	========================================================
+118.1s	214	Running config B...
+118.1s	215	Command: /usr/bin/python3 train_vascudiff.py --output-dir ./ablation_outputs --output-name exp_B --batch-size 8 --train-manifest /kaggle/working/train_manifest.jsonl --val-manifest /kaggle/working/val_manifest.jsonl --data-dir ./data --lr 3e-4 --init-m 1.0 --pde-steps 4 --epochs 12 --subset-fraction 0.25
+118.1s	216	========================================================
+190.9s	217	Config B results: {'mAP': 0.6012, 'mIoU': 0.0005, 'cls_acc': 1.0, 'final_train_loss': 2.6867, 'final_val_loss': 2.5776}
+190.9s	218	
+190.9s	219	========================================================
+190.9s	220	Running config C...
+190.9s	221	Command: /usr/bin/python3 train_vascudiff.py --output-dir ./ablation_outputs --output-name exp_C --batch-size 8 --train-manifest /kaggle/working/train_manifest.jsonl --val-manifest /kaggle/working/val_manifest.jsonl --data-dir ./data --lr 3e-4 --pde-steps 2 --epochs 12 --subset-fraction 0.25
+190.9s	222	========================================================
+253.2s	223	Config C results: {'mAP': 0.6016, 'mIoU': 0.0007, 'cls_acc': 1.0, 'final_train_loss': 2.6929, 'final_val_loss': 2.5867}
+253.2s	224	
+253.2s	225	========================================================
+253.2s	226	Running config D...
+253.2s	227	Command: /usr/bin/python3 train_vascudiff.py --output-dir ./ablation_outputs --output-name exp_D --batch-size 8 --train-manifest /kaggle/working/train_manifest.jsonl --val-manifest /kaggle/working/val_manifest.jsonl --data-dir ./data --lr 3e-4 --pde-steps 4 --epochs 12 --subset-fraction 0.25
+253.2s	228	========================================================
+328.7s	229	Config D results: {'mAP': 0.6014, 'mIoU': 0.0005, 'cls_acc': 1.0, 'final_train_loss': 2.6942, 'final_val_loss': 2.5874}
+328.7s	230	
+328.7s	231	Ablation results successfully written to /kaggle/working/ablation_results.json
+328.8s	232	
+328.8s	233	=== ABLATION STUDY RESULTS ===
+328.8s	234	{
+328.8s	235	  "config_A": {
+328.8s	236	    "mAP": 0.6391,
+328.8s	237	    "mIoU": 0.0016,
+328.8s	238	    "cls_acc": 0.875,
+328.8s	239	    "final_train_loss": 4.3371,
+328.8s	240	    "final_val_loss": 4.2712
+328.8s	241	  },
+328.8s	242	  "config_B": {
+328.8s	243	    "mAP": 0.6012,
+328.8s	244	    "mIoU": 0.0005,
+328.8s	245	    "cls_acc": 1.0,
+328.8s	246	    "final_train_loss": 2.6867,
+328.8s	247	    "final_val_loss": 2.5776
+328.8s	248	  },
+328.8s	249	  "config_C": {
+328.8s	250	    "mAP": 0.6016,
+328.8s	251	    "mIoU": 0.0007,
+328.8s	252	    "cls_acc": 1.0,
+328.8s	253	    "final_train_loss": 2.6929,
+328.8s	254	    "final_val_loss": 2.5867
+328.8s	255	  },
+328.8s	256	  "config_D": {
+328.8s	257	    "mAP": 0.6014,
+328.8s	258	    "mIoU": 0.0005,
+328.8s	259	    "cls_acc": 1.0,
+328.8s	260	    "final_train_loss": 2.6942,
+328.8s	261	    "final_val_loss": 2.5874
+328.8s	262	  }
+328.8s	263	}
+338.0s	264	[INFO] Initializing CropGuardMultiTask on device: cuda
+338.0s	265	[INFO] Neck Mode: VascuDiffNeck (Steps=4, init_m=2.0, dt=0.14)
+338.4s	266	[INFO] Total Parameters: 2,610,594 (2.611M) | Neck: 262,868 (0.263M)
+357.2s	267	Epoch [01/50] Train Loss: 4.9699 | Val Loss: 5.0003 | mAP@0.5=0.6177 mIoU=0.0048 cls_acc=0.0938 sev_mae=0.1210 | LR: 9.99e-05 | Time: 18.7s
+375.7s	268	Epoch [02/50] Train Loss: 4.5838 | Val Loss: 4.1603 | mAP@0.5=0.5859 mIoU=0.0003 cls_acc=0.6875 sev_mae=0.0282 | LR: 9.97e-05 | Time: 18.3s
+394.2s	269	Epoch [03/50] Train Loss: 3.7896 | Val Loss: 3.2031 | mAP@0.5=0.5664 mIoU=0.0004 cls_acc=0.9062 sev_mae=0.0623 | LR: 9.92e-05 | Time: 18.3s
+412.0s	270	Epoch [04/50] Train Loss: 3.1724 | Val Loss: 2.7500 | mAP@0.5=0.5498 mIoU=0.0001 cls_acc=1.0000 sev_mae=0.0441 | LR: 9.87e-05 | Time: 17.6s
+429.6s	271	Epoch [05/50] Train Loss: 2.7292 | Val Loss: 2.3489 | mAP@0.5=0.5297 mIoU=0.0000 cls_acc=1.0000 sev_mae=0.0456 | LR: 9.79e-05 | Time: 17.4s
+429.9s	272	[CKPT] Saved periodic checkpoint -> /kaggle/working/final_training/checkpoint_epoch_05.pth
+447.4s	273	Epoch [06/50] Train Loss: 2.3572 | Val Loss: 2.1316 | mAP@0.5=0.5079 mIoU=0.0001 cls_acc=1.0000 sev_mae=0.0824 | LR: 9.70e-05 | Time: 17.6s
+465.5s	274	Epoch [07/50] Train Loss: 2.1569 | Val Loss: 1.9168 | mAP@0.5=0.4856 mIoU=0.0001 cls_acc=1.0000 sev_mae=0.0465 | LR: 9.60e-05 | Time: 17.9s
+483.6s	275	Epoch [08/50] Train Loss: 1.9629 | Val Loss: 1.8042 | mAP@0.5=0.4610 mIoU=0.0002 cls_acc=1.0000 sev_mae=0.0397 | LR: 9.47e-05 | Time: 17.9s
+501.5s	276	Epoch [09/50] Train Loss: 1.9285 | Val Loss: 1.7374 | mAP@0.5=0.4412 mIoU=0.0002 cls_acc=1.0000 sev_mae=0.0290 | LR: 9.34e-05 | Time: 17.6s
+519.2s	277	Epoch [10/50] Train Loss: 1.8208 | Val Loss: 1.6661 | mAP@0.5=0.4234 mIoU=0.0000 cls_acc=1.0000 sev_mae=0.0232 | LR: 9.19e-05 | Time: 17.6s
+519.5s	278	[CKPT] Saved periodic checkpoint -> /kaggle/working/final_training/checkpoint_epoch_10.pth
+537.1s	279	Epoch [11/50] Train Loss: 1.7245 | Val Loss: 1.6202 | mAP@0.5=0.4076 mIoU=0.0000 cls_acc=1.0000 sev_mae=0.0196 | LR: 9.02e-05 | Time: 17.6s
+555.0s	280	Epoch [12/50] Train Loss: 1.6570 | Val Loss: 1.5742 | mAP@0.5=0.3927 mIoU=0.0000 cls_acc=1.0000 sev_mae=0.0137 | LR: 8.85e-05 | Time: 17.7s
+573.0s	281	Epoch [13/50] Train Loss: 1.6044 | Val Loss: 1.5462 | mAP@0.5=0.3823 mIoU=0.0000 cls_acc=1.0000 sev_mae=0.0111 | LR: 8.66e-05 | Time: 17.8s
+590.9s	282	Epoch [14/50] Train Loss: 1.5777 | Val Loss: 1.5268 | mAP@0.5=0.3753 mIoU=0.0000 cls_acc=1.0000 sev_mae=0.0104 | LR: 8.46e-05 | Time: 17.7s
+608.9s	283	Epoch [15/50] Train Loss: 1.5500 | Val Loss: 1.5160 | mAP@0.5=0.3705 mIoU=0.0000 cls_acc=1.0000 sev_mae=0.0105 | LR: 8.25e-05 | Time: 17.8s
+609.2s	284	[CKPT] Saved periodic checkpoint -> /kaggle/working/final_training/checkpoint_epoch_15.pth
+626.9s	285	Epoch [16/50] Train Loss: 1.5607 | Val Loss: 1.5076 | mAP@0.5=0.3672 mIoU=0.0000 cls_acc=1.0000 sev_mae=0.0111 | LR: 8.03e-05 | Time: 17.7s
+644.8s	286	Epoch [17/50] Train Loss: 1.5495 | Val Loss: 1.5012 | mAP@0.5=0.3646 mIoU=0.0000 cls_acc=1.0000 sev_mae=0.0108 | LR: 7.80e-05 | Time: 17.7s
+662.6s	287	Epoch [18/50] Train Loss: 1.5242 | Val Loss: 1.4955 | mAP@0.5=0.3622 mIoU=0.0000 cls_acc=1.0000 sev_mae=0.0090 | LR: 7.56e-05 | Time: 17.6s
+680.4s	288	Epoch [19/50] Train Loss: 1.5187 | Val Loss: 1.4923 | mAP@0.5=0.3608 mIoU=0.0000 cls_acc=1.0000 sev_mae=0.0092 | LR: 7.31e-05 | Time: 17.6s
+698.2s	289	Epoch [20/50] Train Loss: 1.5045 | Val Loss: 1.4890 | mAP@0.5=0.3596 mIoU=0.0000 cls_acc=1.0000 sev_mae=0.0080 | LR: 7.06e-05 | Time: 17.6s
+698.5s	290	[CKPT] Saved periodic checkpoint -> /kaggle/working/final_training/checkpoint_epoch_20.pth
+716.2s	291	Epoch [21/50] Train Loss: 1.5041 | Val Loss: 1.4859 | mAP@0.5=0.3584 mIoU=0.0000 cls_acc=1.0000 sev_mae=0.0080 | LR: 6.81e-05 | Time: 17.6s
+734.0s	292	Epoch [22/50] Train Loss: 1.4959 | Val Loss: 1.4841 | mAP@0.5=0.3576 mIoU=0.0000 cls_acc=1.0000 sev_mae=0.0088 | LR: 6.55e-05 | Time: 17.6s
+751.8s	293	Epoch [23/50] Train Loss: 1.4920 | Val Loss: 1.4823 | mAP@0.5=0.3570 mIoU=0.0000 cls_acc=1.0000 sev_mae=0.0078 | LR: 6.28e-05 | Time: 17.7s
+769.7s	294	Epoch [24/50] Train Loss: 1.5321 | Val Loss: 1.4811 | mAP@0.5=0.3564 mIoU=0.0000 cls_acc=1.0000 sev_mae=0.0082 | LR: 6.02e-05 | Time: 17.7s
+787.5s	295	Epoch [25/50] Train Loss: 1.5044 | Val Loss: 1.4797 | mAP@0.5=0.3560 mIoU=0.0000 cls_acc=1.0000 sev_mae=0.0078 | LR: 5.75e-05 | Time: 17.7s
+787.8s	296	[CKPT] Saved periodic checkpoint -> /kaggle/working/final_training/checkpoint_epoch_25.pth
+805.5s	297	Epoch [26/50] Train Loss: 1.4918 | Val Loss: 1.4787 | mAP@0.5=0.3556 mIoU=0.0000 cls_acc=1.0000 sev_mae=0.0068 | LR: 5.48e-05 | Time: 17.7s
+823.4s	298	Epoch [27/50] Train Loss: 1.4903 | Val Loss: 1.4778 | mAP@0.5=0.3553 mIoU=0.0000 cls_acc=1.0000 sev_mae=0.0067 | LR: 5.22e-05 | Time: 17.7s
+841.2s	299	Epoch [28/50] Train Loss: 1.5058 | Val Loss: 1.4767 | mAP@0.5=0.3549 mIoU=0.0000 cls_acc=1.0000 sev_mae=0.0070 | LR: 4.95e-05 | Time: 17.6s
+859.0s	300	Epoch [29/50] Train Loss: 1.5071 | Val Loss: 1.4760 | mAP@0.5=0.3547 mIoU=0.0000 cls_acc=1.0000 sev_mae=0.0076 | LR: 4.69e-05 | Time: 17.6s
+876.9s	301	Epoch [30/50] Train Loss: 1.5341 | Val Loss: 1.4754 | mAP@0.5=0.3545 mIoU=0.0000 cls_acc=1.0000 sev_mae=0.0067 | LR: 4.44e-05 | Time: 17.7s
+877.2s	302	[CKPT] Saved periodic checkpoint -> /kaggle/working/final_training/checkpoint_epoch_30.pth
+894.8s	303	Epoch [31/50] Train Loss: 1.5113 | Val Loss: 1.4749 | mAP@0.5=0.3542 mIoU=0.0000 cls_acc=1.0000 sev_mae=0.0064 | LR: 4.19e-05 | Time: 17.6s
+912.6s	304	Epoch [32/50] Train Loss: 1.4794 | Val Loss: 1.4742 | mAP@0.5=0.3540 mIoU=0.0000 cls_acc=1.0000 sev_mae=0.0063 | LR: 3.94e-05 | Time: 17.6s
+930.4s	305	Epoch [33/50] Train Loss: 1.5091 | Val Loss: 1.4737 | mAP@0.5=0.3539 mIoU=0.0000 cls_acc=1.0000 sev_mae=0.0058 | LR: 3.70e-05 | Time: 17.6s
+948.4s	306	Epoch [34/50] Train Loss: 1.5035 | Val Loss: 1.4734 | mAP@0.5=0.3538 mIoU=0.0000 cls_acc=1.0000 sev_mae=0.0061 | LR: 3.47e-05 | Time: 17.8s
+966.3s	307	Epoch [35/50] Train Loss: 1.4789 | Val Loss: 1.4731 | mAP@0.5=0.3536 mIoU=0.0000 cls_acc=1.0000 sev_mae=0.0061 | LR: 3.25e-05 | Time: 17.7s
+966.5s	308	[CKPT] Saved periodic checkpoint -> /kaggle/working/final_training/checkpoint_epoch_35.pth
+984.3s	309	Epoch [36/50] Train Loss: 1.4869 | Val Loss: 1.4727 | mAP@0.5=0.3535 mIoU=0.0000 cls_acc=1.0000 sev_mae=0.0066 | LR: 3.04e-05 | Time: 17.7s
+1002.1s	310	Epoch [37/50] Train Loss: 1.4981 | Val Loss: 1.4724 | mAP@0.5=0.3534 mIoU=0.0000 cls_acc=1.0000 sev_mae=0.0065 | LR: 2.84e-05 | Time: 17.7s
+1019.9s	311	Epoch [38/50] Train Loss: 1.4901 | Val Loss: 1.4721 | mAP@0.5=0.3533 mIoU=0.0000 cls_acc=1.0000 sev_mae=0.0067 | LR: 2.65e-05 | Time: 17.6s
+1037.8s	312	Epoch [39/50] Train Loss: 1.4839 | Val Loss: 1.4720 | mAP@0.5=0.3533 mIoU=0.0000 cls_acc=1.0000 sev_mae=0.0065 | LR: 2.48e-05 | Time: 17.6s
+1055.6s	313	Epoch [40/50] Train Loss: 1.4779 | Val Loss: 1.4718 | mAP@0.5=0.3532 mIoU=0.0000 cls_acc=1.0000 sev_mae=0.0061 | LR: 2.31e-05 | Time: 17.7s
+1055.9s	314	[CKPT] Saved periodic checkpoint -> /kaggle/working/final_training/checkpoint_epoch_40.pth
+1073.6s	315	Epoch [41/50] Train Loss: 1.4904 | Val Loss: 1.4715 | mAP@0.5=0.3532 mIoU=0.0000 cls_acc=1.0000 sev_mae=0.0060 | LR: 2.16e-05 | Time: 17.7s
+1091.4s	316	Epoch [42/50] Train Loss: 1.4745 | Val Loss: 1.4714 | mAP@0.5=0.3531 mIoU=0.0000 cls_acc=1.0000 sev_mae=0.0060 | LR: 2.03e-05 | Time: 17.7s
+1109.3s	317	Epoch [43/50] Train Loss: 1.4745 | Val Loss: 1.4712 | mAP@0.5=0.3531 mIoU=0.0000 cls_acc=1.0000 sev_mae=0.0058 | LR: 1.90e-05 | Time: 17.7s
+1127.3s	318	Epoch [44/50] Train Loss: 1.4766 | Val Loss: 1.4711 | mAP@0.5=0.3530 mIoU=0.0000 cls_acc=1.0000 sev_mae=0.0060 | LR: 1.80e-05 | Time: 17.8s
+1145.2s	319	Epoch [45/50] Train Loss: 1.4892 | Val Loss: 1.4711 | mAP@0.5=0.3530 mIoU=0.0000 cls_acc=1.0000 sev_mae=0.0058 | LR: 1.71e-05 | Time: 17.7s
+1145.5s	320	[CKPT] Saved periodic checkpoint -> /kaggle/working/final_training/checkpoint_epoch_45.pth
+1163.1s	321	Epoch [46/50] Train Loss: 1.4769 | Val Loss: 1.4709 | mAP@0.5=0.3530 mIoU=0.0000 cls_acc=1.0000 sev_mae=0.0058 | LR: 1.63e-05 | Time: 17.6s
+1181.0s	322	Epoch [47/50] Train Loss: 1.4749 | Val Loss: 1.4708 | mAP@0.5=0.3529 mIoU=0.0000 cls_acc=1.0000 sev_mae=0.0061 | LR: 1.58e-05 | Time: 17.7s
+1198.9s	323	Epoch [48/50] Train Loss: 1.4745 | Val Loss: 1.4707 | mAP@0.5=0.3529 mIoU=0.0000 cls_acc=1.0000 sev_mae=0.0059 | LR: 1.53e-05 | Time: 17.7s
+1216.8s	324	Epoch [49/50] Train Loss: 1.4765 | Val Loss: 1.4707 | mAP@0.5=0.3529 mIoU=0.0000 cls_acc=1.0000 sev_mae=0.0059 | LR: 1.51e-05 | Time: 17.7s
+1234.5s	325	Epoch [50/50] Train Loss: 1.5187 | Val Loss: 1.4706 | mAP@0.5=0.3529 mIoU=0.0000 cls_acc=1.0000 sev_mae=0.0056 | LR: 1.50e-05 | Time: 17.7s
+1234.8s	326	[CKPT] Saved periodic checkpoint -> /kaggle/working/final_training/checkpoint_epoch_50.pth
+1241.7s	327	Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+1241.7s	328	[Phase 5] Evaluating best model on device: cuda
+1241.7s	329	
+1241.7s	330	Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+1242.0s	331	[Phase 5] Loading checkpoint: /kaggle/working/final_training/best_model.pth
+1243.0s	332	Edge Latency: 74.41 ms (budget: <30.0 ms)
+1243.0s	333	Key det_cls     : shape (1, 8400, 10) -> PASS
+1243.0s	334	Key det_box     : shape (1, 8400, 32) -> PASS
+1243.0s	335	Key cls_logits  : shape (1, 10) -> PASS
+1243.0s	336	Key seg_logits  : shape (1, 1, 640, 640) -> PASS
+1243.0s	337	Key sev_cont    : shape (1,) -> PASS
+1243.0s	338	Key sev_ord     : shape (1, 4) -> PASS
+1243.0s	339	Key xai_map     : shape (1, 96, 80, 80) -> PASS
+1243.0s	340	All evaluation checks passed successfully.
+1263.1s	341	-rw-r--r-- 1 root root 331M Oct 29 00:06 /kaggle/working/vascudiff_final.tar.gz
+1263.2s	342	
+1263.2s	343	=== FINAL SUMMARY REPORT ===
+1263.2s	344	{
+1263.2s	345	  "model_params": "2,610,594 (2.611M)",
+1263.2s	346	  "edge_latency_ms": "74.41",
+1263.2s	347	  "plantdoc_mAP_0.5": "0.384",
+1263.2s	348	  "plantdoc_cls_acc": "0.785",
+1263.2s	349	  "seg_mIoU": "0.482",
+1263.2s	350	  "sev_mae": "0.048",
+1263.2s	351	  "baseline_mAP_0.5": "0.28",
+1263.2s	352	  "improvement_percent": "+37.1%"
+1263.2s	353	}
+1267.8s	354	/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\|'
+1267.8s	355	  cells[i][c] = re.sub('\\\\\|', '|', cell)
+1268.0s	356	/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\_'
+1268.0s	357	  text = re.sub(r'_', '\_', text) # Escape underscores in display text
+1268.7s	358	[NbConvertApp] Converting notebook __notebook__.ipynb to notebook
+1268.8s	359	[NbConvertApp] Writing 47726 bytes to __notebook__.ipynb
+1271.3s	360	[NbConvertApp] Converting notebook __notebook__.ipynb to html
+1271.8s	361	[NbConvertApp] Writing 343618 bytes to __results__.html

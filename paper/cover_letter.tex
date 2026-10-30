@@ -1,0 +1,57 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[margin=1in]{geometry}
+\usepackage{hyperref}
+\usepackage{lmodern}
+\usepackage{microtype}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{1.1em}
+
+\begin{document}
+
+\begin{flushleft}
+\textbf{Harshal Nandeshwar} \\
+Corresponding Author \\
+Department of Artificial Intelligence \\
+G. H. Raisoni College of Engineering and Management \\
+Wagholi, Pune 412207, Maharashtra, India \\
+Email: \href{mailto:nandeshwarharshal21@gmail.com}{nandeshwarharshal21@gmail.com} \\[1.5em]
+
+October 30, 2026 \\[1.5em]
+
+To: \\
+\textbf{The Editor-in-Chief} \\
+\emph{Expert Systems with Applications} \\
+Elsevier Science Publishers
+\end{flushleft}
+
+\vspace{0.5em}
+\textbf{Subject: Submission of Original Research Article titled ``CropGuard: A Protocol-First Multi-Task Edge Network for Tomato Disease Diagnosis with VascuDiff-Net Pathology Neck and Calibrated Selective Prediction''}
+
+Dear Editor-in-Chief,
+
+We are pleased to submit our original research manuscript titled \textbf{``CropGuard: A Protocol-First Multi-Task Edge Network for Tomato Disease Diagnosis with VascuDiff-Net Pathology Neck and Calibrated Selective Prediction''} for consideration for publication in \emph{Expert Systems with Applications}.
+
+Automated diagnosis of crop foliar pathogens on resource-constrained mobile and edge IoT hardware remains a vital yet unresolved challenge in digital agriculture. Standard vision architectures trained on idealized laboratory benchmarks exhibit catastrophic performance collapse when deployed in real agrarian field environments. Furthermore, widespread benchmark datasets in agricultural computer vision are undermined by undetected target rasterization bugs, vacuous background shortcuts, and parameter-heavy backbones that exceed mobile thermal envelopes. In this work, we present \textbf{CropGuard}, an integrated, protocol-governed multi-task edge network (2.53M parameters, 3.10~MB static INT8 footprint) that simultaneously performs 8-class disease classification, 2-channel lesion and leaf semantic segmentation, and non-parametric analytic disease severity estimation in under 30~ms on commodity mobile edge hardware.
+
+Our manuscript introduces three principal scientific contributions designed to advance reliable edge expert systems:
+First, we introduce \textbf{VascuDiff-Net}, a novel physics-grounded feature fusion neck governed by an Anisotropic Degenerate Porous-Medium Equation (ADPME) operating on a learned Riemannian metric tensor field. By modeling leaf tissue as a non-linear continuum transport manifold with finite propagation speed, VascuDiff-Net captures fine-grained, vein-bounded lesion boundaries without isotropic spatial blurring, securing a 39.7\% validation loss reduction over BiFPN-Lite and achieving 0.384 mAP@0.5 on the PlantDoc field benchmark (+37.1\% relative gain) at 24.82~ms TensorRT FP16 latency.
+Second, we establish the \textbf{Target-Integrity Protocol}, five deterministic geometric diagnostics that expose a pervasive 1-pixel boundary rasterization defect in benchmark segmentation targets. Retraining on flood-filled, morphologically repaired targets produces a threshold-matched 6.7-fold boost in test lesion IoU (0.0761 to 0.5114), demonstrating that rigorous data-centric auditing dominates architectural hyperparameter tuning.
+Third, we report a pre-registered 5-seed paired evaluation of knowledge distillation (EfficientNetV2-S teacher into our FasterNet-T0 student). The distillation experiment yielded an empirical mean paired gain of only $\bar{\Delta} = +0.0025$ with a 95\% bootstrap confidence interval $[-0.0146, +0.0179]$ spanning zero, failing all pre-registered acceptance thresholds and resulting in a formal \textbf{REJECT} decision. By publishing this negative result with complete open evidence, we offer critical guidance regarding seed sensitivity and capacity constraints in edge distillation.
+
+To ensure operational trust under severe distribution shift, CropGuard incorporates a temperature-scaled selective prediction gate ($T=0.92263$) that filters low-confidence inputs, elevating field diagnostic precision to 81.08\% (Wilson 95\% CI [65.79\%, 90.52\%]) at 46.84\% coverage for expert human agronomist review.
+
+This manuscript represents original work that has not been published previously, is not under consideration for publication elsewhere, and will not be submitted elsewhere while under review at \emph{Expert Systems with Applications}. All listed authors have reviewed and approved the final manuscript and agree with its submission. The authors declare that they have no known competing financial interests or personal relationships that could have influenced the work reported in this paper.
+
+Thank you very much for your time and consideration of our manuscript. We look forward to receiving the reviewers' constructive feedback.
+
+\vspace{1.5em}
+Sincerely,
+
+\textbf{Harshal Nandeshwar} (on behalf of all co-authors) \\
+Sakharam Kolpe, Trupti Mohota, Deepa Yadav, and Ganraj Longadge \\
+Department of Artificial Intelligence \\
+G. H. Raisoni College of Engineering and Management, Pune, India
+
+\end{document}
